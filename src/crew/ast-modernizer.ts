@@ -12,6 +12,7 @@ import type { ProbeExecutor } from "../sandbox/types.js";
 import { decodeTagged } from "../sandbox/tagged.js";
 import { inheritanceParentOf, scopeGuardOf, superCallOf, type SuperCall } from "./es5-idioms.js";
 import { leakSites } from "./purity-audit.js";
+import { findRegexDosSites } from "./redos-exorcist.js";
 import { buildProtoGuard, findBufferCtorSites, findProtoPollutionSites } from "./security-exorcist.js";
 import {
   analyze,
@@ -45,6 +46,8 @@ export const RULE_LADDERS = {
   "proto-pollution-guard": ["guard", "off"],
   /** V22 CVE pillar: deprecated `new Buffer(size)` (DEP0005) becomes `Buffer.alloc(size)`, `new Buffer(data)` becomes `Buffer.from(data)`. */
   "buffer-ctor-fix": ["fix", "off"],
+  /** V24 ReDoS pillar: a catastrophic nested loop over one character, `(X+)+`, becomes the equivalent linear `(X+)`. */
+  "redos-regex-fix": ["fix", "off"],
 } as const;
 
 export type RuleId = keyof typeof RULE_LADDERS;
@@ -60,6 +63,7 @@ export const RULE_ORDER: readonly RuleId[] = [
   "bitor0-trunc",
   "loose-equality",
   "buffer-ctor-fix",
+  "redos-regex-fix",
   "proto-pollution-guard",
   "global-leak-fix",
 ];
@@ -75,6 +79,7 @@ export const RISK_ORDER: readonly RuleId[] = [
   "proto-pollution-guard",
   "global-leak-fix",
   "buffer-ctor-fix",
+  "redos-regex-fix",
   "var-scoping",
 ];
 
@@ -90,6 +95,7 @@ export function defaultLevels(): RuleLevels {
     "global-leak-fix": 0,
     "proto-pollution-guard": 0,
     "buffer-ctor-fix": 0,
+    "redos-regex-fix": 0,
   };
 }
 
@@ -151,7 +157,7 @@ export interface AppliedRewrite {
 }
 
 export interface FlaggedSite {
-  readonly kind: "loose-equality" | "var-kept" | "dynamic-scope" | "prototype-kept" | "global-leak" | "proto-pollution" | "deprecated-buffer" | "deprecated-buffer";
+  readonly kind: "loose-equality" | "var-kept" | "dynamic-scope" | "prototype-kept" | "global-leak" | "proto-pollution" | "deprecated-buffer" | "regex-dos";
   readonly line: number;
   readonly text: string;
   readonly reason: string;
@@ -946,6 +952,48 @@ function ruleBufferCtorFix(a: Analysis, fix: boolean, applied: AppliedRewrite[],
   }
 }
 // ---------------------------------------------------------------------------
+// Rule: redos-regex-fix (V24 ReDoS pillar)
+// ---------------------------------------------------------------------------
+/**
+ * A catastrophic nested loop over one character atom, `(X+)+`, `(X*)+`, `(X+)*` or `(X*)*` with greedy quantifiers and no back reference, becomes
+ * `(X+)`, `(X*)`, `(X+)?` and `(X*)?`: the same matches, the same captures, linear time (see redos-exorcist.ts for why they are equivalent). A regex
+ * literal and a `new RegExp("...")` string argument are edited in place. Every hazard that is not rewritten is kept and flagged.
+ */
+function ruleRedosRegexFix(a: Analysis, fix: boolean, applied: AppliedRewrite[], flagged: FlaggedSite[]): void {
+  for (const site of findRegexDosSites(a)) {
+    const fixed = site.fixedPattern;
+    const target = site.patternNode;
+    const rewrite = fix && fixed !== undefined && target.type === "Literal";
+    if (rewrite && fixed !== undefined && target.type === "Literal") {
+      if (site.kind === "literal" && "regex" in target && target.regex !== undefined) {
+        target.regex.pattern = fixed;
+        target.raw = `/${fixed}/${site.flags}`;
+        target.value = null;
+      } else {
+        target.value = fixed;
+        target.raw = JSON.stringify(fixed);
+      }
+      const after = site.kind === "literal" ? `/${fixed}/${site.flags}` : `RegExp(${JSON.stringify(fixed)}${site.flags === "" ? "" : `, ${JSON.stringify(site.flags)}`})`;
+      applied.push(
+        track(
+          {
+            rule: "redos-regex-fix",
+            variant: "fix",
+            line: site.line,
+            before: site.text,
+            after: after.length > 90 ? `${after.slice(0, 87)}...` : after,
+            speculative: false,
+            note: "a nested loop such as (x+)+ backtracks exponentially on a failing input (ReDoS); the single loop (x+) matches the same text, keeps the capture and runs in linear time",
+          },
+          site.node
+        )
+      );
+    }
+    const left = rewrite ? site.kept : site.hazards.map((hazard) => ({ hazard, because: site.keptBecause ?? "the rule is rolled back for this specimen" }));
+    const first = left[0];
+    if (first !== undefined) flagged.push({ kind: "regex-dos", line: site.line, text: site.text, reason: `${first.hazard.reason}; kept as written: ${first.because}` });
+  }
+}// ---------------------------------------------------------------------------
 // Rule: loose-equality
 // ---------------------------------------------------------------------------
 
@@ -1424,6 +1472,7 @@ export function modernize(source: string, options: ModernizeOptions = {}): Moder
   ruleGlobalLeakFix(analyze(ast), on("global-leak-fix"), options.inputs ?? [], applied, flagged);
   ruleProtoPollutionGuard(analyze(ast), on("proto-pollution-guard"), applied, flagged);
   ruleBufferCtorFix(analyze(ast), on("buffer-ctor-fix"), applied, flagged);
+  ruleRedosRegexFix(analyze(ast), on("redos-regex-fix"), applied, flagged);
   if (on("arguments-rest")) ruleArgumentsRest(analyze(ast), applied);
   if (on("apply-spread")) ruleApplySpread(analyze(ast), levels["apply-spread"], applied);
   if (on("function-arrow")) ruleFunctionArrow(analyze(ast), applied);

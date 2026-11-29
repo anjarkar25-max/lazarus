@@ -1,5 +1,6 @@
 import { BUFFER_PACKET_CODE, BUFFER_PACKET_NAME, BUFFER_PACKET_SCHEMA } from "./crew/buffer-specimen.js";
 import { FRANKENSTEIN_CODE, FRANKENSTEIN_NAME, FRANKENSTEIN_SCHEMA } from "./crew/frankenstein-specimen.js";
+import { REDOS_VALIDATOR_CODE, REDOS_VALIDATOR_NAME, REDOS_VALIDATOR_SCHEMA } from "./crew/redos-specimen.js";
 // The curated single-file presets of the Operating Table (public/index.html), as data for the benchmark.
 // studio tests check that every entry here is byte-for-byte the preset the UI ships.
 import type { InputSchema } from "./fuzzer/types.js";
@@ -72,4 +73,5 @@ export const BENCHMARK_PRESETS: readonly BenchmarkPreset[] = [
   },
   { name: FRANKENSTEIN_NAME, code: FRANKENSTEIN_CODE, schema: { ...FRANKENSTEIN_SCHEMA } },
   { name: BUFFER_PACKET_NAME, code: BUFFER_PACKET_CODE, schema: { ...BUFFER_PACKET_SCHEMA } },
+  { name: REDOS_VALIDATOR_NAME, code: REDOS_VALIDATOR_CODE, schema: { ...REDOS_VALIDATOR_SCHEMA } },
 ];

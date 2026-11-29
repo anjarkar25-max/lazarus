@@ -1,0 +1,15 @@
+# Tasks: V24 ReDoS CVE Exorcist, Rule-Blame Diff X-Ray and Live-Recording UX Polish
+- [ ] 1. Spec: requirements, design and tasks for `v24-redos-xray-and-ux-polish` (the 35th spec).
+- [ ] 2. `src/crew/redos-exorcist.ts`: regex parser, character sets, `nested-quantifier` and `overlapping-alternation` hazards, `findRegexDosSites` for literals and `new RegExp(...)`.
+- [ ] 3. `LAZ013` `RegexDenialOfService` in `src/cli-audit.ts`, `debt-score.ts`, `--fail-on high`, and the `LAZ001-LAZ013` text in the help, the workflow comments and the drawer subtitle.
+- [ ] 4. `redos-regex-fix` Necromancer rule (linear-time rewrite, flagged kept sites) and its Rule Blame, certificate and ladder entries.
+- [ ] 5. `legacyRedosValidator` specimen as Preset 18 (`redos-specimen.ts`, benchmark presets and Tab 1 selector).
+- [ ] 6. Live Latency Cliff Proof (`runRedosProof`, 400 ms pools, no leaked worker), `redosProof` on `POST /api/resurrect`, the `ReDoS Exorcised` chip and latency readout.
+- [ ] 7. Wave 3 label: `Entrypoints` for an acyclic graph, `Circular SCCs & Entry` with a cycle (`migration-waves.ts`).
+- [ ] 8. Benchmark Arena live `running… 0.0s` pill and the `k / 6` progress bar, cleared on completion, Stop and drawer close.
+- [ ] 9. Clickable, keyboard-accessible `MUTANTS KILLED` hero pill that runs the mutation audit.
+- [ ] 10. `Copy lazarus-gate.yml` quick button beside `Download .sarif`.
+- [ ] 11. Rule-Blame X-Ray: `hazard` per rule, `#xrayBanner` above the diff, select, switch and clear behavior.
+- [ ] 12. Tests: redos-exorcist, migration-waves, studio-ui, kiro-dna, v23-ui, cli-audit, debt-score, security-exorcist, buffer-cve-exorcist.
+- [ ] 13. E2E: `legacyRedosValidator`, `ReDoS Exorcised`, the pill, the Arena indicator, the top copy action and the X-Ray in `scripts/e2e-smoke.mjs`.
+- [ ] 14. Verify: `npx tsc --noEmit`, `npx vitest run`, `npm run test:e2e`, badges (35 Kiro Specs, final test count), temp-file cleanup.

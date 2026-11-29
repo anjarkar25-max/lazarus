@@ -4,6 +4,7 @@
 //   Wave 1 (Pure Leaves):            modules with no internal dependency that are not in a cycle and are not the entry.
 //   Wave 2 (Mid-Tier Modules):       acyclic modules whose internal dependencies are all in an earlier wave.
 //   Wave 3 (Circular SCCs and Entry): every cycle group (lifted together as ES module live bindings), the entry, and what depends on them.
+//                                      A graph with no cycle has no circular SCC to show, so the wave is titled "Entrypoints" (V24).
 import { auditSources, renderSarif } from "../cli-audit.js";
 import { computeDebtScore, type DebtFinding } from "./debt-score.js";
 import type { ModuleGraph } from "./graph-resurrector.js";
@@ -55,6 +56,12 @@ export const WAVE_TITLES: Readonly<Record<WaveId, string>> = {
   "cycles-and-entry": "Wave 3 \u00b7 Circular SCCs & Entry",
 };
 
+/** The title of the third wave when the graph has no cycle. */
+export const ENTRYPOINTS_TITLE = "Wave 3 \u00b7 Entrypoints";
+/** `Circular SCCs & Entry` only when a circular SCC exists; `Entrypoints` for an acyclic graph. */
+export function waveTitle(id: WaveId, hasCycle: boolean): string {
+  return id === "cycles-and-entry" && !hasCycle ? ENTRYPOINTS_TITLE : WAVE_TITLES[id];
+}
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const list = (items: readonly string[]): string => items.map((i) => `\`${i}\``).join(", ");
 
@@ -144,7 +151,7 @@ export function planMigrationWaves(graph: WaveGraph, sources: Readonly<Record<st
     const debtBefore = debtOf(findings, migrated);
     for (const r of rows) migrated.add(r.path);
     const debtAfter = debtOf(findings, migrated);
-    return { wave, id, title: WAVE_TITLES[id], files: rows, cycleGroups: groups, risk, rationale, debtBefore, debtAfter, debtReduction: debtBefore - debtAfter };
+    return { wave, id, title: waveTitle(id, cycleGroups.length > 0), files: rows, cycleGroups: groups, risk, rationale, debtBefore, debtAfter, debtReduction: debtBefore - debtAfter };
   };
   const hasCycle = cycleGroups.length > 0;
   const waves: [MigrationWave, MigrationWave, MigrationWave] = [

@@ -12,6 +12,7 @@ import { detectErrorFirst, liftErrorFirst } from "./crew/async-callback.js";
 import { detectPromiseChain, inheritanceParentOf } from "./crew/es5-idioms.js";
 import { detectGlobalLeaksInProgram } from "./crew/purity-audit.js";
 import { analyze } from "./crew/ast-scope.js";
+import { findRegexDosSites } from "./crew/redos-exorcist.js";
 import { findBufferCtorSites, findDynamicEvalSites, findLooseEqualitySites, findProtoPollutionSites } from "./crew/security-exorcist.js";
 import { resolveRelative } from "./sandbox/virtual-fs.js";
 
@@ -20,7 +21,7 @@ export const MAX_AUDIT_FILE_BYTES = 256 * 1024;
 export const IGNORED_DIRS: ReadonlySet<string> = new Set(["node_modules", ".git", "dist"]);
 
 export type Severity = "high" | "medium" | "info";
-export type FindingKind = "bitwise-truncation" | "prototype-chain" | "var-hoisting" | "arguments-usage" | "error-first-callback" | "require-graph" | "external-require" | "parse-error" | "inheritance-chain" | "apply-forwarding" | "promise-chain" | "global-leak" | "proto-pollution" | "loose-equality" | "deprecated-buffer" | "dynamic-eval";
+export type FindingKind = "bitwise-truncation" | "prototype-chain" | "var-hoisting" | "arguments-usage" | "error-first-callback" | "require-graph" | "external-require" | "parse-error" | "inheritance-chain" | "apply-forwarding" | "promise-chain" | "global-leak" | "proto-pollution" | "loose-equality" | "deprecated-buffer" | "dynamic-eval" | "regex-dos";
 
 export interface Finding {
   readonly kind: FindingKind;
@@ -206,6 +207,15 @@ function scanProgram(ast: ESTree.Program, options: AuditOptions = {}): Scan {
       severity: "high",
       line: site.line,
       message: `\`${site.text}\` compiles a string into code at run time: any attacker-influenced text becomes code injection (CWE-95). Lazarus reports it and counts it in the debt score, but never rewrites it, because no mechanical replacement is behavior-preserving`,
+    });
+  }
+  for (const site of findRegexDosSites(scope)) {
+    const hazard = site.hazards[0];
+    findings.push({
+      kind: "regex-dos",
+      severity: "high",
+      line: site.line,
+      message: `\`${site.text}\` can backtrack catastrophically (ReDoS, CWE-1333): ${hazard?.reason ?? "an unbounded loop can be split in many ways"}. ${site.fixedPattern !== undefined ? `Lazarus rewrites it (the redos-regex-fix rule) to the linear-time /${site.fixedPattern}/${site.flags} and proves parity` : `Lazarus reports it and counts it in the debt score, but keeps the regex: ${site.keptBecause ?? "no provably equivalent linear form"}`}`,
     });
   }
   const looseSites = options.security === true ? findLooseEqualitySites(ast) : [];
@@ -485,6 +495,7 @@ export const SARIF_EXTENSION_RULES: readonly SarifRule[] = [
   rule("LAZ010", "LooseEqualityCoercion", "Loose equality (== / !=) coerces its operands", "`==` and `!=` convert operand types before comparing (`0 == \"\"`, `\"1\" == 1`, `null == undefined`), which hides type confusion and can bypass checks on untrusted input.", "Use === and !== (Lazarus rewrites a comparison only where both operand types are provably equal and flags the rest), or convert the operands explicitly first.", "warning"),
   rule("LAZ011", "DeprecatedBufferCtor", "Deprecated new Buffer(...) allocation (DEP0005)", "`new Buffer(size)` returns uninitialized memory that can contain secrets from earlier allocations (CVE-prone), and `new Buffer(data)` guesses the argument type at run time. Node.js deprecated the constructor (DEP0005) and `Buffer.alloc(size)` and `Buffer.from(data)` replace it.", "Let Lazarus rewrite it (the buffer-ctor-fix rule: a numeric size becomes Buffer.alloc(size), which is zero-filled, and data becomes Buffer.from(...)) and verify exact parity in the sandbox, or make the change yourself.", "error"),
   rule("LAZ012", "DynamicEvalInjection", "Dynamic eval(...) or new Function(...) code injection hazard", "`eval(text)` and `new Function(text)` compile a string into code at run time. When any part of the text comes from input, an attacker runs code with the privileges of the process (CWE-95), and the code cannot be analyzed or typed statically.", "Replace it with a data format and a parser (JSON.parse), a lookup table or a real function. Lazarus reports the site and counts it in the debt score, but does not rewrite it: no mechanical replacement is behavior-preserving.", "error"),
+  rule("LAZ013", "RegexDenialOfService", "Catastrophic regex backtracking (ReDoS)", "A regular expression with a nested quantifier such as `(a+)+$`, `([a-zA-Z0-9._-]+)+@` or `(\\w+\\s?)+$`, or an unbounded loop over alternatives that match the same text, backtracks in exponential time on a failing input. One short crafted string (about 30 characters) can freeze a Node.js process for seconds or minutes (CWE-1333).", "Let Lazarus rewrite it (the redos-regex-fix rule turns `(x+)+` into the equivalent linear `(x+)`, and the Live Latency Cliff Proof measures both versions), or replace the nested loop by hand with a single loop, a deterministic pattern or a length check before the match.", "error"),
 ];
 const RULE_OF_KIND: Record<FindingKind, string> = {
   "bitwise-truncation": "LAZ001",
@@ -503,6 +514,7 @@ const RULE_OF_KIND: Record<FindingKind, string> = {
   "loose-equality": "LAZ010",
   "deprecated-buffer": "LAZ011",
   "dynamic-eval": "LAZ012",
+  "regex-dos": "LAZ013",
 };
 const LEVEL_OF_SEVERITY: Record<Severity, SarifLevel> = { high: "error", medium: "warning", info: "note" };
 
@@ -568,7 +580,7 @@ Scan every .js / .cjs file under <dir> (node_modules, .git and dist are skipped)
 anything, and print a Legacy Risk Report: bitwise truncation traps, prototype chains, var / arguments usage, the
 require() graph, a migration readiness score and the exact resurrection command to run next.
   --json      print the full report as JSON
-  --sarif     print a SARIF 2.1.0 log for GitHub Code Scanning (rules LAZ001-LAZ012)
+  --sarif     print a SARIF 2.1.0 log for GitHub Code Scanning (rules LAZ001-LAZ013)
   --security  also report loose == / != comparisons (LAZ010); LAZ009 prototype-pollution loops are always reported
   --out <f>   write the report to <f> instead of stdout (relative to the current directory)
   --fail-on <s>  after the report is written, exit 1 when a finding of severity <s> exists (high: High; medium: High or Medium)

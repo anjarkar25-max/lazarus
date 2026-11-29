@@ -29,6 +29,8 @@ export interface RuleBlameEntry {
   readonly reason: string;
   /** For a rollback: the counterexample that caught it. */
   readonly counterexample?: BlameCounterexample;
+  /** V24: what the rule protects against, in one sentence (the X-Ray banner shows it for an applied rule). */
+  readonly hazard?: string;
 }
 
 const WHAT: Record<RuleId, string> = {
@@ -42,6 +44,22 @@ const WHAT: Record<RuleId, string> = {
   "global-leak-fix": "an undeclared global that a function assigned became a `let` of that function",
   "proto-pollution-guard": "a `for (k in src)` copy loop now skips inherited keys and `__proto__`, `constructor` and `prototype`",
   "buffer-ctor-fix": "a deprecated `new Buffer(...)` became `Buffer.alloc(size)` (zero-filled) or `Buffer.from(data)`",
+  "redos-regex-fix": "a catastrophic nested regex quantifier such as `(a+)+` became the equivalent linear `(a+)`",
+};
+
+/** The hazard each rule removes, for the Studio X-Ray banner. */
+export const HAZARD: Record<RuleId, string> = {
+  "var-scoping": "A function-scoped `var` is hoisted above its block, so a loop variable or a closure can see a stale or shared value; `let` / `const` scope it to its block.",
+  "prototype-class": "An ES5 constructor can be called without `new` and its prototype members are enumerable; a `class` enforces `new` and keeps members non-enumerable.",
+  "arguments-rest": "The implicit `arguments` object aliases the parameters in sloppy mode and does not exist in arrow functions; a rest parameter is a real array.",
+  "apply-spread": "`fn.apply(this, args)` accepts array-likes and `null`; a spread call is the explicit form.",
+  "function-arrow": "A function expression rebinds `this` and `arguments`; an arrow function keeps the enclosing ones.",
+  "bitor0-trunc": "`x | 0` wraps to int32 (-0, NaN and Infinity become 0); `Math.trunc` does not, which is why this rewrite is blamed first when a counterexample appears.",
+  "loose-equality": "`==` coerces its operands (`0 == \"\"`, `null == undefined`), which hides type confusion on untrusted input (LAZ010).",
+  "global-leak-fix": "An assignment to an undeclared name silently creates a global: shared mutable state in sloppy ES5 and a ReferenceError in strict ES2022 (LAZ008).",
+  "proto-pollution-guard": "A `for (k in src) dst[k] = src[k]` copy loop lets `__proto__`, `constructor` and `prototype` reach Object.prototype (CWE-1321, LAZ009).",
+  "buffer-ctor-fix": "`new Buffer(size)` can return uninitialized memory that holds secrets from earlier allocations (DEP0005, LAZ011); `Buffer.alloc` zero-fills.",
+  "redos-regex-fix": "A nested quantifier such as `(a+)+` backtracks exponentially on a failing input, so one short string can freeze the process (CWE-1333 ReDoS, LAZ013); the linear form matches the same text.",
 };
 
 const clip = (text: string, max = 70): string => {
@@ -91,6 +109,7 @@ export function computeRuleBlame(legacyCode: string, modernCode: string, counter
       entries.push({
         rule,
         status: "applied",
+        hazard: HAZARD[rule],
         legacyLines: unique(kept.map((k) => k.rewrite.line)),
         resurrectedLines: offset === undefined ? [] : unique(kept.map((k) => (k.line > 0 ? k.line + offset : 0))),
         sites: kept.length,
@@ -110,6 +129,7 @@ export function computeRuleBlame(legacyCode: string, modernCode: string, counter
       entries.push({
         rule,
         status: "rolled-back",
+        hazard: HAZARD[rule],
         legacyLines: unique(wanted.map((w) => w.line)),
         resurrectedLines: unique(located),
         sites: wanted.length,

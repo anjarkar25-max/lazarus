@@ -33,11 +33,11 @@ export interface DebtCategoryDef {
 export const DEBT_CATEGORIES: readonly DebtCategoryDef[] = [
   { id: "bitwise-numeric", label: "Bitwise/Numeric", rules: ["LAZ001", "LAZ010"] },
   { id: "async-callbacks", label: "Async/Callbacks", rules: ["LAZ002", "LAZ007"] },
-  { id: "security-scope", label: "Security/Scope", rules: ["LAZ004", "LAZ008", "LAZ009", "LAZ011", "LAZ012"] },
+  { id: "security-scope", label: "Security/Scope", rules: ["LAZ004", "LAZ008", "LAZ009", "LAZ011", "LAZ012", "LAZ013"] },
   { id: "module-cycles", label: "Module Cycles", rules: ["LAZ003", "LAZ005", "LAZ006"] },
 ];
 
-/** The names of LAZ001 to LAZ010 (kept in sync with the SARIF rule table of cli-audit.ts by a test). */
+/** The names of LAZ001 to LAZ013 (kept in sync with the SARIF rule table of cli-audit.ts by a test). */
 export const DEBT_RULE_NAMES: Readonly<Record<string, string>> = {
   LAZ001: "BitwiseTruncation",
   LAZ002: "ErrorFirstCallback",
@@ -51,6 +51,7 @@ export const DEBT_RULE_NAMES: Readonly<Record<string, string>> = {
   LAZ010: "LooseEqualityCoercion",
   LAZ011: "DeprecatedBufferCtor",
   LAZ012: "DynamicEvalInjection",
+  LAZ013: "RegexDenialOfService",
 };
 
 /** Findings of these rules block a CI gate whatever their level: they are security or scope hazards. */

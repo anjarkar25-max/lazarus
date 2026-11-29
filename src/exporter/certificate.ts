@@ -91,6 +91,7 @@ const RULE_LABEL: Record<RuleId, string> = {
   "global-leak-fix": "undeclared global -> let (no global leak)",
   "proto-pollution-guard": "key-copy loop guarded against __proto__ pollution",
   "buffer-ctor-fix": "new Buffer() -> Buffer.alloc / Buffer.from (DEP0005)",
+  "redos-regex-fix": "nested regex quantifier -> linear form (ReDoS, LAZ013)",
 };
 
 /** Debt points per rewrite site and the cap per rule. */
@@ -105,6 +106,7 @@ const WEIGHTS: Record<RuleId, { per: number; cap: number }> = {
   "global-leak-fix": { per: 3, cap: 9 },
   "proto-pollution-guard": { per: 4, cap: 8 },
   "buffer-ctor-fix": { per: 4, cap: 8 },
+  "redos-regex-fix": { per: 4, cap: 8 },
 };
 const COMMONJS_POINTS = 5;
 const FLAGGED_POINTS = 2;

@@ -27,6 +27,7 @@ import { generateAsyncVerifiedBundle } from "../exporter/async-bundle.js";
 import { renderType, type TypeSignature } from "../crew/type-alchemist.js";
 import { mineLegacyTypes, refineSignature, summarizeTypeInference, type RefinedSignature, type TypeInference } from "../crew/ts-emit.js";
 import { measureBranchCoverage, type BranchCoverage } from "../crew/branch-coverage.js";
+import { runRedosProof } from "../crew/redos-proof.js";
 import { formatInputs, formatOutcome } from "../crew/exact-format.js";
 import { DifferentialFuzzer } from "../fuzzer/differential.js";
 import { inferSignature, parseSignature, renderSignature, widenReturn } from "../crew/type-alchemist.js";
@@ -1001,6 +1002,8 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
             traceTypecheck(verified.typecheck);
           }
           const certified = certificateFor(resurrected, toEsmModule(body.legacyCode).complete, verified?.typecheck);
+          // V24 Live Latency Cliff Proof: only when the legacy code had a catastrophic regex that `redos-regex-fix` removed. Its own 400 ms pools, closed before the result goes out.
+          const redosProof = resurrected.success && !cancelled ? await runRedosProof({ legacyCode: request.legacyCode, modernCode: resurrected.modernCode, schema: request.schema, shouldCancel: () => cancelled }) : undefined;
           const signature = certified.certificate?.signature;
           // Time-Travel Stepper: the stages the run really went through, completed with the strict TypeScript and what the run proved.
           const pipelineStages =
@@ -1026,6 +1029,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
             numRuns: resurrected.fuzzReport.totalRuns,
             ...certified,
             ...(pipelineStages !== undefined ? { pipelineStages } : {}),
+            ...(redosProof !== undefined ? { redosProof } : {}),
             ...(verified !== undefined ? { typecheck: verified.typecheck } : {}),
             ...(verified?.typeInference !== undefined ? { typeInference: verified.typeInference } : {}),
             // The signature that reached resurrected.ts: observed, refined by the legacy JSDoc and typeof guards when tsc --strict accepted them.

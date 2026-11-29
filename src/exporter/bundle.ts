@@ -155,11 +155,11 @@ function renderCodeScanningWorkflow(opts: { name: string; intro: string[]; failO
   ].join('\n');
 }
 const RULE_COMMENT = [
-  '# Findings appear under Security > Code scanning. Rules: LAZ001–LAZ012 (LAZ001 bitwise truncation, LAZ002 error-first callback,',
+  '# Findings appear under Security > Code scanning. Rules: LAZ001–LAZ013 (LAZ001 bitwise truncation, LAZ002 error-first callback,',
   '# LAZ003 prototype chain, LAZ004 var / arguments hoisting, LAZ005 circular or unresolvable require, LAZ006 parse error,',
-  '# LAZ007 promise chain, LAZ008 global leak, LAZ009 prototype pollution, LAZ010 loose equality, LAZ011 new Buffer, LAZ012 eval).',
+  '# LAZ007 promise chain, LAZ008 global leak, LAZ009 prototype pollution, LAZ010 loose equality, LAZ011 new Buffer, LAZ012 eval, LAZ013 regex ReDoS).',
 ];
-/** CI template: run `lazarus audit --sarif` and upload the result to GitHub Code Scanning (rules LAZ001–LAZ012). */
+/** CI template: run `lazarus audit --sarif` and upload the result to GitHub Code Scanning (rules LAZ001–LAZ013). */
 export function renderAuditWorkflow(): string {
   return renderCodeScanningWorkflow({
     name: 'Lazarus Audit',
