@@ -12,8 +12,10 @@ import { analyzeGraph } from "../../crew/graph-resurrector.js";
 import { FakeDocument, FakeElement, runInlineScript } from "./fake-dom.js";
 import { computeDebtScore, renderVerifiedBadgeSvg, simulateCiGate } from "../../crew/debt-score.js";
 import { signCertificate, verifyCertificate, type SignatureBlock } from "../../exporter/cert-crypto.js";
+import { renderGateWorkflow } from "../../exporter/bundle.js";
 import { createZip, readZip } from "../../exporter/zip.js";
 import { createWebServer } from "../server.js";
+import { SPEC_BADGE, SPEC_COUNT } from "./spec-count.js";
 
 const root = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -71,7 +73,8 @@ describe("GET / serves Lazarus Studio", () => {
     expect(html).toMatch(/<span class="proof-badge" id="badgeTests">\d+ Verified Tests<\/span>/);
     expect(html).toContain(">Exact Object.is<");
     expect(html).toContain(">tsc --strict<");
-    expect(html).toContain('id="tourBtn">&#9654; Run 20s Guided Judge Tour</button>');
+    expect(html).toContain('id="tourBtn">&#9654; Flagship Tour</button>');
+    expect(html).not.toContain('Run 20s Guided Judge Tour');
     expect(html).toContain('id="tourCancel" hidden>Cancel Tour</button>');
     expect(html).toContain('id="tourHud" role="status" aria-live="polite" hidden');
   });
@@ -122,29 +125,47 @@ describe("GET / serves Lazarus Studio", () => {
     for (const cls of [".d-del", ".d-add", ".d-same", ".d-no"]) expect(html).toContain(cls);
   });
 
-  it("drives the tour through the page's own live result events, never canned data", () => {
+  it("drives the five-step Flagship Tour through the page's own live controls, never canned data", () => {
     for (const event of ["lazarus:result", "lazarus:run-end", "lazarus:mutation", "lazarus:mutation-end", "lazarus:probe", "lazarus:probe-end"]) {
       expect(html).toContain(`new CustomEvent("${event}"`);
     }
     const studio = scripts().find((s) => s.includes("Guided Judge Tour")) ?? "";
-    expect(studio).toContain('preset.value = "es5-string-hash"');
-    // Own, abortable requests: never a click on a possibly disabled button, never a stale result.
-    expect(studio).toContain("const result = await guard(window.LazarusRun.start(), 30000, \"the resurrection\");");
-    expect(studio).toContain('if (result.name !== "stringHash32")');
-    expect(studio).toContain("await guard(window.LazarusMutation.run(), 20000");
-    expect(studio).toContain('await guard(window.LazarusProbe.run("NaN"), 15000');
+    expect(studio).toContain("const STEPS = 5;");
+    expect(studio).toContain('"Flagship Tour \\u00b7 step "');
+    // 1. Boss resurrection after the health guard, with a 90 s timeout and a self-healed run.
+    expect(studio).toContain('await guard(window.LazarusHealth.run(), 20000, "the server health check")');
+    expect(studio).toContain('preset.value = "legacyFrankensteinEngine";');
+    expect(studio).toContain('const result = await guard(window.LazarusRun.start(), 90000, "the resurrection");');
+    expect(studio).toContain('if (!(result.attempts >= 2)) throw new Error(');
+    // 2. The rollback pill of the Time-Travel Stepper.
+    expect(studio).toContain('p.dataset.id === "rollback"');
+    expect(studio).toContain("window.LazarusStepper.select(at);");
+    expect(studio).toContain('focusOn($("ttBar"));');
+    expect(studio).toContain('diffBlock && diffBlock.hidden');
+    // 3. Branches Proven: every branch hit.
+    expect(studio).toContain('focusOn($("covChip"));');
+    expect(studio).toContain("window.LazarusV21.branchesProvenText(cov)");
+    expect(studio).toContain("cov.hitBranches !== cov.totalBranches");
+    // 4. The 12-case gauntlet, 45 s, 12/12 required.
+    expect(studio).toContain('await guard(window.LazarusGauntlet.run(), 45000, "the edge gauntlet")');
+    expect(studio).toContain("gauntlet.total !== 12 || gauntlet.lazarusPassed !== 12");
+    // 5. Ed25519 through the shared WebCrypto verifier, 10 s.
+    expect(studio).toContain("await guard(window.LazarusWebCrypto.verify(sig, result.modernCode), 10000");
+    expect(studio).toContain('focusOn($("pillEd"));');
+    // Every step resumes the full banner first, and the finished tour docks into the pill.
+    expect(studio).toContain("if (!dock.dismissed()) dock.resume();");
+    expect(studio).toContain("dock.dock();");
     expect(studio).not.toContain("waitFor(");
-    // Cancel aborts the tour's in-flight requests.
-    expect(studio).toContain('window.LazarusRun.abort("cancelled with the tour")');
-    expect(studio).toContain("window.LazarusMutation.abort();");
-    expect(studio).toContain("window.LazarusProbe.abort();");
+    // Cancel aborts the tour's in-flight requests, the gauntlet included.
+    expect(studio).toContain('abortInFlight("cancelled with the tour");');
+    expect(studio).toContain('window.LazarusRun.abort(reason)');
+    expect(studio).toContain("window.LazarusGauntlet.abort()");
     expect(studio).toContain("Open Tab 2");
     expect(studio).toContain("Open Tab 3");
+    expect(studio).toContain('arena.textContent = "Open Benchmark Arena"');
     // The tour itself never calls fetch: every request comes from the existing, tested controls.
     expect(studio).not.toContain("fetch(");
-  });
-
-  it("has a full-width Verification Deck under the three-column table, in the pinned order", () => {
+  });  it("has a full-width Verification Deck under the three-column table, in the pinned order", () => {
     const single = pane("pane-single");
     const deckAt = single.indexOf('<section class="verify-deck" id="verifyDeck"');
     expect(deckAt).toBeGreaterThan(single.indexOf("</main>"));
@@ -985,7 +1006,7 @@ describe("repo intake and lab link (shipped lz-intake helpers and link script, m
   it("shows the hooks and the Kiro Power in the Kiro DNA drawer, and the 31-spec badge", () => {
     expect(pageHtml).toContain('<div class="dna-grid" id="dnaHooks"></div>');
     expect(pageHtml).toContain('"Agent hooks (" + dna.hooks.length + ")"');
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(pageHtml).toContain(SPEC_BADGE);
     expect(pageHtml).toContain('<div class="dna-power" id="dnaPower"></div>');
     expect(pageHtml).toContain('"Installable Kiro Power (" + power.name + ")"');
     expect(pageHtml).toContain('copy.id = "dnaPowerCopy";');
@@ -1325,7 +1346,7 @@ describe("V12 GET /api/health", () => {
     const badge = Number(/id="badgeTests">(\d+) Verified Tests</.exec(pageHtml)?.[1]);
     expect(body["tests"]).toBe(badge);
     expect(body["specs"]).toBe(fs.readdirSync(nodePath.join(root, ".kiro", "specs"), { withFileTypes: true }).filter((d) => d.isDirectory()).length);
-    expect(body["specs"]).toBe(33);
+    expect(body["specs"]).toBe(SPEC_COUNT);
   });
 
   it("leaves the existing /health route unchanged", async () => {
@@ -1358,8 +1379,8 @@ describe("V12 leaves Tab 3 (Red-Team) untouched", () => {
     }
   });
 
-  it("shows 33 Kiro Specs", () => {
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+  it("shows the live Kiro Specs count", () => {
+    expect(pageHtml).toContain(SPEC_BADGE);
   });
 });
 
@@ -1597,8 +1618,8 @@ describe("V13 Grand Prize Finisher (shipped scripts, minimal DOM, live server)",
       expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
       expect(pkg.scripts["verify"]).toBe("tsx src/cli.ts verify");
     });
-    it("shows 33 Kiro Specs", () => {
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    it("shows the live Kiro Specs count", () => {
+      expect(html).toContain(SPEC_BADGE);
     });
   });
 });
@@ -1786,14 +1807,14 @@ describe("V14 Final Boss (shipped scripts, minimal DOM)", () => {
     });
   });
 
-  it("adds no tab, keeps Tab 3 byte-identical, shows 33 Kiro Specs and needs no new dependency", () => {
+  it("adds no tab, keeps Tab 3 byte-identical, shows the live Kiro Specs count and needs no new dependency", () => {
     expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
     const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
     const start = html.indexOf('/* ---- Red-Team Lab');
     expect(sha(html.slice(start, html.indexOf("\n/* ----", start + 5)))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
     const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
     expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
   });
@@ -2106,7 +2127,7 @@ describe("V15 Compiler Depth: Shrink Trace waterfall and Rule Blame X-Ray (shipp
     expect(pane).toContain('id="shrinkWaterfall"');
   });
 
-  it("keeps Tab 3 Red-Team byte-identical (the three SHA-256 invariants) and shows 33 Kiro Specs", () => {
+  it("keeps Tab 3 Red-Team byte-identical (the three SHA-256 invariants) and shows the live Kiro Specs count", () => {
     const between = (a: string, b: string): string => {
       const s = html.indexOf(a);
       const e = html.indexOf(b, s + a.length);
@@ -2118,7 +2139,7 @@ describe("V15 Compiler Depth: Shrink Trace waterfall and Rule Blame X-Ray (shipp
     expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
     const tab3 = between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"');
     expect(tab3).not.toMatch(/xray|shrink|ruleBlame|legacySubclassMeter|legacyPromiseChain/i);
   });
@@ -2445,7 +2466,7 @@ describe("V16 Zero-Trust offline verify, Verify Bundle drawer and SARIF Risk Exp
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     });
-    it("keeps Tab 3 Red-Team byte-identical, shows 33 Kiro Specs and adds no dependency", () => {
+    it("keeps Tab 3 Red-Team byte-identical, shows the live Kiro Specs count and adds no dependency", () => {
       const between = (a: string, b: string): string => {
         const s = html.indexOf(a);
         const e = html.indexOf(b, s + a.length);
@@ -2457,7 +2478,7 @@ describe("V16 Zero-Trust offline verify, Verify Bundle drawer and SARIF Risk Exp
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+      expect(html).toContain(SPEC_BADGE);
       const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
       expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
     });
@@ -2731,7 +2752,7 @@ describe("V17 UX polish: one drawer at a time, Escape, focus return, focus trap,
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+      expect(html).toContain(SPEC_BADGE);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     });
@@ -2977,14 +2998,14 @@ describe("V18 5-Pill Proof Strip, PR Preview drawer and Kiro Ecosystem Map (ship
       expect(css).not.toMatch(/redteam|\.rt-|Red-Team/i);
       expect(html.indexOf("/* ---- V18:")).toBeGreaterThan(html.indexOf("/* ---- Red-Team Lab"));
     });
-    it("keeps the three Tab 3 SHA-256 invariants, 3 tabs, unique ids and 33 Kiro Specs", () => {
+    it("keeps the three Tab 3 SHA-256 invariants, 3 tabs, unique ids and the live Kiro Specs count", () => {
       const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
       const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
       expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+      expect(html).toContain(SPEC_BADGE);
       expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
@@ -3106,14 +3127,14 @@ describe("V19 Edge Gauntlet, Seed Replay and the legacyUnsafeMerge preset", () =
     expect(v19()).toContain('fetch("/api/edge-gauntlet"');
   });
 
-  it("keeps the three Tab 3 SHA-256 invariants, unique ids and 33 Kiro Specs", () => {
+  it("keeps the three Tab 3 SHA-256 invariants, unique ids and the live Kiro Specs count", () => {
     const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
     const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
     expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
     expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
     const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     for (const id of ["gauntletBtn", "gauntletResults", "seedBar", "seedChip", "seedValue", "reseedBtn", "seedNote"]) expect(ids.filter((x) => x === id), id).toHaveLength(1);
@@ -3366,8 +3387,10 @@ describe("V19 Famous npm Classics, Module Inspector and Public API Contract badg
       expect(panel).toContain('<span class="gy-classics-title">Famous npm Classics</span>');
       const chips = [...panel.matchAll(/<button type="button" class="gy-chip gy-classic" data-spec="([^"]+)"[^>]*>([^<]+)<\/button>/g)].map((m) => [m[1], m[2]]);
       expect(chips).toEqual([["left-pad@1.3.0", "left-pad"], ["is-number@3.0.0", "is-number"], ["ms@0.7.1", "ms"], ["decamelize@1.2.0", "decamelize"], ["pad-left@2.1.0", "pad-left"]]);
-      // The four chips of the older strip are still there.
-      for (const spec of ["left-pad@1.3.0", "is-number@3.0.0", "decamelize@1.2.0", "escape-string-regexp@1.0.5"]) expect(panel).toContain(`<button type="button" class="gy-chip" data-spec="${spec}">${spec}</button>`);
+      // V23: the older duplicate chip row (#npmChips) is gone; the classics strip and the IMPORT NPM box are the only ways in.
+      expect(html).not.toContain("npmChips");
+      expect(panel).not.toMatch(/<button type="button" class="gy-chip" data-spec=/);
+      expect(panel).toContain('<button id="npmImportBtn" class="gy-go" type="button">IMPORT NPM</button>');
       expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
     });
 
@@ -3401,7 +3424,7 @@ describe("V19 Famous npm Classics, Module Inspector and Public API Contract badg
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+      expect(html).toContain(SPEC_BADGE);
       const tab3 = html.slice(html.indexOf('<div class="studio-pane" id="pane-redteam"'), html.indexOf('<div class="dna-scrim"'));
       expect(tab3).not.toMatch(/classicChips|moduleInspector|graphApiPill|graveyard|apiContract/i);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
@@ -3482,19 +3505,16 @@ describe("V19 Famous npm Classics, Module Inspector and Public API Contract badg
       calls: Array<{ url: string; body: Record<string, unknown> }>;
       el: Record<string, FakeElement>;
       classics: FakeElement[];
-      older: FakeElement[];
       win: Record<string, unknown>;
       starts: number;
     }
     function rig(respond: (url: string, body: Record<string, unknown>) => Response | Promise<Response>): Rig {
       const doc = new FakeDocument();
-      const names = ["legacyCode", "modName", "schemaJson", "simulateBug", "presetSelect", "runBtn", "certCard", "npmPill", "npmError", "npmImportBtn", "npmSpec", "npmChips", "classicChips"];
+      const names = ["legacyCode", "modName", "schemaJson", "simulateBug", "presetSelect", "runBtn", "certCard", "npmPill", "npmError", "npmImportBtn", "npmSpec", "classicChips"];
       const el: Record<string, FakeElement> = {};
       for (const n of names) el[n] = doc.element(n.endsWith("Btn") ? "button" : "div", n);
       const chip = (spec: string, cls: string): FakeElement => { const c = new FakeElement("button"); c.dataset["spec"] = spec; c.className = cls; return c; };
-      const older = ["left-pad@1.3.0", "is-number@3.0.0", "decamelize@1.2.0", "escape-string-regexp@1.0.5"].map((s) => chip(s, "gy-chip"));
       const classics = SPECS.map((s) => chip(s, "gy-chip gy-classic"));
-      (el["npmChips"] as unknown as { querySelectorAll: () => FakeElement[] }).querySelectorAll = () => older;
       (el["classicChips"] as unknown as { querySelectorAll: () => FakeElement[] }).querySelectorAll = () => classics;
       const calls: Rig["calls"] = [];
       const win: Record<string, unknown> = {};
@@ -3507,7 +3527,7 @@ describe("V19 Famous npm Classics, Module Inspector and Public API Contract badg
       };
       const source = inlineScripts.find((s) => s.includes("// ---- npm Graveyard importer")) ?? "";
       runInlineScript(source, { document: doc, window: win, fetch: fetchImpl, navigator: {}, Blob, URL });
-      const rg = { doc, calls, el, classics, older, win } as Rig;
+      const rg = { doc, calls, el, classics, win } as Rig;
       Object.defineProperty(rg, "starts", { get: () => state.starts });
       return rg;
     }
@@ -3561,7 +3581,7 @@ describe("V19 Famous npm Classics, Module Inspector and Public API Contract badg
       expect(t.classics.every((c) => !c.disabled)).toBe(true);
     });
 
-    it("IMPORT NPM and the older chips ask for auto (live first, curated fallback); a typed classic never flakes", async () => {
+    it("IMPORT NPM asks for auto (live first, curated fallback); a typed classic never flakes", async () => {
       const t = rig((_u, body) => json(SNAP(String(body["packageSpec"]), { origin: "curated-snapshot", fallback: { code: "UPSTREAM_ERROR", message: "unpkg.com answered HTTP 429" } })));
       t.el["npmSpec"]!.value = "left-pad@1.3.0";
       t.el["npmImportBtn"]?.click();
@@ -3569,14 +3589,16 @@ describe("V19 Famous npm Classics, Module Inspector and Public API Contract badg
       expect(t.calls[0]?.body).toEqual({ packageSpec: "left-pad@1.3.0", source: "auto" });
       expect(t.el["npmPill"]?.textContent).toContain("The live CDN answered UPSTREAM_ERROR; the curated snapshot was used instead.");
       expect(t.starts).toBe(0);
-      t.older[1]?.click();
+      t.el["npmSpec"]!.value = "is-number@3.0.0";
+      t.el["npmImportBtn"]?.click();
       await flush();
       expect(t.calls[1]?.body).toEqual({ packageSpec: "is-number@3.0.0", source: "auto" });
     });
 
     it("keeps a plain live import of any other package as it was (no origin line)", async () => {
       const t = rig(() => json(SNAP("escape-string-regexp@1.0.5", { origin: undefined, license: undefined, classic: undefined, cdnHost: "unpkg.com" })));
-      t.older[3]?.click();
+      t.el["npmSpec"]!.value = "escape-string-regexp@1.0.5";
+      t.el["npmImportBtn"]?.click();
       await flush();
       expect(t.el["npmPill"]?.textContent).not.toContain("CURATED");
       expect(t.el["npmPill"]?.textContent).not.toContain("LIVE CDN");
@@ -3619,8 +3641,16 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       expect(card).toContain('id="ttPlay" aria-pressed="false"');
     });
 
-    it("puts Copy Proof Link and Copy Badge SVG right beside PR Preview, and keeps PR Preview right after the .zip button", () => {
-      expect(html).toMatch(/id="downloadZipBtn"[^\n]*Download \.zip PR Archive<\/button>\n\s*<button id="prPreviewBtn" type="button"[^\n]*>PR Preview<\/button>\n\s*<button id="copyProofLinkBtn" type="button" class="proof-link-btn"[^\n]*>Copy Proof Link<\/button>\n\s*<button id="copyBadgeBtn" type="button" class="badge-btn"[^\n]*>Copy Badge SVG<\/button>\n\s*<button id="downloadBundleBtn"/);
+    it("keeps the four primary bundle actions visible in order (PR Summary, .zip, PR Preview, Proof Link) and tucks the five secondary ones into the More menu with their ids", () => {
+      expect(html).toMatch(/id="copyPrSummaryBtn"[^\n]*>Copy GitHub PR Summary<\/button>\r?\n\s*<button id="downloadZipBtn"[^\n]*Download \.zip PR Archive<\/button>\r?\n\s*<button id="prPreviewBtn" type="button"[^\n]*>PR Preview<\/button>\r?\n\s*<button id="copyProofLinkBtn" type="button" class="proof-link-btn"[^\n]*>Copy Proof Link<\/button>\r?\n\s*<details class="more-menu" id="moreMenu">/);
+      const menuStart = html.indexOf('<details class="more-menu" id="moreMenu">');
+      const menu = html.slice(menuStart, html.indexOf("</details>", menuStart));
+      expect([...menu.matchAll(/<button id="(\w+)"/g)].map((m) => m[1])).toEqual(["copyBundleBtn", "downloadFileBtn", "downloadBundleBtn", "copyBadgeBtn", "copyLinkBtn"]);
+      for (const id of ["copyPrSummaryBtn", "downloadZipBtn", "prPreviewBtn", "copyProofLinkBtn"]) expect(menu).not.toContain(`id="${id}"`);
+      expect(html.indexOf('id="bundlePanel"')).toBeLessThan(html.indexOf('id="copyPrSummaryBtn"'));
+      expect(html.indexOf('id="copyPrSummaryBtn"')).toBeLessThan(html.indexOf('id="probeCard"'));
+      const allIds = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
+      expect(allIds.filter((id, i) => allIds.indexOf(id) !== i)).toEqual([]);
       expect(html).toContain('<div class="badge-preview" id="badgePreview" role="status" aria-live="polite" hidden></div>');
       expect(html).toContain('<span id="proofReplayPill" class="proof-replay-pill" role="status" aria-live="polite" hidden></span>');
     });
@@ -3649,14 +3679,14 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       expect(v20Script()).not.toContain("fetch(");
     });
 
-    it("keeps the three Tab 3 SHA-256 invariants, unique ids and 33 Kiro Specs", () => {
+    it("keeps the three Tab 3 SHA-256 invariants, unique ids and the live Kiro Specs count", () => {
       const sha = (x: string): string => createHash("sha256").update(x).digest("hex");
       const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
       expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+      expect(html).toContain(SPEC_BADGE);
       const tab3 = html.slice(html.indexOf('<div class="studio-pane" id="pane-redteam"'), html.indexOf('<div class="dna-scrim"'));
       expect(tab3).not.toMatch(/ttBar|copyProofLinkBtn|copyBadgeBtn|debtCard|proofReplayPill|#proof=|pipelineStages/i);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
@@ -3846,7 +3876,8 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
   });
 
   describe("lzEncodeProof and lzDecodeProof (shipped lz-proof-link region)", () => {
-    const api = runInlineScript(`${regionOf("lz-proof-link")}; ({ enc: lzEncodeProof, dec: lzDecodeProof, max: LZ_PROOF_MAX })`, { btoa, atob }) as {
+    const api = runInlineScript(`${regionOf("lz-proof-link")}; ({ enc: lzEncodeProof, dec: lzDecodeProof, max: LZ_PROOF_MAX, keys: LZ_PROOF_KEYS })`, { btoa, atob }) as {
+      keys: string[];
       enc: (s: unknown) => { ok: boolean; hash?: string; length?: number; error?: string };
       dec: (h: unknown, ids?: string[]) => Record<string, unknown>;
       max: number;
@@ -3862,7 +3893,7 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       expect(enc.length).toBe(enc.hash?.length);
       expect(enc.length ?? 0).toBeLessThan(200);
       expect(api.max).toBe(8192);
-      expect(api.dec(enc.hash, PRESETS)).toEqual({ ok: true, presetId: "es5-string-hash", schema: { text: "string" }, seed: 1375503261 });
+      expect(api.dec(enc.hash, PRESETS)).toEqual({ ok: true, presetId: "es5-string-hash", schema: { text: "string" }, seed: 1375503261, simulateBuggyFirstDraft: false });
     });
 
     it("round-trips custom code with any characters, a module name and a nested module schema", () => {
@@ -3870,7 +3901,7 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       const schema = { clamp: { n: "integer", lo: "integer" }, halve: { n: "integer" } };
       const enc = api.enc({ code, name: "my.Module-1", schema, seed: -5 });
       expect(enc.ok).toBe(true);
-      expect(api.dec(enc.hash)).toEqual({ ok: true, code, name: "my.Module-1", schema, seed: -5 });
+      expect(api.dec(enc.hash)).toEqual({ ok: true, code, name: "my.Module-1", schema, seed: -5, simulateBuggyFirstDraft: false });
     });
 
     it("matches an independent base64url encoder byte for byte", () => {
@@ -3878,6 +3909,19 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       expect(enc.hash).toBe(hashOf({ v: 1, p: "bitwise", s: SCHEMA, seed: 7 }));
     });
 
+    it("stores the first-draft checkbox in the compact `b` key, written only when it was on, and reads links without `b` as false", () => {
+      expect(api.keys).toEqual(["v", "p", "c", "s", "n", "seed", "b"]);
+      const on = api.enc({ presetId: "bitwise", schema: SCHEMA, seed: 7, simulateBuggyFirstDraft: true });
+      expect(on.hash).toBe(hashOf({ v: 1, p: "bitwise", s: SCHEMA, seed: 7, b: 1 }));
+      expect(api.dec(on.hash, PRESETS)).toEqual({ ok: true, presetId: "bitwise", schema: SCHEMA, seed: 7, simulateBuggyFirstDraft: true });
+      // Off: no `b` at all, so the link is byte-identical to one made before V23.
+      const off = api.enc({ presetId: "bitwise", schema: SCHEMA, seed: 7, simulateBuggyFirstDraft: false });
+      expect(off.hash).toBe(hashOf({ v: 1, p: "bitwise", s: SCHEMA, seed: 7 }));
+      expect(api.dec(hashOf({ v: 1, p: "bitwise", s: SCHEMA, seed: 7 }), PRESETS)["simulateBuggyFirstDraft"]).toBe(false);
+      const code = api.enc({ code: "var a = 1;", name: "n", schema: SCHEMA, seed: 3, simulateBuggyFirstDraft: true });
+      expect(api.dec(code.hash)).toMatchObject({ ok: true, code: "var a = 1;", simulateBuggyFirstDraft: true });
+      for (const b of [0, 2, true, "1", null]) expect(String((api.dec(hashOf({ v: 1, p: "bitwise", s: SCHEMA, seed: 7, b }), PRESETS) as { error?: string }).error), String(b)).toContain("first-draft flag");
+    });
     it("refuses a link over the 8192-character budget, with the size and the limit, and accepts one just under it", () => {
       const big = api.enc({ code: "x".repeat(9000), name: "big", schema: SCHEMA, seed: 1 });
       expect(big.ok).toBe(false);
@@ -4003,12 +4047,17 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       starts: Array<{ override: unknown }>;
       changes: string[];
       inputs: string[];
+      healthRuns: number[];
+      fire: (hash: string) => void;
     }
-    function rig(options: { hash?: string; stale?: boolean; run?: (override: unknown) => unknown; clipboard?: boolean } = {}): Rig {
+    function rig(options: { hash?: string; stale?: boolean; run?: (override: unknown) => unknown; clipboard?: boolean; simulate?: boolean; health?: () => Promise<unknown> } = {}): Rig {
       const doc = new FakeDocument();
       const els: Record<string, FakeElement> = {};
       const make = (tag: string, id: string): FakeElement => { els[id] = doc.element(tag, id); return els[id] as FakeElement; };
-      for (const [tag, id] of [["textarea", "legacyCode"], ["input", "modName"], ["textarea", "schemaJson"], ["select", "presetSelect"], ["button", "copyProofLinkBtn"], ["span", "proofReplayPill"], ["button", "copyBadgeBtn"], ["div", "badgePreview"], ["section", "debtCard"], ["span", "debtScoreVal"], ["span", "debtGrade"], ["span", "debtHint"], ["div", "debtBars"], ["button", "ciToggle"], ["div", "ciLog"]] as const) make(tag, id);
+      for (const [tag, id] of [["textarea", "legacyCode"], ["input", "modName"], ["textarea", "schemaJson"], ["select", "presetSelect"], ["button", "copyProofLinkBtn"], ["span", "proofReplayPill"], ["button", "copyBadgeBtn"], ["div", "badgePreview"], ["section", "debtCard"], ["span", "debtScoreVal"], ["span", "debtGrade"], ["span", "debtHint"], ["div", "debtBars"], ["button", "ciToggle"], ["div", "ciLog"], ["input", "simulateBug"], ["div", "gateBox"], ["button", "gateCopyBtn"], ["pre", "gateYaml"]] as const) make(tag, id);
+      (els["simulateBug"] as unknown as { checked: boolean }).checked = options.simulate === true;
+      els["gateBox"]!.hidden = true;
+      els["gateCopyBtn"]!.disabled = true;
       (els["presetSelect"] as unknown as { options: Array<{ value: string }> }).options = ["selfHeal", "bitwise", "es5-string-hash"].map((value) => ({ value }));
       els["ciToggle"]?.setAttribute("aria-expanded", "false");
       els["debtCard"]!.hidden = true;
@@ -4024,6 +4073,8 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       const starts: Rig["starts"] = [];
       const changes: string[] = [];
       const inputs: string[] = [];
+      const healthRuns: number[] = [];
+      const hashListeners: Array<() => void> = [];
       els["presetSelect"]!.addEventListener("change", () => changes.push(els["presetSelect"]!.value));
       els["legacyCode"]!.addEventListener("input", () => inputs.push(els["legacyCode"]!.value));
       const win: Record<string, unknown> = {
@@ -4031,6 +4082,9 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
         lazarusProvenance: { kind: "preset", label: "bitwise" },
         LazarusStale: { isStale: () => options.stale === true },
         LazarusStudio: { switchTab: () => undefined },
+        // A cold Render instance: the replay waits for the health guard. Hash changes are fired by hand through `fire`.
+        LazarusHealth: { run: () => { healthRuns.push(1); return options.health === undefined ? Promise.resolve("ok") : options.health(); } },
+        addEventListener: (type: string, fn: () => void) => { if (type === "hashchange") hashListeners.push(fn); },
       };
       win["LazarusRun"] = { start: () => { starts.push({ override: win["lazarusSeedOverride"] }); return Promise.resolve(options.run === undefined ? { success: true, proofSeed: win["lazarusSeedOverride"] } : options.run(win["lazarusSeedOverride"])); } };
       const loc = { hash: options.hash ?? "", origin: "https://lazarus.example", pathname: "/studio/" };
@@ -4048,7 +4102,7 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
         setTimeout,
         clearTimeout,
       });
-      return { doc, els, win, loc, copied, replaced, starts, changes, inputs };
+      return { doc, els, win, loc, copied, replaced, starts, changes, inputs, healthRuns, fire: (hash: string) => { loc.hash = hash; hashListeners.forEach((fn) => fn()); } };
     }
     const decodeLink = (link: string): Record<string, unknown> => {
       const json = Buffer.from(link.slice(link.indexOf("#proof=") + 7), "base64url").toString("utf8");
@@ -4165,6 +4219,42 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
         expect(t.els["proofReplayPill"]?.className).toBe("proof-replay-pill");
       });
 
+      it("waits for LazarusHealth.run() before it replays, so a cold Render instance is awake first", async () => {
+        let wake: (v: unknown) => void = () => undefined;
+        const t = rig({ hash: hashOf({ v: 1, p: "bitwise", s: { n: "integer" }, seed: 9 }), health: () => new Promise((r) => { wake = r; }) });
+        await flush();
+        expect(t.healthRuns).toEqual([1]);
+        expect(t.starts).toEqual([]);
+        expect(t.els["proofReplayPill"]?.textContent).toContain("Waking the Lazarus server");
+        wake("ok");
+        await flush();
+        expect(t.starts).toEqual([{ override: 9 }]);
+        const down = rig({ hash: hashOf({ v: 1, p: "bitwise", s: { n: "integer" }, seed: 9 }), health: () => Promise.resolve("failed") });
+        await flush();
+        expect(down.starts).toEqual([]);
+        expect(down.els["proofReplayPill"]?.className).toBe("proof-replay-pill bad");
+        expect(down.els["proofReplayPill"]?.textContent).toContain("not reachable");
+      });
+      it("replays a #proof= link that arrives later through hashchange, and ignores other hashes", async () => {
+        const t = rig();
+        await flush();
+        expect(t.starts).toEqual([]);
+        t.fire("#single");
+        await flush();
+        expect(t.starts).toEqual([]);
+        t.fire(hashOf({ v: 1, p: "es5-string-hash", s: { text: "string" }, seed: 42 }));
+        await flush();
+        expect(t.starts).toEqual([{ override: 42 }]);
+        expect(t.els["presetSelect"]?.value).toBe("es5-string-hash");
+      });
+      it("restores the first-draft checkbox from `b` (and clears it for a link without `b`)", async () => {
+        const on = rig({ hash: hashOf({ v: 1, p: "bitwise", s: { n: "integer" }, seed: 3, b: 1 }) });
+        await flush();
+        expect((on.els["simulateBug"] as unknown as { checked: boolean }).checked).toBe(true);
+        const off = rig({ hash: hashOf({ v: 1, p: "bitwise", s: { n: "integer" }, seed: 3 }), simulate: true });
+        await flush();
+        expect((off.els["simulateBug"] as unknown as { checked: boolean }).checked).toBe(false);
+      });
       it("loads a custom snippet, its module name and schema, then replays it", async () => {
         const t = rig({ hash: hashOf({ v: 1, c: "var x = (n * 3) | 0; x;", n: "triple", s: { n: "integer" }, seed: 0 }) });
         await flush();
@@ -4315,6 +4405,23 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       };
       const api = (t: Rig): { render: (d: unknown) => void; verificationFor: (s: string, c: string) => Record<string, unknown> } => t.win["LazarusDebt"] as never;
 
+      it("fills the lazarus-gate.yml box from the audit and copies it with the shared copy helper (no fetch in this script)", async () => {
+        const t = rig();
+        const yaml = renderGateWorkflow();
+        expect([t.els["gateBox"]?.hidden, t.els["gateCopyBtn"]?.disabled]).toEqual([true, true]);
+        // The Tab 2 debt render has no workflow: the box stays closed.
+        api(t).render(audit());
+        expect(t.els["gateBox"]?.hidden).toBe(true);
+        api(t).render({ ...audit(), gateWorkflow: yaml });
+        expect([t.els["gateBox"]?.hidden, t.els["gateCopyBtn"]?.disabled, t.els["gateYaml"]?.textContent]).toEqual([false, false, yaml]);
+        t.els["gateCopyBtn"]!.textContent = "Copy Gate Workflow";
+        t.els["gateCopyBtn"]!.className = "hdr-btn";
+        t.els["gateCopyBtn"]!.click();
+        await flush();
+        expect(t.copied).toEqual([yaml]);
+        expect(t.els["gateCopyBtn"]?.textContent).toBe("Gate Workflow Copied");
+        expect(t.els["gateCopyBtn"]?.className).toBe("hdr-btn done");
+      });
       it("renders the score, the grade and the four category bars", () => {
         const t = rig();
         const data = audit();
@@ -4513,10 +4620,10 @@ describe("V21 Branch-Coverage chip and gutter, Types Inferred badge and the Fran
     expect(canonical({ ...base, branchesTotal: 20, proofSeed: 7, branchesHit: 20 })).toBe(`${JSON.stringify({ ...base, proofSeed: 7 }).slice(0, -1)},"branchesHit":20,"branchesTotal":20}`);
   });
 
-  it("ships legacyFrankensteinEngine as Preset 16 and counts 33 Kiro Specs", () => {
+  it("ships legacyFrankensteinEngine as Preset 16 and counts the live Kiro Specs count", () => {
     expect(html).toContain('value: "legacyFrankensteinEngine"');
     expect(html).toMatch(/label: "Preset 16: Frankenstein Boss Fight \([^"]*\)"/);
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
   });
 
   it("adds no tab, keeps unique ids, and leaves Tab 3 Red-Team byte-identical (the three SHA-256 invariants)", () => {
@@ -4624,8 +4731,8 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
       const doc = new FakeDocument();
       let focused: unknown = null;
       const el = (tag: string, id: string): FakeElement => Object.assign(doc.element(tag, id), { focus: () => { focused = id; } });
-      for (const [tag, id] of [["button", "arenaBtn"], ["button", "arenaClose"], ["button", "arenaRun"], ["button", "arenaJson"], ["button", "arenaCsv"], ["div", "arenaScrim"], ["aside", "arenaDrawer"], ["span", "arenaStatus"], ["tbody", "arenaRows"], ["section", "waveStrip"], ["div", "waveCards"], ["span", "waveSummary"]] as const) el(tag, id);
-      for (const id of ["arenaScrim", "arenaDrawer", "waveStrip"]) (doc.getElementById(id) as FakeElement).hidden = true;
+      for (const [tag, id] of [["button", "arenaBtn"], ["button", "arenaClose"], ["button", "arenaRun"], ["button", "arenaStop"], ["button", "arenaJson"], ["button", "arenaCsv"], ["div", "arenaScrim"], ["aside", "arenaDrawer"], ["span", "arenaStatus"], ["tbody", "arenaRows"], ["section", "waveStrip"], ["div", "waveCards"], ["span", "waveSummary"]] as const) el(tag, id);
+      for (const id of ["arenaScrim", "arenaDrawer", "waveStrip", "arenaStop"]) (doc.getElementById(id) as FakeElement).hidden = true;
       (doc.getElementById("arenaJson") as FakeElement).disabled = true;
       (doc.getElementById("arenaCsv") as FakeElement).disabled = true;
       const mgr = runInlineScript(`${regionOf("lz-drawers")}; lzMakeDrawers({ expanded: () => [], focusables: () => [], active: () => null })`, {}) as { opening(n: string): void; register(n: string, api: { isOpen(): boolean; close(r?: boolean): void }): void; escape(): boolean; active(): string | null };
@@ -4642,6 +4749,7 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
         document: doc,
         window,
         fetch: fetchImpl,
+        AbortController,
         Blob: class { constructor(readonly parts: string[]) { lastBlob = parts.join(""); } },
         URL: { createObjectURL: () => { created.at(-1) && ((created.at(-1) as unknown as { blobText: string }).blobText = lastBlob); return "blob:x"; }, revokeObjectURL: () => undefined },
       });
@@ -4721,7 +4829,36 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
       expect(json.rows.map((r) => r.name)).toEqual(PRESETS.map((p) => p.name));
       expect((m.downloads[1]?.text ?? "").split("\r\n")).toHaveLength(8);
     });
-    it("shows a failed request in its row and keeps going with the next specimen", async () => {
+    it("Stop aborts the in-flight run, drops the server request and frees the suite; closing the drawer does the same", async () => {
+      const signals: AbortSignal[] = [];
+      const hang = (url: string, init: { body?: string; signal?: AbortSignal }): Promise<unknown> => {
+        if (url === "/api/verify-certificate") return Promise.resolve({ ok: true, json: () => Promise.resolve({ valid: true }) });
+        const signal = init.signal as AbortSignal;
+        signals.push(signal);
+        return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))));
+      };
+      const m = mount(hang as never, PRESETS);
+      expect(m.get("arenaStop").hidden).toBe(true);
+      m.get("arenaRun").click();
+      await settle(20);
+      expect([m.get("arenaStop").hidden, m.get("arenaRun").disabled, signals.length]).toEqual([false, true, 1]);
+      m.get("arenaStop").click();
+      await settle(20);
+      expect(signals[0]?.aborted).toBe(true);
+      expect(signals).toHaveLength(1); // no further specimen starts after Stop
+      expect([m.get("arenaStop").hidden, m.get("arenaRun").disabled]).toEqual([true, false]);
+      expect(m.get("arenaStatus").textContent).toContain("Stopped: 0 of 6 specimens finished");
+      expect(m.get("arenaRows").children.every((r) => r.dataset["state"] === "queued")).toBe(true);
+      // Closing the drawer aborts a new suite the same way.
+      m.get("arenaBtn").click();
+      m.get("arenaRun").click();
+      await settle(20);
+      expect(signals).toHaveLength(2);
+      m.get("arenaClose").click();
+      await settle(20);
+      expect(signals[1]?.aborted).toBe(true);
+      expect(m.get("arenaStatus").textContent).toContain("Stopped");
+    });    it("shows a failed request in its row and keeps going with the next specimen", async () => {
       let n = 0;
       const m = mount(async (url) => {
         if (url === "/api/verify-certificate") return { ok: true, json: () => Promise.resolve({ valid: true }) };
@@ -4807,8 +4944,8 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
       expect(tab3).not.toMatch(/arena|LazarusV22|waveStrip|legacyBufferPacket/i);
       expect(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"')).not.toMatch(/arena|waveStrip|migration/i);
     });
-    it("shows 33 Kiro Specs, a numeric tests badge and adds no dependency", () => {
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    it("shows the live Kiro Specs count, a numeric tests badge and adds no dependency", () => {
+      expect(html).toContain(SPEC_BADGE);
       expect(html).toMatch(/<span class="proof-badge" id="badgeTests">\d+ Verified Tests<\/span>/);
       const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
       expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);

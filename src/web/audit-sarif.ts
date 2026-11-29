@@ -10,6 +10,7 @@ import { SARIF_RULES, auditSources, readAuditSources, renderSarif, type SarifLev
 import { computeDebtScore, simulateCiGate, type AfterVerified, type CiGate, type DebtFinding, type DebtScore } from "../crew/debt-score.js";
 import { verifyCertificate } from "../exporter/cert-crypto.js";
 import { sha256Hex } from "../exporter/certificate.js";
+import { renderGateWorkflow } from "../exporter/bundle.js";
 
 export const AUDIT_SARIF_MAX_CODE_CHARS = 64_000;
 /** The file name pasted code is audited under (it appears in SARIF `uri`s). */
@@ -98,6 +99,8 @@ export interface AuditSarifResult {
   readonly debtScore: DebtScore;
   /** The GitHub Actions gate before and after the resurrection (additive). The after side is PENDING without a verified certificate. */
   readonly ciGate: CiGate;
+  /** The ready-to-commit .github/workflows/lazarus-gate.yml (additive). */
+  readonly gateWorkflow: string;
 }
 
 /** The debt score and the CI gate of a set of files (the Tab 2 graph): the same audit, rules and weights as the Risk Explorer. */
@@ -224,5 +227,6 @@ export function runAuditSarif(body: AuditSarifBody, examplesDir: string): AuditS
     findings,
     debtScore: computeDebtScore(debtFindings),
     ciGate: simulateCiGate(debtFindings, after),
+    gateWorkflow: renderGateWorkflow(),
   };
 }

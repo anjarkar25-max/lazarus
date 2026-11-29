@@ -6,6 +6,7 @@
 //    from legacy code (undeclared `this.x` class fields, untyped inner parameters) as explicit `any`, and reports each
 //    one. These are the migration boundary of the generated code, never hidden.
 import { parse } from "acorn";
+import { generate } from "astring";
 import type * as ESTree from "estree";
 import { mergeTypes, renderJsDoc, renderType, type MinedFrom, type TsType, type TypeSignature } from "./type-alchemist.js";
 import type { TsDiagnostic } from "./ts-verifier.js";
@@ -518,4 +519,137 @@ export function summarizeTypeInference(refined: RefinedSignature, finalTs: strin
     typeofGuardsUsed: refined.typeofGuardsUsed,
     anyCount: countAny(finalTs),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Output targets (V23): Typed JSDoc ES2022 (.mjs) and CJS-Compat TypeScript (.cts)
+// ---------------------------------------------------------------------------
+/** One function's types as JSDoc text (TypeScript syntax, which JSDoc accepts as is). */
+export interface JsDocFunction {
+  readonly name: string;
+  readonly params: ReadonlyArray<{ readonly name: string; readonly type: string }>;
+  readonly returns: string;
+}
+
+/** The Type Alchemist V2 signature (observed types refined by the legacy JSDoc and typeof guards) as JSDoc input. */
+export function jsDocFunctionOf(name: string, signature: TypeSignature): JsDocFunction {
+  return { name, params: signature.params.map((p) => ({ name: p.name, type: renderType(p.type) })), returns: renderType(signature.returns) };
+}
+
+/**
+ * Typed JSDoc ES2022: `// @ts-check` on top and a `@param {T}` / `@returns {R}` block above every exported function that has
+ * types, so `tsc --checkJs --strict` verifies the plain `.mjs` file. Only comments are added: the runtime AST does not change.
+ */
+export function annotateModuleJsDoc(code: string, functions: readonly JsDocFunction[]): AnnotatedModule {
+  const header = "// @ts-check\n";
+  let program: ESTree.Program;
+  try {
+    program = parse(code, { ecmaVersion: "latest", sourceType: "module", locations: true }) as unknown as ESTree.Program;
+  } catch {
+    return { code: `${header}${code}`, annotated: [] };
+  }
+  const byName = new Map(functions.map((f) => [f.name, f]));
+  const insertions: Insertion[] = [];
+  const annotated: string[] = [];
+  for (const [exportedAs, { fn, statement }] of exportedFunctions(program)) {
+    const doc = byName.get(exportedAs);
+    if (doc === undefined) continue;
+    const line = code.slice(code.lastIndexOf("\n", pos(statement).start - 1) + 1, pos(statement).start);
+    const indent = /^\s*$/.test(line) ? line : "";
+    const names = new Set(fn.params.map((p) => (p.type === "Identifier" ? p.name : p.type === "AssignmentPattern" && p.left.type === "Identifier" ? p.left.name : "")));
+    const lines = ["/**", ...doc.params.filter((p) => names.has(p.name)).map((p) => ` * @param {${p.type}} ${p.name}`), ` * @returns {${doc.returns}}`, " */"];
+    insertions.push({ at: pos(statement).start, text: `${lines.join(`\n${indent}`)}\n${indent}` });
+    annotated.push(exportedAs);
+  }
+  return { code: `${header}${applyInsertions(code, insertions)}`, annotated };
+}
+
+/**
+ * CJS-Compat TypeScript (`.cts`): the same typed functions without `export` keywords, closed with `export = name;`
+ * (or `export = { a, b };` for several), which NodeNext accepts in a CommonJS-format file.
+ */
+export function emitCjsCompat(typedTs: string): string {
+  const names: string[] = [];
+  const body = typedTs.replace(/^export (async )?function (\*?\s*)([A-Za-z_$][\w$]*)/gm, (_m, asyncKw: string | undefined, star: string, name: string) => {
+    names.push(name);
+    return `${asyncKw ?? ""}function ${star}${name}`;
+  });
+  const exported = names.length === 1 ? names[0] ?? "" : `{ ${names.join(", ")} }`;
+  return `${body.trimEnd()}\n\nexport = ${exported};\n`;
+}
+
+interface NormalizedFunction {
+  readonly name: string;
+  readonly params: string;
+  readonly body: string;
+  /** A bare script (no function around it): its parameters are the free variables, which only the schema names, so they are not compared. */
+  readonly bare?: boolean;
+}
+
+/** A function expression, an arrow, or the call of one (an IIFE). */
+function isFunctionLike(e: ESTree.Expression): boolean {
+  const callee = e.type === "CallExpression" ? e.callee : e;
+  return callee.type === "FunctionExpression" || callee.type === "ArrowFunctionExpression";
+}
+
+/** Every top-level function (declaration, exported declaration, or a function expression / IIFE callee) reduced to its runtime text. A bare script counts as one function body. */
+function runtimeFunctions(code: string): NormalizedFunction[] | undefined {
+  let program: ESTree.Program;
+  try {
+    program = parse(code, { ecmaVersion: "latest", sourceType: "module" }) as unknown as ESTree.Program;
+  } catch {
+    try {
+      program = parse(code, { ecmaVersion: "latest", sourceType: "script" }) as unknown as ESTree.Program;
+    } catch {
+      return undefined;
+    }
+  }
+  const out: NormalizedFunction[] = [];
+  const take = (fn: ESTree.Function): void => {
+    const body = fn.body.type === "BlockStatement" ? fn.body : ({ type: "BlockStatement", body: [{ type: "ReturnStatement", argument: fn.body }] } as ESTree.BlockStatement);
+    out.push({ name: fn.type === "ArrowFunctionExpression" ? "" : fn.id?.name ?? "", params: fn.params.map((p) => generate(p)).join(","), body: generate(body) });
+  };
+  if (!program.body.some((n) => n.type === "FunctionDeclaration" || n.type === "ExportNamedDeclaration" || (n.type === "ExpressionStatement" && isFunctionLike(n.expression)))) {
+    // A script specimen (`var h = 0; ...; h;`): the resurrected function returns what the script ends with.
+    const last = program.body[program.body.length - 1];
+    const body = last?.type === "ExpressionStatement" ? [...program.body.slice(0, -1), { type: "ReturnStatement", argument: last.expression } as ESTree.ReturnStatement] : program.body;
+    return program.body.length === 0 ? [] : [{ name: "", params: "", body: generate({ type: "BlockStatement", body } as ESTree.BlockStatement), bare: true }];
+  }
+  for (const node of program.body) {
+    if (node.type === "FunctionDeclaration") take(node);
+    else if (node.type === "ExportNamedDeclaration" && node.declaration?.type === "FunctionDeclaration") take(node.declaration);
+    else if (node.type === "ExpressionStatement") {
+      const e = node.expression;
+      const callee = e.type === "CallExpression" ? e.callee : e;
+      if (callee.type === "FunctionExpression" || callee.type === "ArrowFunctionExpression") take(callee);
+    }
+  }
+  return out;
+}
+
+export interface RuntimeAstComparison {
+  readonly equivalent: boolean;
+  readonly compared: number;
+  readonly reason?: string;
+}
+
+/**
+ * Acorn + Astring check that the emitted `.mjs` has the same runtime AST as `modernCode`: comments are not in the AST, and each
+ * function is compared by parameter list and body as regenerated source. Functions pair by name; a lone function pairs with a lone function.
+ */
+export function compareRuntimeAst(emitted: string, modernCode: string): RuntimeAstComparison {
+  const a = runtimeFunctions(emitted);
+  const b = runtimeFunctions(modernCode);
+  if (a === undefined) return { equivalent: false, compared: 0, reason: "the emitted .mjs does not parse" };
+  if (b === undefined) return { equivalent: false, compared: 0, reason: "modernCode does not parse" };
+  if (a.length === 0) return { equivalent: false, compared: 0, reason: "the emitted .mjs has no function" };
+  let compared = 0;
+  for (const fn of a) {
+    const match = b.find((m) => m.name === fn.name) ?? (a.length === 1 && b.length === 1 ? b[0] : undefined);
+    if (match === undefined) return { equivalent: false, compared, reason: `modernCode has no function ${fn.name}` };
+    if (match.bare !== true && match.params !== fn.params) return { equivalent: false, compared, reason: `${fn.name}: parameters differ` };
+    if (match.body !== fn.body) return { equivalent: false, compared, reason: `${fn.name}: body differs` };
+    compared++;
+  }
+  return { equivalent: true, compared };
 }

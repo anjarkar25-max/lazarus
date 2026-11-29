@@ -1,8 +1,9 @@
 import { validateAndNormalizeGitHubUrl, fetchGitHubSpecimen } from "../importer/github.js";
-import { bundleToZipEntries, generateResurrectionBundle, sanitizeIdentifier } from "../exporter/bundle.js";
+import { bundleToZipEntries, generateResurrectionBundle, sanitizeIdentifier, TARGET_FILES, type OutputTarget } from "../exporter/bundle.js";
+import { compareRuntimeAst } from "../crew/ts-emit.js";
 import { createZip } from "../exporter/zip.js";
 import { generateVerifiedBundle, type TypecheckReport, type VerifiedBundle } from "../exporter/verified-bundle.js";
-import { closeSharedTsVerifier, describeTypecheck } from "../crew/ts-verifier.js";
+import { closeSharedTsVerifier, describeTypecheck, verifyStrictTypeScript } from "../crew/ts-verifier.js";
 import { TRACE_TOOLS, type WireTrace } from "../crew/orchestrator.js";
 import { plural } from "../text/plural.js";
 import { RedTeamBodySchema, runRedTeam } from "../sandbox/redteam.js";
@@ -289,6 +290,8 @@ export type ExportRequest = {
   healed?: boolean;
   schema?: Record<string, string> | Record<string, Record<string, string>>;
   functions?: Array<{ name?: string; schema?: Record<string, string>; modernCode?: string }>;
+  /** V23 output target for /api/export-zip: `ts` (default, byte-identical bundle), `mjs` (Typed JSDoc ES2022) or `cts` (CJS-Compat TS). */
+  target?: unknown;
   provenance?: unknown;
   attempts?: number;
   typeSignature?: unknown;
@@ -486,6 +489,63 @@ export async function buildExportBundle(
   npmFetch?: FetchLike;
   /** `fetch` used by POST /api/import/github-dir (api.github.com + raw.githubusercontent.com). Injected by tests. */
   githubFetch?: FetchLike;
+  /** Max concurrent `/api/resurrect` runs. Defaults to LAZARUS_MAX_RESURRECT, else 1 on Render and 2 elsewhere. */
+  maxResurrect?: number;
+  /** Idle time before a lazily created sandbox pool stops its worker. Defaults to 60 s. */
+  idleCloseMs?: number;
+  /** Called when an `/api/resurrect` run ends: whether the client had disconnected and whether the export bundle was built. For tests and logs. */
+  onResurrectSettled?: (info: { cancelled: boolean; exported: boolean }) => void;
+}
+
+/** Idle time after which a sandbox pool stops its worker, so a 512 MB Render instance never keeps 11 of them resident. */
+export const POOL_IDLE_CLOSE_MS = 60_000;
+/** `LAZARUS_MAX_RESURRECT` (positive integer), default 1 when `RENDER` is set, otherwise 2. */
+export function resolveMaxResurrect(env: Readonly<Record<string, string | undefined>>): number {
+  const raw = env["LAZARUS_MAX_RESURRECT"];
+  const n = raw === undefined ? NaN : Number(raw);
+  if (Number.isInteger(n) && n >= 1) return n;
+  return env["RENDER"] !== undefined && env["RENDER"] !== "" ? 1 : 2;
+}
+/** FIFO counting semaphore. `acquire` resolves a release function, or null when `isCancelled` became true while waiting. */
+export function createResurrectGate(max: number): { acquire(onWait: (position: number) => void, isCancelled: () => boolean): Promise<(() => void) | null>; readonly active: number; readonly waiting: number } {
+  let active = 0;
+  const waiters: Array<() => void> = [];
+  /** A freed slot goes straight to the first waiter (it stays counted as active), or back to the pool when nobody waits. */
+  const handOver = (): void => {
+    const next = waiters.shift();
+    if (next !== undefined) next();
+    else active--;
+  };
+  const makeRelease = (): (() => void) => {
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      handOver();
+    };
+  };
+  return {
+    get active() {
+      return active;
+    },
+    get waiting() {
+      return waiters.length;
+    },
+    async acquire(onWait, isCancelled) {
+      if (active < max) {
+        active++;
+        return makeRelease();
+      }
+      onWait(waiters.length + 1);
+      await new Promise<void>((resolve) => waiters.push(resolve));
+      // The slot was handed to us. A client that left while it waited passes it on without running.
+      if (isCancelled()) {
+        handOver();
+        return null;
+      }
+      return makeRelease();
+    },
+  };
 }
 /** `source` (V19 Graveyard): `live` (default), `snapshot` (a curated classic, no network) or `auto` (live CDN first, curated fallback). */
 const NpmImportBody = z.object({ packageSpec: z.string().max(300), source: z.enum(["live", "snapshot", "auto"]).optional() }).strict();
@@ -587,6 +647,22 @@ function summarizeGraph(result: GraphResurrectionResult, bundleId: string | unde
           },
   };
 }
+/** POST /api/emit-target (V23): the extra output targets, verified by the shared strict tsc verifier before they are shown. */
+export const EmitTargetBodySchema = z
+  .object({
+    legacyCode: z.string().min(1).max(MAX_CODE_CHARS),
+    modernCode: z.string().min(1).max(MAX_CODE_CHARS),
+    target: z.enum(["mjs", "cts"]),
+    name: z.string().max(80).optional(),
+    schema: z.record(z.string(), z.string()).optional(),
+    /** Multi-export CommonJS module: one entry per exported function (the same shape /api/export-bundle takes). */
+    functions: z.array(z.object({ name: z.string().max(80), schema: z.record(z.string(), z.string()), modernCode: z.string().max(MAX_CODE_CHARS) }).strict()).max(32).optional(),
+    fuzzRuns: z.number().int().min(1).max(10_000).optional(),
+    typeSignature: z.unknown().optional(),
+  })
+  .strict();
+export type EmitTargetBody = z.infer<typeof EmitTargetBodySchema>;
+const EMIT_CACHE_MAX = 32;
 export function createWebServer(options: WebServerOptions = {}): http.Server {
   // Two warm sandbox workers for interactive probing. Created on first use, closed with the server.
   let probeLegacy: PooledProbeRunner | undefined;
@@ -611,11 +687,15 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
   let perfLegacy: PooledProbeRunner | undefined;
   let perfModern: PooledProbeRunner | undefined;
   let perfBusy = false;
+  const resurrectGate = createResurrectGate(options.maxResurrect ?? resolveMaxResurrect(process.env));
+  const idleCloseMs = options.idleCloseMs ?? POOL_IDLE_CLOSE_MS;
+  let emitBusy = false;
+  const emitCache = new Map<string, Record<string, unknown>>();
   const serverStarted = Date.now();
   let healthTests: number | null | undefined;
   const probePools = (): { legacy: PooledProbeRunner; modern: PooledProbeRunner } => {
-    probeLegacy ??= new PooledProbeRunner();
-    probeModern ??= new PooledProbeRunner();
+    probeLegacy ??= new PooledProbeRunner({ idleCloseMs });
+    probeModern ??= new PooledProbeRunner({ idleCloseMs });
     return { legacy: probeLegacy, modern: probeModern };
   };
 
@@ -670,6 +750,11 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
         return;
       }
 
+      if (body.legacyCode.length > MAX_CODE_CHARS) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: `legacyCode exceeds ${MAX_CODE_CHARS} characters` }));
+        return;
+      }
       if (body.seed !== undefined && !isSeed(body.seed)) {
         res.writeHead(400, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: "seed must be a 32-bit integer" }));
@@ -684,6 +769,26 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
         Connection: "keep-alive",
       });
 
+      // Disconnect handling: the response closing before it ended (or the socket dying) cancels the run, so exports and coverage are skipped.
+      let cancelled = false;
+      let exported = false;
+      const markCancelled = (): void => {
+        if (!res.writableEnded) cancelled = true;
+      };
+      res.on("close", markCancelled);
+      req.on("close", () => {
+        if (req.socket.destroyed) markCancelled();
+      });
+      const send = (chunk: string): void => {
+        if (!cancelled && !res.writableEnded) res.write(chunk);
+      };
+      // Concurrency semaphore: a run that has to wait tells the client with an additive `queued` status event.
+      const release = await resurrectGate.acquire((position) => send(`data: ${JSON.stringify({ kind: "status", status: "queued", position })}\n\n`), () => cancelled);
+      if (release === null) {
+        res.end();
+        options.onResurrectSettled?.({ cancelled: true, exported: false });
+        return;
+      }
       const defaultModernizer = new DeterministicModernizer();
       const synthesizer: CodeSynthesizer = body.simulateBuggyFirstDraft
         ? {
@@ -706,7 +811,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       const sendTrace = (agent: CrewEvent["agent"], trace: WireTrace): void => {
         const event: CrewEvent = { timestamp: new Date().toISOString(), agent, type: "mcp_trace", message: `${trace.tool} \u00b7 ${trace.durationMs} ms \u00b7 ${trace.summary}`, payload: { ...trace } };
         serverTraces.push(event);
-        res.write(`data: ${JSON.stringify({ kind: "event", event })}\n\n`);
+        send(`data: ${JSON.stringify({ kind: "event", event })}\n\n`);
       };
       const scanStarted = performance.now();
       const scan = scanLegacyAst(body.legacyCode);
@@ -741,8 +846,9 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
         purityAudit: true,
         recordPipeline: true,
         branchCoverage: true,
+        shouldCancel: () => cancelled,
         onEvent: (event: CrewEvent) => {
-          res.write(`data: ${JSON.stringify({ kind: "event", event })}\n\n`);
+          send(`data: ${JSON.stringify({ kind: "event", event })}\n\n`);
         },
       };
 
@@ -775,6 +881,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
             }
           : {};
       try {
+        if (cancelled) return;
         const errorFirstEntry = detectErrorFirst(body.legacyCode, { entryName: request.name }).entry;
         // Additive async passes: an error-first callback, or a legacy `.then().catch()` Promise chain, becomes async/await.
         const errorFirst = errorFirstEntry ?? detectPromiseChain(body.legacyCode, { entryName: request.name }).entry;
@@ -791,10 +898,13 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
             ...(request.seed !== undefined ? { seed: request.seed } : {}),
             ...(request.onEvent !== undefined ? { onEvent: request.onEvent } : {}),
           });
-          const verified = resurrected.success
+          const verified = resurrected.success && !cancelled
             ? await buildExportBundle({ specimenName: errorFirst.name, legacyCode: body.legacyCode, modernCode: resurrected.modernCode, fuzzRuns: resurrected.fuzzReport.totalRuns, attempts: resurrected.attempts, schema })
             : undefined;
-          if (verified !== undefined) traceTypecheck(verified.typecheck);
+          if (verified !== undefined) {
+            exported = true;
+            traceTypecheck(verified.typecheck);
+          }
           const sig: TypeSignature | undefined = resurrected.typeSignature;
           const returns = sig === undefined ? "unknown" : verified?.typecheck.widenedReturn === true ? "unknown" : renderType(sig.returns);
           const result = {
@@ -806,7 +916,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
             ...(verified !== undefined ? { typecheck: verified.typecheck } : {}),
             ...(sig !== undefined ? { typeSignature: sig, typeSignatureText: `${errorFirst.name}(${sig.params.map((p) => `${p.name}: ${renderType(p.type)}`).join(", ")}): Promise<${returns}>` } : {}),
           };
-          res.write(`data: ${JSON.stringify({ kind: "result", result })}\n\n`);
+          send(`data: ${JSON.stringify({ kind: "result", result })}\n\n`);
           return;
         }
         const moduleFunctions = listModuleFunctions(body.legacyCode).functions;
@@ -832,7 +942,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
           });
           const { functions, skipped, esm, levels: _levels, ...aggregate } = merged;
           // The same strict check the export runs, so the live result and the PR bundle agree.
-          const verified = merged.success
+          const verified = merged.success && !cancelled
             ? await buildExportBundle({
                 specimenName: sanitizeIdentifier(request.name),
                 legacyCode: body.legacyCode,
@@ -842,7 +952,10 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
                 functions: functions.map((f) => ({ name: f.exportedAs, schema: f.schema, modernCode: f.modernCode })),
               })
             : undefined;
-          if (verified !== undefined) traceTypecheck(verified.typecheck);
+          if (verified !== undefined) {
+            exported = true;
+            traceTypecheck(verified.typecheck);
+          }
           const result = {
             ...aggregate,
             events: [...serverTraces.slice(0, 1), ...aggregate.events, ...serverTraces.slice(1)],
@@ -864,12 +977,12 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
               esm: { complete: esm.complete, exports: esm.exports, notes: esm.notes },
             },
           };
-          res.write(`data: ${JSON.stringify({ kind: "result", result })}\n\n`);
+          send(`data: ${JSON.stringify({ kind: "result", result })}\n\n`);
         } else {
           const { observations, ...resurrected } = await orchestrator.resurrect(request);
           // Type Alchemist: types observed during the passing fuzz run (fuzzed domain only).
           const observed = resurrected.success && observations !== undefined && observations.length > 0 ? inferSignature(observations, request.schema) : undefined;
-          const verified = resurrected.success
+          const verified = resurrected.success && !cancelled
             ? await buildExportBundle({
                 specimenName: sanitizeIdentifier(request.name),
                 legacyCode: body.legacyCode,
@@ -883,7 +996,10 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
             : undefined;
           // If tsc rejected the observed return type, the exported (and displayed) signature is the widened one.
           const typeSignature = observed !== undefined && verified?.typecheck.widenedReturn === true ? widenReturn(observed) : observed;
-          if (verified !== undefined) traceTypecheck(verified.typecheck);
+          if (verified !== undefined) {
+            exported = true;
+            traceTypecheck(verified.typecheck);
+          }
           const certified = certificateFor(resurrected, toEsmModule(body.legacyCode).complete, verified?.typecheck);
           const signature = certified.certificate?.signature;
           // Time-Travel Stepper: the stages the run really went through, completed with the strict TypeScript and what the run proved.
@@ -920,13 +1036,15 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
                 })()
               : {}),
           };
-          res.write(`data: ${JSON.stringify({ kind: "result", result })}\n\n`);
+          send(`data: ${JSON.stringify({ kind: "result", result })}\n\n`);
         }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        res.write(`data: ${JSON.stringify({ kind: "error", message })}\n\n`);
+        send(`data: ${JSON.stringify({ kind: "error", message })}\n\n`);
       } finally {
-        res.end();
+        release();
+        if (!res.writableEnded) res.end();
+        options.onResurrectSettled?.({ cancelled, exported });
       }
       return;
     }
@@ -968,9 +1086,15 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
           res.end(JSON.stringify({ error: "legacyCode and modernCode are required" }));
           return;
         }
+        if (parsed.target !== undefined && parsed.target !== "ts" && parsed.target !== "mjs" && parsed.target !== "cts") {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "target must be ts, mjs or cts" }));
+          return;
+        }
+        const zipTarget: OutputTarget | undefined = parsed.target === "mjs" || parsed.target === "cts" ? parsed.target : undefined;
         const { bundle, typecheck, prSummary, certificateSvg, certificateJson, signature, reportHtml } = await buildExportBundle({ ...parsed, legacyCode: parsed.legacyCode, modernCode: parsed.modernCode }, { report: true });
         if (routePath === "/api/export-zip") {
-          const archive = createZip([...bundleToZipEntries(bundle), { name: CERTIFICATE_JSON_FILE, data: certificateJson }]);
+          const archive = createZip([...bundleToZipEntries(bundle, zipTarget), { name: CERTIFICATE_JSON_FILE, data: certificateJson }]);
           res.writeHead(200, {
             "Content-Type": "application/zip",
             "Content-Disposition": "attachment; filename=\"lazarus-pr-bundle.zip\"",
@@ -1211,8 +1335,8 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       }
       auditBusy = true;
       try {
-        auditLegacy ??= new PooledProbeRunner();
-        auditModern ??= new PooledProbeRunner();
+        auditLegacy ??= new PooledProbeRunner({ idleCloseMs });
+        auditModern ??= new PooledProbeRunner({ idleCloseMs });
         const body = checked.data;
         const asyncEntry = asyncEntryOf(body.legacyCode, body.modernCode);
         const asyncJs = asyncEntry !== undefined ? stripAsyncTypes(body.modernCode, asyncEntry) : undefined;
@@ -1287,8 +1411,8 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       }
       naiveBusy = true;
       try {
-        naiveLegacy ??= new PooledProbeRunner();
-        naiveModern ??= new PooledProbeRunner();
+        naiveLegacy ??= new PooledProbeRunner({ idleCloseMs });
+        naiveModern ??= new PooledProbeRunner({ idleCloseMs });
         const fuzzer = new DifferentialFuzzer({ legacy: naiveLegacy, modern: naiveModern });
         const report = await fuzzer.fuzz(legacy, naive.naiveCode, schema, { numRuns: COMPARE_NAIVE_RUNS, exact: true, boundary: true, seed: checked.data.seed ?? 1337 });
         const cx = report.counterexample;
@@ -1341,8 +1465,8 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       }
       gauntletBusy = true;
       try {
-        gauntletLegacy ??= new PooledProbeRunner();
-        gauntletModern ??= new PooledProbeRunner();
+        gauntletLegacy ??= new PooledProbeRunner({ idleCloseMs });
+        gauntletModern ??= new PooledProbeRunner({ idleCloseMs });
         const result = await runEdgeGauntlet(checked.data, { legacy: gauntletLegacy, modern: gauntletModern });
         reply(200, { ...result, naiveApplies: prepared.naiveApplies, naiveCode: prepared.naiveCode });
       } catch (err: unknown) {
@@ -1377,7 +1501,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       }
       redTeamBusy = true;
       try {
-        redTeamPool ??= new PooledProbeRunner();
+        redTeamPool ??= new PooledProbeRunner({ idleCloseMs });
         reply(200, { ...(await runRedTeam(redTeamPool, checked.data.attack)) });
       } catch (err: unknown) {
         reply(500, { error: err instanceof Error ? err.message : "Red-team run failed", code: "INTERNAL_ERROR" });
@@ -1433,8 +1557,8 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       }
       perfBusy = true;
       try {
-        perfLegacy ??= new PooledProbeRunner({ probeTimeoutMs: PERF_PROBE_TIMEOUT_MS });
-        perfModern ??= new PooledProbeRunner({ probeTimeoutMs: PERF_PROBE_TIMEOUT_MS });
+        perfLegacy ??= new PooledProbeRunner({ probeTimeoutMs: PERF_PROBE_TIMEOUT_MS, idleCloseMs });
+        perfModern ??= new PooledProbeRunner({ probeTimeoutMs: PERF_PROBE_TIMEOUT_MS, idleCloseMs });
         const { legacyCode, modernCode, schema, functionName } = checkedPerf.data;
         reply(
           200,
@@ -1466,6 +1590,78 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       }
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(JSON.stringify({ ...verifyBundleZip(archive, VERIFY_BUNDLE_LIMITS), bytes: archive.length }));
+      return;
+    }
+    if (req.method === "POST" && routePath === "/api/emit-target") {
+      const reply = (status: number, payload: Record<string, unknown>): void => {
+        res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(payload));
+      };
+      let rawBody: unknown;
+      try {
+        rawBody = await readJsonUnknown(req);
+      } catch (err: unknown) {
+        reply(err instanceof PayloadTooLarge ? 413 : 400, { error: err instanceof PayloadTooLarge ? "Payload too large" : "Invalid JSON body" });
+        return;
+      }
+      const checkedEmit = EmitTargetBodySchema.safeParse(rawBody);
+      if (!checkedEmit.success) {
+        reply(400, { error: `Invalid emit-target request: ${checkedEmit.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ")}` });
+        return;
+      }
+      const emit = checkedEmit.data;
+      const cacheKey = sha256Hex(JSON.stringify([emit.target, emit.name ?? "", emit.legacyCode, emit.modernCode, emit.schema ?? null, emit.functions ?? null, emit.fuzzRuns ?? null, emit.typeSignature ?? null]));
+      const hit = emitCache.get(cacheKey);
+      if (hit !== undefined) {
+        emitCache.delete(cacheKey); // LRU: re-insert as the newest entry
+        emitCache.set(cacheKey, hit);
+        reply(200, { ...hit, cached: true });
+        return;
+      }
+      if (emitBusy) {
+        reply(429, { error: "Another target emit is still running", code: "BUSY" });
+        return;
+      }
+      emitBusy = true;
+      try {
+        const { bundle } = await buildUnsignedExportBundle({
+          legacyCode: emit.legacyCode,
+          modernCode: emit.modernCode,
+          ...(emit.name !== undefined ? { specimenName: emit.name } : {}),
+          ...(emit.schema !== undefined ? { schema: emit.schema } : {}),
+          ...(emit.functions !== undefined ? { functions: emit.functions } : {}),
+          ...(emit.fuzzRuns !== undefined ? { fuzzRuns: emit.fuzzRuns } : {}),
+          ...(emit.typeSignature !== undefined ? { typeSignature: emit.typeSignature } : {}),
+        });
+        const code = bundle.targets?.[emit.target];
+        if (code === undefined) {
+          reply(500, { error: "The bundle has no such target" });
+          return;
+        }
+        const file = TARGET_FILES[emit.target];
+        // The shared strict verifier; a .mjs file switches it to allowJs + checkJs (still strict).
+        const typecheck = await verifyStrictTypeScript({ [file]: code });
+        const ast = emit.target === "mjs" ? compareRuntimeAst(code, emit.modernCode) : undefined;
+        const payload: Record<string, unknown> = {
+          target: emit.target,
+          file,
+          code,
+          typecheck: { passed: typecheck.passed, errorCount: typecheck.errorCount, filesChecked: typecheck.filesChecked, tsVersion: typecheck.tsVersion, engine: typecheck.engine, summary: describeTypecheck(typecheck), diagnostics: typecheck.diagnostics.slice(0, 5) },
+          ...(ast !== undefined ? { astEquivalence: ast } : {}),
+          verified: typecheck.passed && (ast === undefined || ast.equivalent),
+        };
+        emitCache.set(cacheKey, payload);
+        while (emitCache.size > EMIT_CACHE_MAX) {
+          const oldest = emitCache.keys().next();
+          if (oldest.done === true) break;
+          emitCache.delete(oldest.value);
+        }
+        reply(200, { ...payload, cached: false });
+      } catch (err: unknown) {
+        reply(400, { error: err instanceof Error ? err.message : "Could not emit the target" });
+      } finally {
+        emitBusy = false;
+      }
       return;
     }
     if (req.method === "POST" && routePath === "/api/audit-sarif") {

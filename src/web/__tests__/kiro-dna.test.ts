@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MAX_KIRO_FILE_BYTES, countRequirements, countTasks, parseHookFile, readKiroDna, resolveKiroDocument } from "../kiro-dna.js";
 import { createWebServer } from "../server.js";
+import { SPEC_BADGE, SPEC_COUNT } from "./spec-count.js";
 
 const repoRoot = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), "../../..");
 const specDirs = fs.readdirSync(nodePath.join(repoRoot, ".kiro", "specs"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
@@ -83,13 +84,13 @@ describe("readKiroDna (live repository)", () => {
     expect(["/repo/.kiro/specs/sandbox/tasks.md", ".kiro\\specs\\x\\design.md"].every((f) => specs.test(f))).toBe(true);
     expect(specs.test(".kiro/steering/architecture.md")).toBe(false);
   });
-  it("counts 33 specs, including the V12 autopsy-and-audit spec with all three documents", () => {
-    expect(dna.specCount).toBe(33);
+  it("counts every spec, including the V12 autopsy-and-audit spec with all three documents", () => {
+    expect(dna.specCount).toBe(SPEC_COUNT);
     const v12 = dna.specs.find((s) => s.name === "v12-grandmaster-autopsy-and-audit");
     expect(v12).toMatchObject({ title: "V12 Grandmaster Autopsy and Audit", documents: { requirements: true, design: true, tasks: true }, requirementStyle: "R-headings", requirementCount: 4 });
     expect(v12?.taskCount).toBe(8);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
   });
   it("includes the V13 finisher spec with all three documents and every task ticked", () => {
     const v13 = dna.specs.find((s) => s.name === "v13-grand-prize-finisher");
@@ -97,7 +98,7 @@ describe("readKiroDna (live repository)", () => {
     expect(v13?.taskCount).toBe(10);
     expect(v13?.tasksDone).toBe(v13?.taskCount);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
   });
   it("includes the V14 final-boss spec with all three documents and every task ticked", () => {
     const v14 = dna.specs.find((s) => s.name === "v14-final-boss");
@@ -105,7 +106,7 @@ describe("readKiroDna (live repository)", () => {
     expect(v14?.taskCount).toBe(9);
     expect(v14?.tasksDone).toBe(v14?.taskCount);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
   });
   it("includes the V15 compiler-depth spec with all three documents and every task ticked", () => {
     const v15 = dna.specs.find((s) => s.name === "v15-compiler-depth");
@@ -113,8 +114,8 @@ describe("readKiroDna (live repository)", () => {
     expect(v15?.taskCount).toBe(10);
     expect(v15?.tasksDone).toBe(v15?.taskCount);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
-    expect(dna.specCount).toBe(33);
+    expect(html).toContain(SPEC_BADGE);
+    expect(dna.specCount).toBe(SPEC_COUNT);
   });
   it("includes the V16 zero-trust-and-sarif spec with all three documents and every task ticked", () => {
     const v16 = dna.specs.find((s) => s.name === "v16-zero-trust-and-sarif");
@@ -134,50 +135,58 @@ describe("readKiroDna (live repository)", () => {
     expect(v18?.taskCount).toBe(11);
     expect(v18?.tasksDone).toBe(v18?.taskCount);
   });
-  it("includes the V19 gauntlet-and-security spec with all three documents and every task ticked, and shows 33 Kiro Specs", () => {
+  it("includes the V19 gauntlet-and-security spec with all three documents and every task ticked, and shows the live Kiro Specs count", () => {
     const v19 = dna.specs.find((s) => s.name === "v19-gauntlet-and-security");
     expect(v19).toMatchObject({ documents: { requirements: true, design: true, tasks: true }, requirementStyle: "R-headings", requirementCount: 4 });
     expect(v19?.taskCount).toBe(10);
     expect(v19?.tasksDone).toBe(v19?.taskCount);
-    expect(dna.specCount).toBe(33);
+    expect(dna.specCount).toBe(SPEC_COUNT);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
   });
   it("includes the V19 graveyard-and-graph-studio spec, the 30th, with all three documents and every task ticked", () => {
     const v19 = dna.specs.find((s) => s.name === "v19-graveyard-and-graph-studio");
     expect(v19).toMatchObject({ documents: { requirements: true, design: true, tasks: true }, requirementStyle: "R-headings", requirementCount: 4 });
     expect(v19?.taskCount).toBe(10);
     expect(v19?.tasksDone).toBe(v19?.taskCount);
-    expect(dna.specCount).toBe(33);
+    expect(dna.specCount).toBe(SPEC_COUNT);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
   });
   it("includes the V20 time-travel-and-adoption spec, the 31st, with all three documents and every task ticked", () => {
     const v20 = dna.specs.find((s) => s.name === "v20-timetravel-and-adoption");
     expect(v20).toMatchObject({ documents: { requirements: true, design: true, tasks: true }, requirementStyle: "R-headings", requirementCount: 4 });
     expect(v20?.taskCount).toBe(10);
     expect(v20?.tasksDone).toBe(v20?.taskCount);
-    expect(dna.specCount).toBe(33);
+    expect(dna.specCount).toBe(SPEC_COUNT);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
   });
   it("includes the V21 coverage-alchemist-boss spec, the 32nd and final one, with all three documents and every task ticked", () => {
     const v21 = dna.specs.find((s) => s.name === "v21-coverage-alchemist-boss");
     expect(v21).toMatchObject({ documents: { requirements: true, design: true, tasks: true }, requirementStyle: "R-headings", requirementCount: 4 });
     expect(v21?.taskCount).toBe(9);
     expect(v21?.tasksDone).toBe(v21?.taskCount);
-    expect(dna.specCount).toBe(33);
+    expect(dna.specCount).toBe(SPEC_COUNT);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
+  });
+  it("includes the V23 product-polish-and-adoption spec, the 34th, with all three documents and every task ticked", () => {
+    const v23 = dna.specs.find((s) => s.name === "v23-product-polish-and-adoption");
+    expect(v23).toMatchObject({ documents: { requirements: true, design: true, tasks: true }, requirementStyle: "R-headings", requirementCount: 7 });
+    expect(v23?.taskCount).toBe(12);
+    expect(v23?.tasksDone).toBe(v23?.taskCount);
+    expect(dna.specCount).toBeGreaterThanOrEqual(34);
+    expect(resolveKiroDocument(repoRoot, "v23-product-polish-and-adoption", "requirements")).toContain("# Requirements: V23 Product Polish and Adoption");
   });
   it("includes the V22 waves-cve-and-arena spec, the 33rd, with all three documents and every task ticked", () => {
     const v22 = dna.specs.find((s) => s.name === "v22-waves-cve-and-arena");
     expect(v22).toMatchObject({ documents: { requirements: true, design: true, tasks: true }, requirementStyle: "R-headings", requirementCount: 4 });
     expect(v22?.taskCount).toBe(11);
     expect(v22?.tasksDone).toBe(v22?.taskCount);
-    expect(dna.specCount).toBe(33);
+    expect(dna.specCount).toBe(SPEC_COUNT);
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(html).toContain(SPEC_BADGE);
     expect(resolveKiroDocument(repoRoot, "v22-waves-cve-and-arena", "requirements")).toContain("# Requirements: V22 Migration Waves, the Buffer CVE Exorcist and the Live Benchmark Arena");
   });
   it("keeps the static header badge in sync with .kiro/specs (what kiro-dna-sync-check runs)", () => {

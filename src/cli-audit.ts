@@ -563,7 +563,7 @@ export function renderSarif(report: AuditReport): SarifLog {
   };
 }
 
-export const AUDIT_USAGE = `lazarus audit <dir> [--json | --sarif] [--out <file>]
+export const AUDIT_USAGE = `lazarus audit <dir> [--json | --sarif] [--out <file>] [--fail-on <high|medium>]
 Scan every .js / .cjs file under <dir> (node_modules, .git and dist are skipped) with acorn, without running
 anything, and print a Legacy Risk Report: bitwise truncation traps, prototype chains, var / arguments usage, the
 require() graph, a migration readiness score and the exact resurrection command to run next.
@@ -571,8 +571,9 @@ require() graph, a migration readiness score and the exact resurrection command 
   --sarif     print a SARIF 2.1.0 log for GitHub Code Scanning (rules LAZ001-LAZ012)
   --security  also report loose == / != comparisons (LAZ010); LAZ009 prototype-pollution loops are always reported
   --out <f>   write the report to <f> instead of stdout (relative to the current directory)
+  --fail-on <s>  after the report is written, exit 1 when a finding of severity <s> exists (high: High; medium: High or Medium)
   --help, -h  show this help
-Exit codes: 0 report written, 2 bad usage or unreadable directory.`;
+Exit codes: 0 report written, 1 --fail-on matched, 2 bad usage or unreadable directory.`;
 
 export interface AuditIo {
   stdout: (text: string) => void;
@@ -580,10 +581,20 @@ export interface AuditIo {
   cwd: string;
 }
 
+/** `--fail-on`: runs after the report is written, so CI still gets its SARIF. */
+function gateExit(report: AuditReport, failOn: "high" | "medium" | undefined, io: AuditIo): number {
+  if (failOn === undefined) return 0;
+  const count = failOn === "high" ? report.totals.high : report.totals.high + report.totals.medium;
+  if (count === 0) return 0;
+  io.stderr(`lazarus audit: ${count} ${failOn === "high" ? "high" : "high or medium"} severity finding${count === 1 ? "" : "s"} (--fail-on ${failOn})\n`);
+  return 1;
+}
+
 export function runAuditCli(argv: readonly string[], io: AuditIo): number {
   let json = false;
   let sarif = false;
   let security = false;
+  let failOn: "high" | "medium" | undefined;
   let out: string | undefined;
   let dir: string | undefined;
   for (let i = 0; i < argv.length; i++) {
@@ -591,7 +602,15 @@ export function runAuditCli(argv: readonly string[], io: AuditIo): number {
     if (arg === "--json") json = true;
     else if (arg === "--sarif") sarif = true;
     else if (arg === "--security") security = true;
-    else if (arg === "--out" || arg === "-o") {
+    else if (arg === "--fail-on") {
+      const value = argv[i + 1];
+      if (value !== "high" && value !== "medium") {
+        io.stderr(`error: --fail-on needs high or medium\n\n${AUDIT_USAGE}\n`);
+        return 2;
+      }
+      failOn = value;
+      i++;
+    } else if (arg === "--out" || arg === "-o") {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith("-")) {
         io.stderr(`error: ${arg} needs a file name\n\n${AUDIT_USAGE}\n`);
@@ -640,8 +659,8 @@ export function runAuditCli(argv: readonly string[], io: AuditIo): number {
       return 2;
     }
     io.stdout(`Wrote ${sarif ? "SARIF 2.1.0" : json ? "JSON" : "Markdown"} report for ${report.directory} to ${out} (${report.totals.high} high, ${report.totals.medium} medium, ${report.totals.info} info)\n`);
-    return 0;
+    return gateExit(report, failOn, io);
   }
   io.stdout(text);
-  return 0;
+  return gateExit(report, failOn, io);
 }

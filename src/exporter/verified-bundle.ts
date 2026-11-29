@@ -6,7 +6,7 @@
 //      declared `any` at the migration boundary and the result is checked again;
 //   3. if errors remain and the return type came from observation, it is widened to `unknown` and checked once more.
 // Whatever the final check says is reported, including errors. Nothing is suppressed.
-import { applyBoundaryFixes } from "../crew/ts-emit.js";
+import { applyBoundaryFixes, emitCjsCompat } from "../crew/ts-emit.js";
 import { describeTypecheck, verifyStrictTypeScript, type TypecheckResult } from "../crew/ts-verifier.js";
 import { widenReturn } from "../crew/type-alchemist.js";
 import { generateResurrectionBundle, type ResurrectionBundle, type ResurrectionBundleInput } from "./bundle.js";
@@ -96,7 +96,9 @@ export async function generateVerifiedBundle(
     attempt.ts !== final.files[TS_FILE] && final.prDiff.startsWith("diff --git a/legacy.cjs b/resurrected.ts")
       ? tsDiff((input.legacySource ?? input.legacyCode).trim(), attempt.ts)
       : final.prDiff;
-  return { bundle: { ...final, files, prDiff }, typecheck: report };
+  // The .cts target mirrors the final, verified resurrected.ts (boundary fixes included); .mjs has no TypeScript to mirror.
+  const targets = { ...final.targets, cts: emitCjsCompat(attempt.ts) };
+  return { bundle: { ...final, files, prDiff, targets }, typecheck: report };
 }
 
 function tsDiff(legacy: string, ts: string): string {

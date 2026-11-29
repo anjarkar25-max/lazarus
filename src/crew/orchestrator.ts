@@ -286,7 +286,7 @@ export class ResurrectionOrchestrator {
             : undefined;
         // Branch-coverage pillar (V21): the proven code, instrumented, run in the same pooled sandbox over the proof seed's inputs.
         const branchCoverage =
-          request.branchCoverage === true
+          request.branchCoverage === true && request.shouldCancel?.() !== true
             ? await measureBranchCoverage({ code: modernCode, schema: request.schema, executor: deps.runner, ...(request.seed !== undefined ? { seed: request.seed } : {}) })
             : undefined;
         return {

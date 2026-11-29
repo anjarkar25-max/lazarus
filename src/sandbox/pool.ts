@@ -38,6 +38,11 @@ export interface PooledProbeRunnerOptions {
   readonly probeTimeoutMs?: number;
   /** How long a freshly spawned worker may take to answer its first ping. */
   readonly spawnTimeoutMs?: number;
+  /**
+   * Stop the worker after this many ms without a probe (it respawns lazily on the next run, the runner stays usable).
+   * Off by default. The timer is unref'ed and never fires while a probe is queued or running.
+   */
+  readonly idleCloseMs?: number;
 }
 
 export interface PoolStats {
@@ -51,11 +56,26 @@ export interface PoolStats {
   readonly disposals: number;
 }
 
-function resolveWorkerPath(): string {
+/** True when `dist/worker.js` (from `npm run build:worker`) exists and is newer than every sandbox source file. */
+export function compiledWorkerIsFresh(compiled: string, sourceDir: string): boolean {
+  try {
+    const built = fs.statSync(compiled).mtimeMs;
+    return fs.readdirSync(sourceDir).filter((f) => f.endsWith(".ts")).every((f) => fs.statSync(nodePath.join(sourceDir, f)).mtimeMs <= built)
+      && fs.readdirSync(nodePath.join(sourceDir, "shims")).every((f) => fs.statSync(nodePath.join(sourceDir, "shims", f)).mtimeMs <= built);
+  } catch {
+    return false;
+  }
+}
+let resolvedWorkerPath: string | undefined;
+/** Compiled `dist/worker.js` first (plain `node`, no tsx per worker), then a sibling worker.js, then worker.ts under tsx. */
+export function resolveWorkerPath(): string {
+  if (resolvedWorkerPath !== undefined && fs.existsSync(resolvedWorkerPath)) return resolvedWorkerPath;
   const dir = nodePath.dirname(fileURLToPath(import.meta.url));
+  const compiled = nodePath.resolve(dir, "..", "..", "dist", "worker.js");
   const js = nodePath.join(dir, "worker.js");
   const ts = nodePath.join(dir, "worker.ts");
-  return !fs.existsSync(js) && fs.existsSync(ts) ? ts : js;
+  resolvedWorkerPath = compiledWorkerIsFresh(compiled, dir) ? compiled : !fs.existsSync(js) && fs.existsSync(ts) ? ts : js;
+  return resolvedWorkerPath;
 }
 
 function defaultWorkerFactory(): PoolWorker {
@@ -95,11 +115,17 @@ export class PooledProbeRunner implements ProbeExecutor, AsyncDisposable {
   private spawns = 0;
   private probes = 0;
   private disposals = 0;
+  private pending = 0;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The idle shutdown in progress, so close() never returns before that worker is gone. */
+  private retiring: Promise<void> | null = null;
+  private readonly idleCloseMs: number | undefined;
 
   constructor(options: PooledProbeRunnerOptions = {}) {
     this.factory = options.workerFactory ?? defaultWorkerFactory;
     this.probeTimeoutMs = Math.min(options.probeTimeoutMs ?? MAX_PROBE_TIMEOUT_MS, MAX_PROBE_TIMEOUT_MS);
     this.spawnTimeoutMs = options.spawnTimeoutMs ?? DEFAULT_SPAWN_TIMEOUT_MS;
+    this.idleCloseMs = options.idleCloseMs;
   }
 
   /** PID of the current worker (undefined when none is running). */
@@ -120,12 +146,18 @@ export class PooledProbeRunner implements ProbeExecutor, AsyncDisposable {
     if (this.closing !== null) {
       return Promise.reject(new SandboxError("INTERNAL_ERROR", "PooledProbeRunner is closed"));
     }
+    this.clearIdleTimer();
+    this.pending++;
     const task = this.queue.then(() => this.runExclusive(params));
-    this.queue = task.catch(() => undefined);
+    this.queue = task.then(
+      () => this.settled(),
+      () => this.settled()
+    );
     return task;
   }
 
   close(): Promise<void> {
+    this.clearIdleTimer();
     this.closing ??= this.shutdownWorker();
     return this.closing;
   }
@@ -135,6 +167,51 @@ export class PooledProbeRunner implements ProbeExecutor, AsyncDisposable {
   }
 
   // -------------------------------------------------------------------------
+
+  private settled(): void {
+    this.pending--;
+    if (this.pending === 0 && this.idleCloseMs !== undefined && this.closing === null && this.worker !== null) {
+      this.clearIdleTimer();
+      const timer = setTimeout(() => void this.closeIdle(), this.idleCloseMs);
+      timer.unref();
+      this.idleTimer = timer;
+    }
+  }
+
+  private clearIdleTimer(): void {
+    if (this.idleTimer !== null) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+  }
+
+  /** Stop the idle worker; the runner stays usable and the next run spawns a fresh one. */
+  private closeIdle(): Promise<void> {
+    this.idleTimer = null;
+    if (this.pending > 0 || this.closing !== null) return Promise.resolve();
+    const worker = this.worker;
+    if (worker === null) return Promise.resolve();
+    this.worker = null; // a run arriving now spawns a fresh worker instead of sharing the retiring one
+    const retiring = this.retire(worker).finally(() => {
+      if (this.retiring === retiring) this.retiring = null;
+    });
+    this.retiring = retiring;
+    return retiring;
+  }
+
+  private async retire(worker: PoolWorker): Promise<void> {
+    if (worker.isAlive) {
+      try {
+        await withTimeout(worker.shutdown(), GRACEFUL_SHUTDOWN_MS, () => new SandboxError("TIMEOUT", "Graceful worker shutdown timed out"));
+      } catch {
+        /* fall through to hard kill */
+      }
+    }
+    this.disposals++;
+    try {
+      await worker.kill();
+    } catch {
+      /* already gone */
+    }
+  }
 
   private async runExclusive(params: ProbeParams): Promise<ProbeResult> {
     if (this.closing !== null) {
@@ -209,6 +286,7 @@ export class PooledProbeRunner implements ProbeExecutor, AsyncDisposable {
 
   private async shutdownWorker(): Promise<void> {
     await this.queue; // let any in-flight probe finish (bounded by the watchdog)
+    await this.retiring;
     const worker = this.worker;
     if (worker === null) return;
     if (worker.isAlive) {

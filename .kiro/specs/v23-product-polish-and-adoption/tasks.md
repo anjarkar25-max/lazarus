@@ -1,0 +1,13 @@
+# Tasks: V23 Product Polish and Adoption
+- [x] 1. Spec: requirements, design and tasks for `v23-product-polish-and-adoption` (the 34th spec).
+- [x] 2. Server: disconnect handling, resurrection semaphore with `queued` SSE, `MAX_CODE_CHARS` on `/api/resurrect`.
+- [x] 3. Pool: `idleCloseMs` auto-close, wired into every lazy server pool.
+- [x] 4. `build:worker` script, `dist/worker.js` resolution, `build` and `prestart` wiring, gitignore.
+- [x] 5. Client reliability: proof replay waits for health, `hashchange`, `b` proof key, pending scan await, inline invalid-JSON message, Arena Stop and abort.
+- [x] 6. Tab 1 and header polish: `more-menu`, preset width, header badges at 1440 px, module label, `#npmChips` removal, SARIF subtitle.
+- [x] 7. Five-step Flagship Tour.
+- [x] 8. Output targets: `annotateModuleJsDoc`, `.cts` emitter, bundle `targets`, optional zip target.
+- [x] 9. `POST /api/emit-target` with tsc and AST equivalence checks; Tab 1 radiogroup switcher and `#targetOut`.
+- [x] 10. `--fail-on` in `cli-audit.ts`, G1 fix, `renderGateWorkflow()`, `gateWorkflow` on `/api/audit-sarif`, `#gateCopyBtn` and `<pre>`.
+- [x] 11. Tests: reliability, emit-target, fail-on, workflows, studio-ui, proof codec, e2e-smoke; dynamic spec count.
+- [x] 12. Verify: `npx tsc --noEmit`, `npx vitest run`, `npm run test:e2e`, badges (34 Kiro Specs, final test count), temp-file cleanup.

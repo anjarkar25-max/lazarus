@@ -92,11 +92,12 @@ describe("POST /api/import/npm", () => {
     if (code === "HAS_DEPENDENCIES") expect(json.details).toMatchObject({ dependencies: ["kind-of"] });
   });
 
-  it("serves the npm Graveyard bar with the four curated chips", async () => {
+  it("serves the npm Graveyard bar with the curated Famous npm Classics chips (V23: the duplicate older chip row is gone)", async () => {
     const html = await (await fetch(`${baseUrl}/`)).text();
-    for (const spec of ["left-pad@1.3.0", "is-number@3.0.0", "decamelize@1.2.0", "escape-string-regexp@1.0.5"]) {
-      expect(html).toContain(`data-spec="${spec}"`);
+    for (const spec of ["left-pad@1.3.0", "is-number@3.0.0", "ms@0.7.1", "decamelize@1.2.0", "pad-left@2.1.0"]) {
+      expect(html).toContain(`class="gy-chip gy-classic" data-spec="${spec}"`);
     }
+    expect(html).not.toContain("npmChips");
     expect(html).toContain("Import from npm Graveyard");
     expect(html).toContain("Copy Certificate".toUpperCase());
   });

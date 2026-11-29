@@ -4,7 +4,7 @@ import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { AUDIT_USAGE, auditDirectory, renderAuditMarkdown, renderSarif, runAuditCli, type AuditReport, type SarifLog } from "../cli-audit.js";
-import { AUDIT_WORKFLOW_PATH, renderAuditWorkflow } from "../exporter/bundle.js";
+import { AUDIT_WORKFLOW_PATH, GATE_WORKFLOW_PATH, bundleToZipEntries, generateResurrectionBundle, renderAuditWorkflow, renderGateWorkflow } from "../exporter/bundle.js";
 import { main } from "../cli.js";
 
 const root = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -367,5 +367,170 @@ describe("lazarus audit --sarif: SARIF 2.1.0 for GitHub Code Scanning", () => {
     for (const s of ["name: Lazarus Audit", "security-events: write", "npm run audit --", "--sarif --out", "github/codeql-action/upload-sarif@v3", "sarif_file: lazarus.sarif", "pull_request:"]) expect(yml, s).toContain(s);
     expect(yml).not.toMatch(/secrets\./);
     expect(AUDIT_WORKFLOW_PATH).toBe(".github/workflows/lazarus-audit.yml");
+  });
+});
+// ---------------------------------------------------------------------------
+// V23: --fail-on and the real CI gate workflow
+// ---------------------------------------------------------------------------
+describe("lazarus audit --fail-on <high|medium> (V23)", () => {
+  const ws = fs.mkdtempSync(nodePath.join(os.tmpdir(), "lazarus-failon-"));
+  afterAll(() => fs.rmSync(ws, { recursive: true, force: true }));
+  const write = (rel: string, text: string): void => {
+    const target = nodePath.join(ws, rel);
+    fs.mkdirSync(nodePath.dirname(target), { recursive: true });
+    fs.writeFileSync(target, text, "utf8");
+  };
+  write("high/a.js", "var x = (n / 2) | 0;\nmodule.exports = x;\n"); // LAZ001 (high) and var hoisting (medium)
+  write("medium/a.js", "function f() {\n  var y = 1;\n  return y;\n}\nmodule.exports = f;\n"); // var hoisting only (medium)
+  write("clean/a.js", "const a = 1;\nmodule.exports = a;\n");
+  const run = (args: string[]): { code: number; out: string; err: string } => {
+    const h = { out: "", err: "" };
+    const code = runAuditCli(args, { stdout: (t) => void (h.out += t), stderr: (t) => void (h.err += t), cwd: ws });
+    return { code, ...h };
+  };
+  it("a High finding exits 1 for both --fail-on high and --fail-on medium", () => {
+    for (const level of ["high", "medium"]) {
+      const r = run(["high", "--fail-on", level]);
+      expect(r.code, level).toBe(1);
+      expect(r.err).toMatch(/^lazarus audit: \d+ (high|high or medium) severity findings? \(--fail-on /);
+    }
+  });
+  it("a Medium-only audit passes --fail-on high (exit 0) and fails --fail-on medium (exit 1)", () => {
+    expect(run(["medium", "--fail-on", "high"]).code).toBe(0);
+    expect(run(["medium", "--fail-on", "medium"]).code).toBe(1);
+  });
+  it("a clean audit exits 0 under both thresholds, and no --fail-on never changes the exit code", () => {
+    expect(run(["clean", "--fail-on", "high"]).code).toBe(0);
+    expect(run(["clean", "--fail-on", "medium"]).code).toBe(0);
+    expect(run(["high"]).code).toBe(0);
+    expect(run(["high", "--sarif"]).code).toBe(0);
+  });
+  it("writes the SARIF file first, then exits 1, so the upload step still has its report", () => {
+    const r = run(["high", "--sarif", "--out", "reports/gate.sarif", "--fail-on", "high"]);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/^Wrote SARIF 2\.1\.0 report for high to reports\/gate\.sarif \(1 high/);
+    const sarif = JSON.parse(fs.readFileSync(nodePath.join(ws, "reports", "gate.sarif"), "utf8")) as SarifLog;
+    expect(sarif.version).toBe("2.1.0");
+    expect(sarif.runs[0]?.results.some((x) => x.ruleId === "LAZ001")).toBe(true);
+  });
+  it("prints the report to stdout as usual and still exits 1 when there is no --out", () => {
+    const r = run(["high", "--sarif", "--fail-on", "high"]);
+    expect(r.code).toBe(1);
+    expect(JSON.parse(r.out)).toMatchObject({ version: "2.1.0" });
+  });
+  it("rejects a missing or unknown level with exit 2 and the usage text", () => {
+    for (const args of [["high", "--fail-on"], ["high", "--fail-on", "low"], ["high", "--fail-on", "HIGH"], ["high", "--fail-on", "--sarif"]]) {
+      const r = run(args);
+      expect(r.code, args.join(" ")).toBe(2);
+      expect(r.err).toContain("--fail-on needs high or medium");
+      expect(r.err).toContain("lazarus audit <dir>");
+      expect(r.out).toBe("");
+    }
+  });
+  it("is documented in AUDIT_USAGE with its exit code", () => {
+    expect(AUDIT_USAGE).toContain("[--fail-on <high|medium>]");
+    expect(AUDIT_USAGE).toMatch(/--fail-on <s>\s+after the report is written, exit 1/);
+    expect(AUDIT_USAGE).toContain("1 --fail-on matched");
+    const h = io();
+    expect(runAuditCli(["--help"], h.io)).toBe(0);
+    expect(h.out()).toContain("--fail-on");
+  });
+  it("the exact command line of lazarus-gate.yml works: it audits app/, writes the SARIF at the workspace root and exits 1 on a High finding", () => {
+    const workspace = fs.mkdtempSync(nodePath.join(os.tmpdir(), "lazarus-gate-ws-"));
+    try {
+      fs.mkdirSync(nodePath.join(workspace, "app", "src"), { recursive: true });
+      fs.writeFileSync(nodePath.join(workspace, "app", "src", "a.js"), "var x = (n / 2) | 0;\n", "utf8");
+      const line = renderGateWorkflow().split("\n").find((l) => l.includes("npm run audit --")) ?? "";
+      const argv = [...line.trim().replace(/^npm run audit -- /, "").matchAll(/"([^"]*)"|(\S+)/g)].map((m) => (m[1] ?? m[2] ?? "").replace("$GITHUB_WORKSPACE", workspace));
+      expect(argv).toEqual([`${workspace}/app`, "--sarif", "--out", `${workspace}/lazarus.sarif`, "--fail-on", "high"]);
+      const h = { out: "", err: "" };
+      expect(runAuditCli(argv, { stdout: (t) => void (h.out += t), stderr: (t) => void (h.err += t), cwd: workspace })).toBe(1);
+      const sarif = JSON.parse(fs.readFileSync(nodePath.join(workspace, "lazarus.sarif"), "utf8")) as SarifLog;
+      // checkout_path: app means these paths are relative to app/, which is what GitHub expects.
+      expect(sarif.runs[0]?.results[0]?.locations[0]?.physicalLocation.artifactLocation.uri).toBe("src/a.js");
+    } finally {
+      fs.rmSync(workspace, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("renderAuditWorkflow and renderGateWorkflow (V23)", () => {
+  /** A small structural check of the YAML these templates emit (no YAML library is a dependency). */
+  function structure(yml: string): { name: string; steps: string[][]; keys: string[] } {
+    const lines = yml.split("\n");
+    expect(yml.endsWith("\n")).toBe(true);
+    expect(yml).not.toContain("\t");
+    expect(yml).not.toContain("\r");
+    let name = "";
+    const keys: string[] = [];
+    const steps: string[][] = [];
+    let inRun = false;
+    for (const line of lines) {
+      if (line.trim() === "" || line.trimStart().startsWith("#")) continue;
+      const indent = line.length - line.trimStart().length;
+      expect(indent % 2, `even indent: ${line}`).toBe(0);
+      if (inRun && indent >= 10) continue;
+      inRun = false;
+      if (indent === 0) {
+        expect(line, line).toMatch(/^[a-z-]+:( .*)?$/);
+        keys.push(line.split(":")[0] ?? "");
+        if (line.startsWith("name: ")) name = line.slice(6);
+      }
+      if (indent === 6 && line.startsWith("      - ")) steps.push([line.trim()]);
+      else if (steps.length > 0 && indent >= 8) steps[steps.length - 1]?.push(line.trim());
+      if (line.trim() === "run: |") inRun = true;
+    }
+    return { name, steps, keys };
+  }
+  const BOTH = [["Lazarus Audit", renderAuditWorkflow()], ["Lazarus Gate", renderGateWorkflow()]] as const;
+
+  it.each(BOTH)("%s is well-formed YAML-shaped text with the five steps and the usual top-level keys", (name, yml) => {
+    const s = structure(yml);
+    expect(s.name).toBe(name);
+    expect(s.keys).toEqual(["name", "on", "permissions", "jobs"]);
+    expect(s.steps).toHaveLength(5);
+    expect(s.steps.map((x) => x[0])).toEqual(["- uses: actions/checkout@v4", "- uses: actions/checkout@v4", "- uses: actions/setup-node@v4", "- name: Audit legacy JavaScript (parses only, never runs your code)", "- uses: github/codeql-action/upload-sarif@v3"]);
+    expect(yml).toContain("permissions:\n  contents: read\n  security-events: write\n");
+    expect(yml).not.toMatch(/secrets\./);
+  });
+  it.each(BOTH)("%s fixes G1: the user repo is checked out to app, Lazarus to .lazarus, never to runner.temp", (_name, yml) => {
+    const s = structure(yml);
+    expect(s.steps[0]).toEqual(["- uses: actions/checkout@v4", "with:", "path: app"]);
+    expect(s.steps[1]).toEqual(["- uses: actions/checkout@v4", "with:", "repository: anjarkar25-max/lazarus", "path: .lazarus"]);
+    expect(yml).not.toContain("runner.temp");
+    expect(yml).toContain("working-directory: .lazarus");
+    expect(yml).toContain('npm run audit -- "$GITHUB_WORKSPACE/app" --sarif --out "$GITHUB_WORKSPACE/lazarus.sarif"');
+  });
+  it.each(BOTH)("%s uploads the SARIF even when the audit step fails, relative to app", (_name, yml) => {
+    const upload = structure(yml).steps[4] ?? [];
+    expect(upload).toContain("if: always()");
+    expect(upload).toContain("sarif_file: lazarus.sarif");
+    expect(upload).toContain("checkout_path: app");
+    expect(upload.some((l) => l.startsWith("category: lazarus-"))).toBe(true);
+  });
+  it.each(BOTH)("%s names LAZ001\u2013LAZ012 in its rule comment", (_name, yml) => {
+    expect(yml).toContain("Rules: LAZ001\u2013LAZ012");
+    expect(yml).toContain("LAZ011 new Buffer, LAZ012 eval");
+    expect(yml).not.toContain("LAZ001-LAZ006");
+  });
+  it("keeps every string the original audit workflow test asserted", () => {
+    const yml = renderAuditWorkflow();
+    for (const s of ["name: Lazarus Audit", "security-events: write", "npm run audit --", "--sarif --out", "github/codeql-action/upload-sarif@v3", "sarif_file: lazarus.sarif", "pull_request:"]) expect(yml, s).toContain(s);
+    expect(AUDIT_WORKFLOW_PATH).toBe(".github/workflows/lazarus-audit.yml");
+  });
+  it("only the gate carries --fail-on high, and it is the last argument", () => {
+    expect(renderAuditWorkflow()).not.toContain("--fail-on");
+    const gate = renderGateWorkflow();
+    expect(gate).toContain('"$GITHUB_WORKSPACE/lazarus.sarif" --fail-on high\n');
+    expect(gate.match(/--fail-on/g)).toHaveLength(2); // the intro comment and the command
+    expect(gate).toContain("name: Lazarus Gate");
+    expect(gate).toContain("category: lazarus-gate");
+    expect(renderAuditWorkflow()).toContain("category: lazarus-audit");
+    expect(GATE_WORKFLOW_PATH).toBe(".github/workflows/lazarus-gate.yml");
+  });
+  it("the downloaded .zip still ships lazarus-audit.yml, and the gate is offered separately (the default bundle list is unchanged)", () => {
+    const names = bundleToZipEntries(generateResurrectionBundle({ specimenName: "x", legacyCode: "function x(a) { return a; }", modernCode: "function x(a) { return a; }", specMarkdown: "# s", schema: { a: "number" } })).map((e) => e.name);
+    expect(names).toContain(AUDIT_WORKFLOW_PATH);
+    expect(names).not.toContain(GATE_WORKFLOW_PATH);
   });
 });

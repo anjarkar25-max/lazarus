@@ -28,6 +28,7 @@ import {
   type ErrorFirstFunction,
 } from "../async-callback.js";
 import { ResurrectionOrchestrator } from "../orchestrator.js";
+import { SPEC_BADGE } from "../../web/__tests__/spec-count.js";
 
 const root = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), "../../..");
 const pageHtml = fs.readFileSync(nodePath.join(root, "public", "index.html"), "utf8");
@@ -368,7 +369,7 @@ describe("Studio and CLI integration", () => {
     expect(pageHtml).toContain('schema: \'{"text": "string"}\'');
     expect(pageHtml).toContain('<div class="async-note" id="asyncNote" role="status" hidden></div>');
     expect(pageHtml).toContain("if (!r || !r.success || r.module || r.asyncCallback) { reset(); return; }");
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    expect(pageHtml).toContain(SPEC_BADGE);
     // V22: the Benchmark Arena runs both async presets through the same /api/resurrect route; Tab 3 knows nothing about it, nor about the wave strip.
     expect(pageHtml).toContain('{ name: "legacyReadConfigCb", label: "Async Callback" }');
     expect(pageHtml).toContain('{ name: "legacyPromiseChain", label: "Promise Chain" }');

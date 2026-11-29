@@ -6,6 +6,9 @@
     "scripts": {
         "test": "vitest --run",
         "test:sandbox": "vitest --run src/sandbox",
+        "build:worker": "tsc -p tsconfig.worker.json",
+        "build": "npm run build:worker",
+        "prestart": "npm run build:worker",
         "start": "npx tsx src/web/server.ts",
         "mcp": "npx tsx src/mcp/server.ts",
         "typecheck": "tsc --noEmit",

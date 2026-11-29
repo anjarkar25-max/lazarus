@@ -16,6 +16,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
+/** The number of Kiro specs on disk: the header badge and the Kiro DNA map must show it, so a new spec never breaks this script. */
+export function countSpecs(dir = nodePath.join(root, ".kiro", "specs")) {
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).length;
+}
+const SPEC_COUNT = countSpecs();
 const VIEWPORTS = [
   { width: 1366, height: 768 },
   { width: 1920, height: 1080 },
@@ -368,18 +373,44 @@ async function main() {
       });
     }
 
-    // ---- 3. Tab 1: the Guided Tour resurrects stringHash32 (mutation audit and probe included) and auto-docks ----
-    await step("Tab 1: Guided Tour resurrects stringHash32 and auto-docks the banner", async () => {
+    // ---- 3. Tab 1: the five-step Flagship Tour (boss resurrection, rollback pill, branches, gauntlet 12/12, Ed25519) and auto-docks ----
+    await step("Tab 1: the Flagship Tour runs five live steps on legacyFrankensteinEngine and docks the banner", async () => {
       await load(VIEWPORTS[0]);
+      check((await evaluate(`document.getElementById("tourBtn").textContent`)) === "\u25b6 Flagship Tour", "the tour button is not named Flagship Tour");
       await evaluate(`document.getElementById("tourBtn").click(); true`);
       await waitFor(`!document.getElementById("tourHud").hidden`, "the tour banner", 10_000);
-      await waitFor(`/Tour complete/.test(document.getElementById("tourPillText").textContent) || /Tour stopped/.test(document.getElementById("tourPillText").textContent)`, "the tour to finish", 90_000);
-      const state = await evaluate(`({ text: document.getElementById("tourPillText").textContent, docked: document.getElementById("tourHud").classList.contains("docked"), body: document.body.classList.contains("tour-docked"), results: window.__e2e.results })`);
+      await waitFor(`/Tour complete/.test(document.getElementById("tourPillText").textContent) || /Tour stopped/.test(document.getElementById("tourPillText").textContent)`, "the tour to finish", 300_000);
+      const state = await evaluate(`({ text: document.getElementById("tourPillText").textContent, docked: document.getElementById("tourHud").classList.contains("docked"), body: document.body.classList.contains("tour-docked"), results: window.__e2e.results.map((r) => ({ name: r.name, success: r.success, attempts: r.detail && r.detail.attempts })), gauntlet: (document.querySelector("#gauntletResults .g-lazarus") || {}).textContent || "", chip: document.getElementById("covChip").textContent, ttOn: (document.querySelector("#ttPills .tt-pill.on") || {}).textContent || "", tourStep: document.getElementById("tourStep").textContent })`);
       check(/Tour complete/.test(state.text), `the tour did not complete: ${state.text}`);
       check(state.docked && state.body, "the tour banner did not dock into the corner pill");
-      check(state.results.some((r) => r.name === "stringHash32" && r.success), `no successful stringHash32 result (${JSON.stringify(state.results)})`);
+      const boss = state.results.find((r) => r.name === "legacyFrankensteinEngine");
+      check(boss && boss.success && boss.attempts >= 2, `no self-healed legacyFrankensteinEngine result (${JSON.stringify(state.results)})`);
+      check(/^Branches Proven: (\d+)\/\1 \(100%\)$/.test(state.chip), `Branches Proven chip: ${state.chip}`);
+      check(/Rollback/.test(state.ttOn), `the Time-Travel Stepper is not on the Rollback stage: ${state.ttOn}`);
+      check(state.gauntlet === "Lazarus: 12/12 Exact Parity", `gauntlet: ${state.gauntlet}`);
+      check(/step 5 of 5/.test(state.tourStep), `tour step label: ${state.tourStep}`);
+      // Resume Tour brings the full banner back, with Open Benchmark Arena next to Open Tab 2 and Open Tab 3.
+      await evaluate(`document.getElementById("tourResume").click(); true`);
+      const actions = await evaluate(`Array.from(document.querySelectorAll("#tourActions button")).map((b) => b.textContent)`);
+      check(actions.length === 4 && /^Open Tab 2/.test(actions[0]) && /^Open Tab 3/.test(actions[1]) && actions[2] === "Open Benchmark Arena" && actions[3] === "Close", `tour actions: ${JSON.stringify(actions)}`);
+      const full = await evaluate(`(() => { const t = document.getElementById("tourText"); return { shown: getComputedStyle(t).display !== "none", text: t.textContent.length, docked: document.getElementById("tourHud").classList.contains("docked") }; })()`);
+      check(full.shown && full.text > 40 && !full.docked, `the resumed banner does not show the full narration: ${JSON.stringify(full)}`);
     });
-    await step("Tab 1: Causal Strip, Perf Parity chip, tsc --strict, Mutant Autopsy render", async () => {
+    await step("Tab 1: Open Benchmark Arena from the tour opens the drawer", async () => {
+      await evaluate(`Array.from(document.querySelectorAll("#tourActions button")).find((b) => b.textContent === "Open Benchmark Arena").click(); true`);
+      await waitFor(`!document.getElementById("arenaDrawer").hidden`, "the Benchmark Arena drawer", 5_000);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("arenaDrawer").hidden`, "the arena drawer to close", 5_000);
+      await evaluate(`document.getElementById("tourPillClose").click(); true`);
+    });
+    await step("Tab 1: stringHash32 resurrected, mutation audit and NaN probe run (the state the next steps inspect)", async () => {
+      await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success)`, "the stringHash32 result", 90_000);
+      const audit = await evaluate(`window.LazarusMutation.run().then((a) => a && a.totalMutants)`);
+      check(typeof audit === "number" && audit > 0, `the mutation audit did not finish: ${audit}`);
+      const probe = await evaluate(`window.LazarusProbe.run("NaN").then((p) => p && p.exactParity)`);
+      check(probe === true, `the NaN probe did not hold exact parity: ${probe}`);
+    });    await step("Tab 1: Causal Strip, Perf Parity chip, tsc --strict, Mutant Autopsy render", async () => {
       const strip = await evaluate(`({ hidden: document.getElementById("causalStrip").hidden, nodes: document.querySelectorAll("#causalStrip .causal-node").length })`);
       check(!strip.hidden && strip.nodes >= 3, `Causal Strip not rendered (${JSON.stringify(strip)})`);
       await waitFor(`!document.getElementById("perfBadge").hidden && /^Perf: /.test(document.getElementById("perfBadge").textContent)`, "the Perf Parity chip", 30_000);
@@ -637,7 +668,7 @@ async function main() {
       await waitFor(`/^\\d+ Specs$/.test(document.getElementById("dmSpecs").textContent)`, "the map to load the specs count", 20_000);
       const m = await evaluate(`({ specs: document.getElementById("dmSpecs").textContent, agents: document.getElementById("dmAgents").textContent, hooks: document.getElementById("dmHooks").textContent, steering: document.getElementById("dmSteering").textContent, power: document.getElementById("dmPower").textContent, nodes: document.querySelectorAll("#dnaMap .dm-node").length, badge: document.getElementById("badgeSpecs").textContent })`);
       check(m.nodes === 7, `the map has ${m.nodes} nodes`);
-      check(m.specs === "33 Specs" && m.badge === "33 Kiro Specs", `specs: ${m.specs} / ${m.badge}`);
+      check(m.specs === `${SPEC_COUNT} Specs` && m.badge === `${SPEC_COUNT} Kiro Specs`, `specs: ${m.specs} / ${m.badge} (expected ${SPEC_COUNT} from .kiro/specs)`);
       check(m.agents === "4 Crew Agents" && m.hooks === "4 Hooks" && m.steering === "3 Steering Docs", `counts: ${m.agents}, ${m.hooks}, ${m.steering}`);
       check(/power-lazarus\/ \u00b7 v/.test(m.power), `power node: ${m.power}`);
       const l = await evaluate(LAYOUT);
@@ -836,8 +867,8 @@ async function main() {
     await step("Tab 1: Copy Proof Link writes a #proof= permalink (<= 8 KB) beside PR Preview, and reloading it replays the same seed", async () => {
       await evaluate(`document.getElementById("exportBtn").click(); true`);
       await waitFor(`document.getElementById("bundlePanel").style.display === "block"`, "the action bar", 60_000);
-      const bar = await evaluate(`(() => { const row = (id) => document.getElementById(id).getBoundingClientRect(); const pr = row("prPreviewBtn"), link = row("copyProofLinkBtn"), badge = row("copyBadgeBtn"); return { sameRow: Math.abs(pr.top - link.top) < 40 && Math.abs(pr.top - badge.top) < 40, after: link.left >= pr.right - 2 && badge.left >= link.right - 2, text: document.getElementById("copyProofLinkBtn").textContent + "|" + document.getElementById("copyBadgeBtn").textContent }; })()`);
-      check(bar.sameRow && bar.after && bar.text === "Copy Proof Link|Copy Badge SVG", `the buttons are not beside PR Preview: ${JSON.stringify(bar)}`);
+      const bar = await evaluate(`(() => { const row = (id) => document.getElementById(id).getBoundingClientRect(); const pr = row("prPreviewBtn"), link = row("copyProofLinkBtn"); return { sameRow: Math.abs(pr.top - link.top) < 40, after: link.left >= pr.right - 2, badgeInMenu: !!document.querySelector("#moreMenu #copyBadgeBtn"), text: document.getElementById("copyProofLinkBtn").textContent }; })()`);
+      check(bar.sameRow && bar.after && bar.badgeInMenu && bar.text === "Copy Proof Link", `Copy Proof Link is not beside PR Preview (Copy Badge SVG lives in the More menu): ${JSON.stringify(bar)}`);
       proofSeedBefore = await evaluate(`window.lastProofSeed`);
       check(Number.isInteger(proofSeedBefore), `no proof seed: ${proofSeedBefore}`);
       await evaluate(`document.getElementById("copyProofLinkBtn").click(); true`);
@@ -946,6 +977,117 @@ async function main() {
       await key("Escape", "Escape", 27);
       await waitFor(`document.getElementById("arenaDrawer").hidden && document.getElementById("arenaScrim").hidden`, "the arena drawer to close on Escape", 5_000);
       check((await evaluate(`document.activeElement && document.activeElement.id`)) === "arenaBtn", "focus did not return to the Benchmark Arena button");
+    });
+    // ---- 5d. V23: product polish at 1366x768, output targets, CI gate copy, reliability ----
+    await step("V23: the toolbar, the header and the bundle row are tidy at 1366x768", async () => {
+      await load(VIEWPORTS[0]);
+      const ui = await evaluate(`(() => {
+        const rect = (el) => el.getBoundingClientRect();
+        const header = document.querySelector(".studio-header");
+        const kids = Array.from(header.children).map((k) => Math.round(rect(k).top));
+        const sel = document.getElementById("presetSelect");
+        const hidden = Array.from(document.querySelectorAll(".proof-badge.hdr-static")).map((b) => getComputedStyle(b).display);
+        const vis = ["badgeTests", "badgeSpecs"].map((id) => getComputedStyle(document.getElementById(id)).display !== "none");
+        const label = document.getElementById("modName").previousElementSibling;
+        const first = sel.options[0].textContent;
+        return { headerH: Math.round(rect(header).height), kidsTop: kids, selW: Math.round(rect(sel).width), hidden, vis, labelOk: !!label && label.tagName === "LABEL" && label.getAttribute("for") === "modName" && label.textContent === "Module Identifier", chips: !!document.getElementById("npmChips"), first: first, scrollW: document.documentElement.scrollWidth, vw: innerWidth, tourBtn: Math.round(rect(document.getElementById("tourBtn")).top), headerTop: Math.round(rect(header).top) };
+      })()`);
+      check(ui.selW <= 420, `#presetSelect is ${ui.selW}px wide, over 420`);
+      check(ui.hidden.length === 2 && ui.hidden.every((d) => d === "none"), `the two static header badges are not hidden at 1366: ${ui.hidden}`);
+      check(ui.vis.every(Boolean), "#badgeTests and #badgeSpecs must stay visible");
+      check(ui.headerH <= 90, `the sticky header is ${ui.headerH}px tall, not a single row`);
+      check(ui.kidsTop.every((t) => Math.abs(t - ui.kidsTop[0]) <= 24), `the header children are on different rows: ${ui.kidsTop}`);
+      check(ui.labelOk && !ui.chips, `Module Identifier label beside #modName: ${ui.labelOk}, #npmChips present: ${ui.chips}`);
+      check(/^Preset 1: Self-Healing Demo \(Buggy Draft/.test(ui.first), `option labels are not intact: ${ui.first}`);
+      check(ui.scrollW <= ui.vw, `page scrollWidth ${ui.scrollW} > ${ui.vw}`);
+      // The static badges are back at 1500 px wide.
+      await load({ width: 1500, height: 800 });
+      check((await evaluate(`Array.from(document.querySelectorAll(".proof-badge.hdr-static")).every((b) => getComputedStyle(b).display !== "none")`)) === true, "the static badges should show above 1440 px");
+      await load(VIEWPORTS[0]);
+      await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success)`, "the stringHash32 result", 90_000);
+      await evaluate(`document.getElementById("exportBtn").click(); true`);
+      await waitFor(`document.getElementById("bundlePanel").style.display === "block"`, "the bundle panel", 90_000);
+      const row = await evaluate(`(() => {
+        const vis = (id) => { const e = document.getElementById(id); const r = e.getBoundingClientRect(); return e.checkVisibility() && r.width > 0 && r.height > 0 && r.right <= innerWidth && r.left >= 0; };
+        const menu = document.getElementById("moreMenu");
+        const secondary = ["copyBundleBtn", "downloadFileBtn", "downloadBundleBtn", "copyBadgeBtn", "copyLinkBtn"];
+        const closedHidden = secondary.every((id) => document.getElementById(id).checkVisibility() === false);
+        const order = ["copyPrSummaryBtn", "downloadZipBtn", "prPreviewBtn", "copyProofLinkBtn", "moreMenu"].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().left));
+        const primary = ["copyPrSummaryBtn", "downloadZipBtn", "prPreviewBtn", "copyProofLinkBtn"].map(vis);
+        menu.open = true;
+        const openVisible = secondary.map(vis);
+        const box = document.querySelector(".more-menu-items").getBoundingClientRect();
+        menu.open = false;
+        return { closedHidden, primary, openVisible, order, boxFits: box.right <= innerWidth && box.left >= 0, scrollW: document.documentElement.scrollWidth, vw: innerWidth };
+      })()`);
+      check(row.primary.every(Boolean), `a primary bundle action is not visible: ${row.primary}`);
+      check(row.closedHidden, "the secondary actions are visible while the More menu is closed");
+      check(row.openVisible.every(Boolean), `the More menu does not show its five actions inside the viewport: ${row.openVisible}`);
+      check(row.order.every((v, i, a) => i === 0 || v >= a[i - 1] - 1), `the primary actions are out of order: ${row.order}`);
+      check(row.scrollW <= row.vw, `the bundle row overflows: ${row.scrollW}/${row.vw}`);
+    });
+    await step("V23: the output switcher shows Typed JSDoc .mjs and CJS-Compat .cts, verified, and never rewrites #modernOut", async () => {
+      const before = await evaluate(`document.getElementById("modernOut").textContent`);
+      check((await evaluate(`document.getElementById("targetSwitch").getAttribute("role")`)) === "radiogroup", "the switcher is not a radiogroup");
+      await evaluate(`document.querySelector('#targetSwitch [data-target="mjs"]').click(); true`);
+      await waitFor(`!document.getElementById("targetOut").hidden && /^\\/\\/ @ts-check/.test(document.getElementById("targetOut").textContent) && /runtime AST identical/.test(document.getElementById("targetNote").textContent)`, "the .mjs target", 60_000);
+      const mjs = await evaluate(`({ code: document.getElementById("targetOut").textContent, note: document.getElementById("targetNote").textContent, modernHidden: document.getElementById("modernOut").hidden, modern: document.getElementById("modernOut").textContent, checked: document.querySelector('#targetSwitch [data-target="mjs"]').getAttribute("aria-checked") })`);
+      check(/export function stringHash32\(/.test(mjs.code) && /@param \{string\}/.test(mjs.code), `the .mjs target: ${mjs.code.slice(0, 200)}`);
+      check(/tsc --strict --checkJs: 0 errors/.test(mjs.note), `the .mjs note: ${mjs.note}`);
+      check(mjs.modernHidden && mjs.modern === before && mjs.checked === "true", "#modernOut must only be hidden, with its text untouched");
+      await evaluate(`document.querySelector('#targetSwitch [data-target="cts"]').click(); true`);
+      await waitFor(`/export = stringHash32;/.test(document.getElementById("targetOut").textContent) && /NodeNext/.test(document.getElementById("targetNote").textContent)`, "the .cts target", 60_000);
+      check(/tsc --strict \(NodeNext\): 0 errors/.test(await evaluate(`document.getElementById("targetNote").textContent`)), "the .cts target did not type-check");
+      await evaluate(`document.querySelector('#targetSwitch [data-target="ts"]').click(); true`);
+      const back = await evaluate(`({ modernHidden: document.getElementById("modernOut").hidden, targetHidden: document.getElementById("targetOut").hidden, modern: document.getElementById("modernOut").textContent })`);
+      check(!back.modernHidden && back.targetHidden && back.modern === before, `Strict TS did not restore the default view: ${JSON.stringify({ ...back, modern: back.modern.length })}`);
+    });
+    await step("V23: the SARIF drawer offers the real lazarus-gate.yml with a copy button, inside the viewport", async () => {
+      await evaluate(`document.getElementById("sarifBtn").click(); true`);
+      await waitFor(`!document.getElementById("sarifDrawer").hidden`, "the SARIF drawer", 5_000);
+      check((await evaluate(`document.querySelector("#sarifTitle small").textContent`)).includes("LAZ001\u2013LAZ012"), "the SARIF subtitle does not say LAZ001\u2013LAZ012");
+      await evaluate(`document.getElementById("sarifRun").click(); true`);
+      await waitFor(`!document.getElementById("gateBox").hidden && !document.getElementById("gateCopyBtn").disabled`, "the gate workflow box", 60_000);
+      await sleep(450); // the drawer slide-in animation (0.22 s) must be over before its box is measured
+      await evaluate(`document.querySelector("#gateBox details").open = true; true`);
+      const gate = await evaluate(`(() => { const pre = document.getElementById("gateYaml"); const cs = getComputedStyle(pre); const box = document.getElementById("sarifDrawer").getBoundingClientRect(); const ci = document.getElementById("ciLog"), g = document.getElementById("gateBox"); return { text: pre.textContent, maxH: cs.maxHeight, overflow: cs.overflowY, h: Math.round(pre.getBoundingClientRect().height), fits: box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight + 1, after: !!(ci.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING), scrollW: document.documentElement.scrollWidth, vw: innerWidth }; })()`);
+      check(/name: Lazarus Gate/.test(gate.text) && /path: app/.test(gate.text) && /path: \.lazarus/.test(gate.text) && /--fail-on high/.test(gate.text) && /if: always\(\)/.test(gate.text) && /checkout_path: app/.test(gate.text) && !/runner\.temp/.test(gate.text), `gate workflow text: ${gate.text.slice(0, 200)}`);
+      check(gate.maxH === "240px" && gate.overflow === "auto" && gate.h <= 240, `the gate <pre> is not capped: ${JSON.stringify(gate)}`);
+      check(gate.fits && gate.after && gate.scrollW <= gate.vw, `the SARIF drawer does not fit: ${JSON.stringify(gate)}`);
+      await evaluate(`document.getElementById("gateCopyBtn").click(); true`);
+      await waitFor(`/Gate Workflow Copied|Copy blocked/.test(document.getElementById("gateCopyBtn").textContent)`, "the copy feedback", 5_000);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("sarifDrawer").hidden`, "the SARIF drawer to close", 5_000);
+    });
+    await step("V23: an invalid schema shows an inline message (no native alert), and a paste followed at once by a click uses the new schema", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`(() => { const s = document.getElementById("schemaJson"); s.value = "{bad"; document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`!document.getElementById("schemaMsg").hidden`, "the inline schema message", 5_000);
+      const msg = await evaluate(`document.getElementById("schemaMsg").textContent`);
+      check(/^Invalid JSON in Input Fuzz Schema: /.test(msg), `inline message: ${msg}`);
+      check((await evaluate(`document.getElementById("runBtn").disabled`)) === false, "RESURRECT stayed disabled after the invalid schema");
+      await evaluate(`window.__sent = []; const realFetch = window.fetch.bind(window); window.fetch = (u, o) => { if (u === "/api/resurrect") window.__sent.push(JSON.parse(o.body)); return realFetch(u, o); }; true`);
+      await evaluate(`(() => { const code = document.getElementById("legacyCode"); code.value = "function triple(n) { return (n * 3) | 0; }"; code.dispatchEvent(new Event("input")); document.getElementById("schemaJson").value = '{"stale":"string"}'; document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`window.__e2e.results.some((r) => r.name === "triple")`, "the triple result", 60_000);
+      const sent = await evaluate(`window.__sent`);
+      check(sent.length === 1 && sent[0].name === "triple", `the request name: ${JSON.stringify(sent.map((s) => s.name))}`);
+      check((await evaluate(`document.getElementById("schemaMsg").hidden`)) === true, "the inline message stayed after a valid run");
+    });
+    await step("V23: the Benchmark Arena Stop button aborts the suite, and closing the drawer aborts it too", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`document.getElementById("arenaBtn").click(); true`);
+      await waitFor(`!document.getElementById("arenaDrawer").hidden`, "the arena drawer", 5_000);
+      check((await evaluate(`document.getElementById("arenaStop").hidden`)) === true, "Stop should be hidden before a run");
+      await evaluate(`document.getElementById("arenaRun").click(); true`);
+      await waitFor(`!document.getElementById("arenaStop").hidden && document.getElementById("arenaRun").disabled`, "Stop to appear", 5_000);
+      await evaluate(`document.getElementById("arenaStop").click(); true`);
+      await waitFor(`/^Stopped: /.test(document.getElementById("arenaStatus").textContent) && !document.getElementById("arenaRun").disabled && document.getElementById("arenaStop").hidden`, "the suite to stop", 30_000);
+      check((await evaluate(`Array.from(document.querySelectorAll("#arenaRows tr")).filter((r) => r.dataset.state === "running").length`)) === 0, "a row is still running after Stop");
+      await evaluate(`document.getElementById("arenaRun").click(); true`);
+      await waitFor(`!document.getElementById("arenaStop").hidden`, "the second run", 5_000);
+      await evaluate(`document.getElementById("arenaClose").click(); true`);
+      await waitFor(`/^Stopped: /.test(document.getElementById("arenaStatus").textContent) && !document.getElementById("arenaRun").disabled`, "closing the drawer to stop the suite", 30_000);
     });
     // ---- 6. Final layout sweep with the results on screen ----
     for (const vp of VIEWPORTS) {

@@ -1,0 +1,14 @@
+{
+  // Compiles ONLY the sandbox worker (and what it imports) to dist/worker.js, so Render does not spawn tsx per worker.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src/sandbox",
+    "outDir": "dist",
+    "noEmit": false,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "types": ["node"]
+  },
+  "include": ["src/sandbox/worker.ts"]
+}

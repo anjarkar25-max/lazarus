@@ -43,6 +43,8 @@ export interface ResurrectionRequest {
   recordPipeline?: boolean;
   /** Also measure the AST branch coverage of the proven resurrection in the sandbox (V21). Off unless asked. */
   branchCoverage?: boolean;
+  /** Polled before the optional post-proof passes (branch coverage). Returns true when the caller disconnected, so the work is skipped. */
+  shouldCancel?: () => boolean;
   onEvent?: (event: CrewEvent) => void;
 }
 

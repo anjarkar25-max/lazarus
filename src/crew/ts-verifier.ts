@@ -68,9 +68,17 @@ export function installedTypeScriptVersion(): string {
 }
 
 /** tsconfig.json for a project made of `include` globs, with the strict options above. */
-export function strictTsconfig(include: readonly string[] = ["**/*.ts"]): string {
-  return `${JSON.stringify({ compilerOptions: STRICT_COMPILER_OPTIONS, include }, null, 2)}\n`;
+export function strictTsconfig(include: readonly string[] = ["**/*.ts"], checkJs = false): string {
+  const compilerOptions = checkJs ? { ...STRICT_COMPILER_OPTIONS, allowJs: true, checkJs: true } : STRICT_COMPILER_OPTIONS;
+  return `${JSON.stringify({ compilerOptions, include }, null, 2)}\n`;
 }
+
+/** A file map with `.mjs` / `.js` / `.cjs` files is checked as JavaScript too (`allowJs` + `checkJs`, still `strict`). */
+const hasJs = (files: Readonly<Record<string, string>>): boolean => Object.keys(files).some((f) => /\.(mjs|cjs|js)$/.test(f));
+// A plain *.ts glob does not match .cts or .mts files, so those are listed explicitly (otherwise tsc would compile nothing and pass).
+const hasModuleTs = (files: Readonly<Record<string, string>>): boolean => Object.keys(files).some((f) => /\.(mts|cts)$/.test(f));
+const configFor = (files: Readonly<Record<string, string>>): string =>
+  hasJs(files) ? strictTsconfig(["**/*.ts", "**/*.mts", "**/*.cts", "**/*.mjs", "**/*.cjs", "**/*.js"], true) : hasModuleTs(files) ? strictTsconfig(["**/*.ts", "**/*.mts", "**/*.cts"]) : strictTsconfig();
 
 /** 1-based line/column of a UTF-16 offset. */
 function lineColumn(text: string, pos: number): { line: number; column: number } {
@@ -91,7 +99,7 @@ interface ApiDiagnostic {
 const flatten = (d: ApiDiagnostic): string => [d.text, ...(d.messageChain ?? []).map(flatten)].join(" ");
 
 function checkInputs(files: Readonly<Record<string, string>>): string[] {
-  const names = Object.keys(files).filter((f) => /\.(ts|mts|cts|d\.ts)$/.test(f));
+  const names = Object.keys(files).filter((f) => /\.(ts|mts|cts|d\.ts|mjs)$/.test(f));
   for (const name of Object.keys(files)) {
     const parts = name.split("/");
     if (name.startsWith("/") || name.includes("\\") || /^[A-Za-z]:/.test(name) || parts.some((p) => p === "" || p === "." || p === "..")) {
@@ -200,7 +208,7 @@ export class StrictTsVerifier {
     const reusedProcess = this.api !== undefined;
     const api = await this.ensureApi();
     const id = randomUUID();
-    const map: Record<string, string> = { ...files, "tsconfig.json": strictTsconfig(), "package.json": `${JSON.stringify({ type: "module" })}\n` };
+    const map: Record<string, string> = { ...files, "tsconfig.json": configFor(files), "package.json": `${JSON.stringify({ type: "module" })}\n` };
     this.roots.set(id, map);
     const configPath = `${this.baseDir}/${id}/tsconfig.json`;
     try {
@@ -270,7 +278,7 @@ async function verifyWithCli(files: Readonly<Record<string, string>>, tsFiles: s
   const started = Date.now();
   const dir = fs.mkdtempSync(nodePath.join(os.tmpdir(), "lazarus-tsc-"));
   try {
-    for (const [name, content] of Object.entries({ ...files, "tsconfig.json": strictTsconfig(), "package.json": `${JSON.stringify({ type: "module" })}\n` })) {
+    for (const [name, content] of Object.entries({ ...files, "tsconfig.json": configFor(files), "package.json": `${JSON.stringify({ type: "module" })}\n` })) {
       const target = nodePath.join(dir, ...name.split("/"));
       fs.mkdirSync(nodePath.dirname(target), { recursive: true });
       fs.writeFileSync(target, content, "utf8");
