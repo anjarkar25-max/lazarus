@@ -985,7 +985,7 @@ describe("repo intake and lab link (shipped lz-intake helpers and link script, m
   it("shows the hooks and the Kiro Power in the Kiro DNA drawer, and the 31-spec badge", () => {
     expect(pageHtml).toContain('<div class="dna-grid" id="dnaHooks"></div>');
     expect(pageHtml).toContain('"Agent hooks (" + dna.hooks.length + ")"');
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
     expect(pageHtml).toContain('<div class="dna-power" id="dnaPower"></div>');
     expect(pageHtml).toContain('"Installable Kiro Power (" + power.name + ")"');
     expect(pageHtml).toContain('copy.id = "dnaPowerCopy";');
@@ -1325,7 +1325,7 @@ describe("V12 GET /api/health", () => {
     const badge = Number(/id="badgeTests">(\d+) Verified Tests</.exec(pageHtml)?.[1]);
     expect(body["tests"]).toBe(badge);
     expect(body["specs"]).toBe(fs.readdirSync(nodePath.join(root, ".kiro", "specs"), { withFileTypes: true }).filter((d) => d.isDirectory()).length);
-    expect(body["specs"]).toBe(31);
+    expect(body["specs"]).toBe(32);
   });
 
   it("leaves the existing /health route unchanged", async () => {
@@ -1358,8 +1358,8 @@ describe("V12 leaves Tab 3 (Red-Team) untouched", () => {
     }
   });
 
-  it("shows 31 Kiro Specs", () => {
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+  it("shows 32 Kiro Specs", () => {
+    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
   });
 });
 
@@ -1512,7 +1512,7 @@ describe("V13 Grand Prize Finisher (shipped scripts, minimal DOM, live server)",
       const r = await resurrect();
       const sig = r.certificate.signature;
       expect(sig.keyId).toMatch(/^[0-9a-f]{16}$/);
-      expect(Object.keys(sig.payload)).toEqual(["legacySha256", "resurrectedSha256", "paritySummary", "mutantsKilled", "tscStrictErrors", "issuedAt", "proofSeed"]);
+      expect(Object.keys(sig.payload)).toEqual(["legacySha256", "resurrectedSha256", "paritySummary", "mutantsKilled", "tscStrictErrors", "issuedAt", "proofSeed", "branchesHit", "branchesTotal"]);
       expect(sig.payload["proofSeed"]).toBe(7);
       const ok = await fetch(`${baseUrl}/api/verify-certificate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payload: sig.payload, signatureB64: sig.signatureB64, publicKeyPem: sig.publicKeyPem, resurrectedCode: r.modernCode, legacyCode: LEGACY }) });
       expect(((await ok.json()) as { valid: boolean }).valid).toBe(true);
@@ -1597,8 +1597,8 @@ describe("V13 Grand Prize Finisher (shipped scripts, minimal DOM, live server)",
       expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
       expect(pkg.scripts["verify"]).toBe("tsx src/cli.ts verify");
     });
-    it("shows 31 Kiro Specs", () => {
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+    it("shows 32 Kiro Specs", () => {
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
     });
   });
 });
@@ -1786,14 +1786,14 @@ describe("V14 Final Boss (shipped scripts, minimal DOM)", () => {
     });
   });
 
-  it("adds no tab, keeps Tab 3 byte-identical, shows 31 Kiro Specs and needs no new dependency", () => {
+  it("adds no tab, keeps Tab 3 byte-identical, shows 32 Kiro Specs and needs no new dependency", () => {
     expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
     const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
     const start = html.indexOf('/* ---- Red-Team Lab');
     expect(sha(html.slice(start, html.indexOf("\n/* ----", start + 5)))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
     const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
     expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
   });
@@ -2106,7 +2106,7 @@ describe("V15 Compiler Depth: Shrink Trace waterfall and Rule Blame X-Ray (shipp
     expect(pane).toContain('id="shrinkWaterfall"');
   });
 
-  it("keeps Tab 3 Red-Team byte-identical (the three SHA-256 invariants) and shows 31 Kiro Specs", () => {
+  it("keeps Tab 3 Red-Team byte-identical (the three SHA-256 invariants) and shows 32 Kiro Specs", () => {
     const between = (a: string, b: string): string => {
       const s = html.indexOf(a);
       const e = html.indexOf(b, s + a.length);
@@ -2118,7 +2118,7 @@ describe("V15 Compiler Depth: Shrink Trace waterfall and Rule Blame X-Ray (shipp
     expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
     const tab3 = between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"');
     expect(tab3).not.toMatch(/xray|shrink|ruleBlame|legacySubclassMeter|legacyPromiseChain/i);
   });
@@ -2445,7 +2445,7 @@ describe("V16 Zero-Trust offline verify, Verify Bundle drawer and SARIF Risk Exp
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     });
-    it("keeps Tab 3 Red-Team byte-identical, shows 31 Kiro Specs and adds no dependency", () => {
+    it("keeps Tab 3 Red-Team byte-identical, shows 32 Kiro Specs and adds no dependency", () => {
       const between = (a: string, b: string): string => {
         const s = html.indexOf(a);
         const e = html.indexOf(b, s + a.length);
@@ -2457,7 +2457,7 @@ describe("V16 Zero-Trust offline verify, Verify Bundle drawer and SARIF Risk Exp
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
       const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
       expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
     });
@@ -2731,7 +2731,7 @@ describe("V17 UX polish: one drawer at a time, Escape, focus return, focus trap,
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     });
@@ -2977,14 +2977,14 @@ describe("V18 5-Pill Proof Strip, PR Preview drawer and Kiro Ecosystem Map (ship
       expect(css).not.toMatch(/redteam|\.rt-|Red-Team/i);
       expect(html.indexOf("/* ---- V18:")).toBeGreaterThan(html.indexOf("/* ---- Red-Team Lab"));
     });
-    it("keeps the three Tab 3 SHA-256 invariants, 3 tabs, unique ids and 31 Kiro Specs", () => {
+    it("keeps the three Tab 3 SHA-256 invariants, 3 tabs, unique ids and 32 Kiro Specs", () => {
       const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
       const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
       expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
       expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
@@ -3106,14 +3106,14 @@ describe("V19 Edge Gauntlet, Seed Replay and the legacyUnsafeMerge preset", () =
     expect(v19()).toContain('fetch("/api/edge-gauntlet"');
   });
 
-  it("keeps the three Tab 3 SHA-256 invariants, unique ids and 31 Kiro Specs", () => {
+  it("keeps the three Tab 3 SHA-256 invariants, unique ids and 32 Kiro Specs", () => {
     const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
     const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
     expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
     expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
     const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     for (const id of ["gauntletBtn", "gauntletResults", "seedBar", "seedChip", "seedValue", "reseedBtn", "seedNote"]) expect(ids.filter((x) => x === id), id).toHaveLength(1);
@@ -3401,7 +3401,7 @@ describe("V19 Famous npm Classics, Module Inspector and Public API Contract badg
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
       const tab3 = html.slice(html.indexOf('<div class="studio-pane" id="pane-redteam"'), html.indexOf('<div class="dna-scrim"'));
       expect(tab3).not.toMatch(/classicChips|moduleInspector|graphApiPill|graveyard|apiContract/i);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
@@ -3649,14 +3649,14 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       expect(v20Script()).not.toContain("fetch(");
     });
 
-    it("keeps the three Tab 3 SHA-256 invariants, unique ids and 31 Kiro Specs", () => {
+    it("keeps the three Tab 3 SHA-256 invariants, unique ids and 32 Kiro Specs", () => {
       const sha = (x: string): string => createHash("sha256").update(x).digest("hex");
       const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
       expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
       const tab3 = html.slice(html.indexOf('<div class="studio-pane" id="pane-redteam"'), html.indexOf('<div class="dna-scrim"'));
       expect(tab3).not.toMatch(/ttBar|copyProofLinkBtn|copyBadgeBtn|debtCard|proofReplayPill|#proof=|pipelineStages/i);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
@@ -4376,5 +4376,157 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
         expect(api(t).verificationFor("code", "var half = (n / 2) | 0; half;")).toEqual({});
       });
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// V21: Branches Proven chip, coverage gutter, Types Inferred badge, legacyFrankensteinEngine (shipped scripts, minimal DOM)
+// ---------------------------------------------------------------------------
+describe("V21 Branch-Coverage chip and gutter, Types Inferred badge and the Frankenstein preset", () => {
+  const html = pageHtml.replace(/\r\n/g, "\n");
+  const regionOf = (name: string): string => {
+    const start = html.indexOf(`/* ${name}:start */`);
+    const end = html.indexOf(`/* ${name}:end */`);
+    expect(start, name).toBeGreaterThan(0);
+    expect(end, name).toBeGreaterThan(start);
+    return html.slice(start, end);
+  };
+  const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
+  const between = (a: string, b: string): string => {
+    const s = html.indexOf(a);
+    const e = html.indexOf(b, s + a.length);
+    expect(s).toBeGreaterThan(0);
+    expect(e).toBeGreaterThan(s);
+    return html.slice(s, e);
+  };
+  const COVERAGE = {
+    totalBranches: 4,
+    hitBranches: 3,
+    percentage: 75,
+    coveredLines: [2, 5],
+    uncoveredLines: [3],
+    branches: [
+      { id: "b0", kind: "if-consequent", line: 2, hits: 47 },
+      { id: "b1", kind: "if-alternate", line: 3, hits: 0 },
+      { id: "b2", kind: "ternary", line: 5, hits: 1 },
+      { id: "b3", kind: "ternary", line: 5, hits: 9 },
+    ],
+  };
+  const v21 = (): { marks: (c: unknown, lead: number) => Map<number, { covered: boolean; hits: number; text: string }>; chip: (c: unknown) => string; types: (t: unknown) => string } =>
+    runInlineScript(`${regionOf("lz-v21")}; ({ marks: lzCoverageMarks, chip: lzBranchesProvenText, types: lzTypesInferredText })`, {}) as ReturnType<typeof v21>;
+
+  it("words the chip and the badge exactly like RESURRECTION_REPORT.html", () => {
+    const { chip, types } = v21();
+    expect(chip({ totalBranches: 20, hitBranches: 20 })).toBe("Branches Proven: 20/20 (100%)");
+    expect(chip(COVERAGE)).toBe("Branches Proven: 3/4 (75%)");
+    expect(chip({ totalBranches: 3, hitBranches: 2 })).toBe("Branches Proven: 2/3 (66.7%)");
+    expect(types({ inferredAnnotations: 5, anyCount: 0 })).toBe("Types Inferred: 5 strict (0 any)");
+    expect(types({ inferredAnnotations: 3, anyCount: 1 })).toBe("Types Inferred: 3 strict (1 any)");
+  });
+
+  it("maps every branch line to a covered or uncovered mark with the exact fuzz hit count", () => {
+    const { marks } = v21();
+    const m = marks(COVERAGE, 0);
+    expect([...m.keys()]).toEqual([2, 3, 5]);
+    expect(m.get(2)).toMatchObject({ covered: true, hits: 47, text: "Covered \u00b7 47 fuzz hits" });
+    expect(m.get(3)).toMatchObject({ covered: false, hits: 0, text: "Uncovered \u00b7 0 fuzz hits" });
+    expect(m.get(5)).toMatchObject({ covered: true, hits: 10, text: "Covered \u00b7 10 fuzz hits" });
+    expect(marks({ ...COVERAGE, branches: [{ id: "b0", kind: "catch", line: 1, hits: 1 }], uncoveredLines: [] }, 0).get(1)?.text).toBe("Covered \u00b7 1 fuzz hit");
+  });
+
+  it("says how many branches of a mixed line were never hit, and shifts lines by the blank lines the diff trims", () => {
+    const { marks } = v21();
+    const mixed = marks({ branches: [{ id: "b0", kind: "ternary", line: 4, hits: 8 }, { id: "b1", kind: "ternary", line: 4, hits: 0 }], uncoveredLines: [4] }, 2);
+    expect([...mixed.keys()]).toEqual([2]);
+    expect(mixed.get(2)).toMatchObject({ covered: false, text: "Uncovered \u00b7 8 fuzz hits (1 of 2 branches never hit)" });
+    expect(marks(null, 0).size).toBe(0);
+  });
+
+  describe("the diff draws the gutter on the code the coverage was measured on", () => {
+    const CODE = "let a = 1;\nif (a) {\n  a = 2;\n} else {\n  a = 3;\n}\na;";
+    const draw = (shown: string, coverage: unknown): FakeElement => {
+      const doc = new FakeDocument();
+      const draw2 = runInlineScript(`${regionOf("lz-v21")}\n${regionOf("lz-diff")}\n${between("/** Renders a diff with line numbers", "window.LazarusDiff = {")}\nfunction setCov(v) { lzCoverageState = v; }\n({ renderDiff: renderDiff, setCov: setCov, marks: lzCoverageMarks })`, { document: doc }) as {
+        renderDiff(c: FakeElement, a: string, b: string, s: FakeElement | null, e?: boolean): void;
+        setCov(v: unknown): void;
+        marks(c: unknown, l: number): unknown;
+      };
+      draw2.setCov(coverage === null ? null : { code: CODE, marks: draw2.marks(coverage, 0) });
+      const container = doc.createElement("div");
+      draw2.renderDiff(container, "var a = 1;", shown, null, true);
+      return container;
+    };
+    const gutters = (container: FakeElement): Array<{ line: string; cls: string; title: string }> =>
+      container.children
+        .map((row) => ({ row, no: row.children[1] as FakeElement }))
+        .filter(({ no }) => /cov-(hit|miss)/.test(no.className))
+        .map(({ row, no }) => ({ line: no.textContent, cls: /cov-hit/.test(no.className) ? "hit" : "miss", title: row.title }));
+    const COV = { uncoveredLines: [4], branches: [{ id: "b0", kind: "if-consequent", line: 2, hits: 47 }, { id: "b1", kind: "if-alternate", line: 4, hits: 0 }] };
+    it("marks covered lines green and uncovered lines amber with the hover text", () => {
+      expect(gutters(draw(CODE, COV))).toEqual([
+        { line: "2", cls: "hit", title: "Covered \u00b7 47 fuzz hits" },
+        { line: "4", cls: "miss", title: "Uncovered \u00b7 0 fuzz hits" },
+      ]);
+    });
+    it("marks nothing for another stage of the Time-Travel Stepper, or when no coverage was measured", () => {
+      expect(gutters(draw(`${CODE}\n// not the verified code`, COV))).toEqual([]);
+      expect(gutters(draw(CODE, null))).toEqual([]);
+    });
+    it("never marks a removed legacy line", () => {
+      const container = draw(CODE, COV);
+      const removed = container.children.filter((row) => /d-del/.test(row.className));
+      expect(removed.length).toBeGreaterThan(0);
+      expect(removed.every((row) => row.title === "" && !/cov-/.test((row.children[1] as FakeElement).className))).toBe(true);
+    });
+  });
+
+  it("ships the chip beside the proof strip, the badge beside the tsc badge, and the gutter styles", () => {
+    expect(html).toContain('<div class="cov-chip-row" id="covChipRow" hidden><span class="cov-chip" id="covChip" role="status" tabindex="0"></span></div>');
+    expect(html).toContain('<span class="types-badge" id="typesBadge" role="status" hidden></span>\n              <span class="tsc-badge" id="tscBadge" hidden></span>');
+    expect(html).toContain(".d-row > .d-no.cov-hit { box-shadow: inset -3px 0 0 var(--emerald); }");
+    expect(html).toContain(".d-row > .d-no.cov-miss { box-shadow: inset -3px 0 0 var(--amber);");
+    expect(html).toContain("window.LazarusV21 = {");
+    expect(html).toContain('"Covered \\u00b7 "');
+  });
+
+  it("shows the chip, the badge and the gutter state from the live result, and hides them on a new run", () => {
+    const handler = between('document.addEventListener("lazarus:result", (e) => {\n    const r = e.detail || {};\n    const tc = r.typecheck;', "toggle.disabled = !r.success;");
+    expect(handler).toContain("lzBranchesProvenText(cov)");
+    expect(handler).toContain("lzTypesInferredText(ti)");
+    expect(handler).toContain("lzCoverageState = cov ?");
+    expect(handler).toContain('covChip.className = "cov-chip" + (cov.hitBranches === cov.totalBranches ? "" : " partial");');
+    expect(html).toContain('$("runBtn").addEventListener("click", () => { tscBadge.hidden = true; $("typesBadge").hidden = true; $("covChipRow").hidden = true; lzCoverageState = null; });');
+    // The chip is also a row of the Purity Proof details.
+    expect(html).toContain("window.LazarusV21.branchesProvenText(bc)");
+  });
+
+  it("accepts the signed coverage fields in the offline verifier's payload check and canonical bytes", () => {
+    const { ok, canonical } = runInlineScript(`${regionOf("lz-sig")}; ({ ok: lzPayloadOk, canonical: lzCanonicalPayload })`, { window: {} }) as { ok: (p: unknown) => boolean; canonical: (p: unknown) => string };
+    const base = { legacySha256: "a".repeat(64), resurrectedSha256: "b".repeat(64), paritySummary: "p", mutantsKilled: null, tscStrictErrors: 0, issuedAt: "2026-01-01T00:00:00.000Z" };
+    expect(ok(base)).toBe(true);
+    expect(ok({ ...base, proofSeed: 7 })).toBe(true);
+    expect(ok({ ...base, proofSeed: 7, branchesHit: 20, branchesTotal: 20 })).toBe(true);
+    expect(ok({ ...base, branchesHit: 1, branchesTotal: 2 })).toBe(true);
+    expect(ok({ ...base, branchesHit: -1 })).toBe(false);
+    expect(ok({ ...base, branchesHit: 1.5 })).toBe(false);
+    expect(ok({ ...base, extra: 1 })).toBe(false);
+    expect(canonical({ ...base, branchesTotal: 20, proofSeed: 7, branchesHit: 20 })).toBe(`${JSON.stringify({ ...base, proofSeed: 7 }).slice(0, -1)},"branchesHit":20,"branchesTotal":20}`);
+  });
+
+  it("ships legacyFrankensteinEngine as Preset 16 and counts 32 Kiro Specs", () => {
+    expect(html).toContain('value: "legacyFrankensteinEngine"');
+    expect(html).toMatch(/label: "Preset 16: Frankenstein Boss Fight \([^"]*\)"/);
+    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+  });
+
+  it("adds no tab, keeps unique ids, and leaves Tab 3 Red-Team byte-identical (the three SHA-256 invariants)", () => {
+    expect([...html.matchAll(/role="tab"/g)]).toHaveLength(3);
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
+    expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
+    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+    expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
+    expect(script).not.toMatch(/covChip|typesBadge|lzCoverage|LazarusV21/);
   });
 });

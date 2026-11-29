@@ -340,6 +340,7 @@ function inferParamKinds(root: Node, names: string[]): Record<string, ParamKind>
     }
     return undefined;
   });
+  const typeofSeen = new Map<string, Set<string>>();
   walk(root, (n) => {
     if (n.type === "MemberExpression" && n.object.type === "Identifier" && wanted.has(n.object.name)) {
       const name = n.object.name;
@@ -364,11 +365,18 @@ function inferParamKinds(root: Node, names: string[]): Record<string, ParamKind>
         if (a.type === "UnaryExpression" && a.operator === "typeof" && a.argument.type === "Identifier" && wanted.has(a.argument.name) && b.type === "Literal") {
           if (b.value === "string") kinds.set(a.argument.name, "string");
           else if (b.value === "boolean") kinds.set(a.argument.name, "boolean");
+          // V21: which `typeof` branches guard the parameter (several kinds, or an object, mean one fuzz kind is not enough).
+          if (typeof b.value === "string") typeofSeen.set(a.argument.name, new Set([...(typeofSeen.get(a.argument.name) ?? []), b.value]));
         }
       }
     }
     return undefined;
   });
+  // A parameter guarded by `typeof` for two or more kinds (string and number...), or for "object", is fuzzed as JSON so every branch is reachable.
+  for (const [name, seen] of typeofSeen) {
+    const kinds2 = [...seen].filter((k) => k === "string" || k === "number" || k === "boolean" || k === "object");
+    if (kinds2.length >= 2 || (kinds2.length === 1 && kinds2[0] === "object" && !kinds.has(name))) kinds.set(name, "json");
+  }
   const result: Record<string, ParamKind> = {};
   for (const name of names) {
     const u = uses.get(name);

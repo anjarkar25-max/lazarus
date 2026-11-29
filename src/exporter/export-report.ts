@@ -9,7 +9,7 @@ import type { InputSchema } from "../fuzzer/types.js";
 import { PooledProbeRunner } from "../sandbox/pool.js";
 import { scanLegacyAst } from "../sandbox/ast-scanner.js";
 import type { SignatureBlock } from "./cert-crypto.js";
-import { renderResurrectionReport, type ReportCausal, type ReportInput, type ReportMutant, type ReportPerf } from "./html-report.js";
+import { renderResurrectionReport, type ReportBranchCoverage, type ReportCausal, type ReportInput, type ReportMutant, type ReportPerf, type ReportTypeInference } from "./html-report.js";
 import type { TypecheckReport } from "./verified-bundle.js";
 
 const text = (max: number): z.ZodString => z.string().max(max);
@@ -70,6 +70,9 @@ export interface ExportReportArgs {
   readonly typecheck: TypecheckReport;
   readonly mutation?: { readonly killed: number; readonly total: number };
   readonly signature: SignatureBlock;
+  /** V21: the signed branch coverage and the Type Alchemist V2 summary. */
+  readonly branchCoverage?: ReportBranchCoverage;
+  readonly typeInference?: ReportTypeInference;
   readonly schema?: InputSchema;
   /** `async` for an error-first callback or Promise chain, `module` for several exported functions, else a snippet or one function. */
   readonly shape: "snippet" | "async" | "module";
@@ -120,6 +123,8 @@ export async function buildExportReport(args: ExportReportArgs): Promise<string>
       signatureB64: args.signature.signatureB64,
       issuedAt: args.signature.payload.issuedAt,
     },
+    ...(args.branchCoverage !== undefined ? { branchCoverage: args.branchCoverage } : {}),
+    ...(args.typeInference !== undefined ? { typeInference: args.typeInference } : {}),
     ...(perf !== undefined ? { perf } : {}),
     causal,
     files: args.files,

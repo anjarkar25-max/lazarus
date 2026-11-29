@@ -317,6 +317,9 @@ describe("HTTP: /api/resurrect, /api/export-zip and /api/mutation-audit for lega
     expect(resurrected["proofSeed"]).toBe(1337);
     // V20: an error-first callback is lifted by its own pass, which has no AST candidate stages, so it carries no Time-Travel pipeline.
     expect(resurrected).not.toHaveProperty("pipelineStages");
+    // V21: the async pass has no AST branch instrumentation either: no coverage is claimed, none is signed, and its Types Inferred badge is the async signature's own.
+    expect(resurrected).not.toHaveProperty("branchCoverage");
+    expect((resurrected["certificate"] as { signature: { payload: Record<string, unknown> } }).signature.payload).not.toHaveProperty("branchesHit");
     expect(resurrected["numRuns"]).toBe((resurrected["fuzzReport"] as { totalRuns: number }).totalRuns);
     expect((resurrected["certificate"] as { signature: { payload: Record<string, unknown> } }).signature.payload["proofSeed"]).toBe(1337);
     const a = resurrected["asyncCallback"] as { outcomes: { resolved: number; rejected: number } };
@@ -365,7 +368,7 @@ describe("Studio and CLI integration", () => {
     expect(pageHtml).toContain('schema: \'{"text": "string"}\'');
     expect(pageHtml).toContain('<div class="async-note" id="asyncNote" role="status" hidden></div>');
     expect(pageHtml).toContain("if (!r || !r.success || r.module || r.asyncCallback) { reset(); return; }");
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>');
+    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
     const tab3 = pageHtml.slice(pageHtml.indexOf('<div class="studio-pane" id="pane-redteam"'), pageHtml.indexOf('<div class="dna-scrim"'));
     expect(tab3).not.toMatch(/async|legacyReadConfigCb/i);
     // V19: the Edge Gauntlet and Seed Replay controls live in Tab 1 only.
@@ -379,6 +382,11 @@ describe("Studio and CLI integration", () => {
     expect(pageHtml.indexOf('id="classicChips"')).toBeLessThan(pageHtml.indexOf('<div class="studio-pane" id="pane-graph"'));
     expect(pageHtml.indexOf('id="moduleInspector"')).toBeGreaterThan(pageHtml.indexOf('<div class="studio-pane" id="pane-graph"'));
     expect(pageHtml.indexOf('id="moduleInspector"')).toBeLessThan(pageHtml.indexOf('<div class="studio-pane" id="pane-redteam"'));
+    // V21: the Branches Proven chip, the coverage gutter and the Types Inferred badge live in Tab 1 only, and the Frankenstein preset is a plain sync preset.
+    expect(tab3).not.toMatch(/covChip|typesBadge|cov-hit|cov-miss|lzCoverage|LazarusV21|legacyFrankensteinEngine|branchCoverage|typeInference/i);
+    expect(pageHtml.indexOf('id="covChip"')).toBeLessThan(pageHtml.indexOf('<div class="studio-pane" id="pane-graph"'));
+    expect(pageHtml.indexOf('id="typesBadge"')).toBeLessThan(pageHtml.indexOf('<div class="studio-pane" id="pane-graph"'));
+    expect(pageHtml).toContain('value: "legacyFrankensteinEngine"');
     expect(pageHtml.indexOf('id="gauntletBtn"')).toBeLessThan(pageHtml.indexOf('<div class="studio-pane" id="pane-redteam"'));
     expect(pageHtml.indexOf('id="reseedBtn"')).toBeLessThan(pageHtml.indexOf('<div class="studio-pane" id="pane-redteam"'));
   });

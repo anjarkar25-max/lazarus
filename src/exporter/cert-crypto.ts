@@ -28,6 +28,9 @@ export const CertificatePayloadSchema = z
     issuedAt: z.string().min(1).max(40),
     /** V19: the fast-check seed that reproduces the fuzz run behind the proof. Absent from certificates signed without one. */
     proofSeed: z.number().int().min(-2147483648).max(2147483647).optional(),
+    /** V21: branches of the resurrected code hit by the fuzz run, and how many there are. Absent from certificates signed without coverage. */
+    branchesHit: z.number().int().min(0).optional(),
+    branchesTotal: z.number().int().min(0).optional(),
   })
   .strict();
 export type CertificatePayload = z.infer<typeof CertificatePayloadSchema>;
@@ -64,6 +67,9 @@ export function canonicalPayload(p: CertificatePayload): string {
     issuedAt: p.issuedAt,
     // Appended only when present, so a payload signed before V19 keeps its exact canonical bytes.
     ...(p.proofSeed !== undefined ? { proofSeed: p.proofSeed } : {}),
+    // V21: appended after proofSeed, only when present, so earlier certificates keep their bytes.
+    ...(p.branchesHit !== undefined ? { branchesHit: p.branchesHit } : {}),
+    ...(p.branchesTotal !== undefined ? { branchesTotal: p.branchesTotal } : {}),
   });
 }
 
@@ -112,6 +118,8 @@ export interface SignInput {
   readonly issuedAt?: string;
   /** The fast-check seed of the proof; it becomes part of the signed payload. */
   readonly proofSeed?: number;
+  /** V21: the branch coverage of the resurrected code (signed as branchesHit and branchesTotal). */
+  readonly branchCoverage?: { readonly hit: number; readonly total: number };
 }
 
 export function signCertificate(input: SignInput): SignatureBlock {
@@ -124,6 +132,7 @@ export function signCertificate(input: SignInput): SignatureBlock {
     tscStrictErrors: input.tscStrictErrors ?? null,
     issuedAt: input.issuedAt ?? new Date().toISOString(),
     ...(input.proofSeed !== undefined ? { proofSeed: input.proofSeed } : {}),
+    ...(input.branchCoverage !== undefined ? { branchesHit: input.branchCoverage.hit, branchesTotal: input.branchCoverage.total } : {}),
   };
   const canonical = canonicalPayload(payload);
   const signatureB64 = sign(null, Buffer.from(canonical, "utf8"), key.privateKey).toString("base64");

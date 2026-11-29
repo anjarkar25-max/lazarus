@@ -23,6 +23,8 @@ import { buildPromiseHarness, detectPromiseChain } from "../crew/es5-idioms.js";
 import { AuditSarifBodySchema, AuditSarifError, debtOfSources, runAuditSarif } from "./audit-sarif.js";
 import { generateAsyncVerifiedBundle } from "../exporter/async-bundle.js";
 import { renderType, type TypeSignature } from "../crew/type-alchemist.js";
+import { mineLegacyTypes, refineSignature, summarizeTypeInference, type RefinedSignature, type TypeInference } from "../crew/ts-emit.js";
+import { measureBranchCoverage, type BranchCoverage } from "../crew/branch-coverage.js";
 import { formatInputs, formatOutcome } from "../crew/exact-format.js";
 import { DifferentialFuzzer } from "../fuzzer/differential.js";
 import { inferSignature, parseSignature, renderSignature, widenReturn } from "../crew/type-alchemist.js";
@@ -290,6 +292,8 @@ export type ExportRequest = {
   attempts?: number;
   typeSignature?: unknown;
   mutationAudit?: unknown;
+  /** V21: sign the AST branch coverage of `modernCode`. The server measures it again in its own sandbox from the posted code, schema and seed; a client figure is never signed. */
+  branchCoverage?: boolean;
   /** Optional summaries from the Studio session for RESURRECTION_REPORT.html (validated in export-report.ts). */
   perfParity?: unknown;
   mutants?: unknown;
@@ -308,7 +312,12 @@ export function asyncEntryOf(legacyCode: string, modernCode: string, name?: stri
   const chain = detectPromiseChain(legacyCode, options).entry;
   return chain !== undefined && stripAsyncTypes(modernCode, chain) !== undefined ? chain : undefined;
 }
-async function buildUnsignedExportBundle(parsed: ExportRequest & { legacyCode: string; modernCode: string }): Promise<VerifiedBundle & { prSummary: string; certificateSvg: string }> {
+/** What a bundle adds for the V21 Type Alchemist: the summary and the signature that reached `resurrected.ts`. */
+export interface TypeAlchemistOutcome {
+  readonly typeInference?: TypeInference;
+  readonly typeSignature?: TypeSignature;
+}
+async function buildUnsignedExportBundle(parsed: ExportRequest & { legacyCode: string; modernCode: string }): Promise<VerifiedBundle & TypeAlchemistOutcome & { prSummary: string; certificateSvg: string }> {
   const typeSignature = parsed.typeSignature === undefined ? undefined : parseSignature(parsed.typeSignature);
   const checkedScore = parsed.mutationAudit === undefined ? undefined : MutationScoreSchema.safeParse(parsed.mutationAudit);
   const mutationScore = checkedScore?.success === true ? checkedScore.data : undefined;
@@ -376,27 +385,40 @@ async function buildUnsignedExportBundle(parsed: ExportRequest & { legacyCode: s
       modernCode: f.modernCode,
     };
   });
-  const verified = await generateVerifiedBundle(
-    {
-      specimenName: parsed.specimenName ?? "resurrectedSpecimen",
-      // The parity oracle runs the extracted expression; the diff shows the file as written.
-      legacyCode: scan.primaryExpression,
-      legacySource: parsed.legacyCode,
-      modernCode: parsed.modernCode,
-      specMarkdown: parsed.specMarkdown ?? "# Synthesized Kiro Specification",
-      fuzzRuns: parsed.fuzzRuns ?? DEFAULT_LIVE_FUZZ_RUNS,
-      ...(isSeed(parsed.seed) ? { seed: parsed.seed } : {}),
-      healed: Boolean(parsed.healed),
-      ...(schema ? { schema } : {}),
-      ...(esm.complete ? { esmModule: { code: esm.code, exports: esm.exports } } : {}),
-      ...(moduleFunctions.length > 0 ? { functions: moduleFunctions } : {}),
-      ...(typeSignature !== undefined && moduleFunctions.length === 0 ? { typeSignature } : {}),
-    },
-    (typecheck) => generateCertificate(certificateInput(typecheck)).markdown
-  );
+  const bundleInput = (signature: TypeSignature | undefined): Parameters<typeof generateVerifiedBundle>[0] => ({
+    specimenName: parsed.specimenName ?? "resurrectedSpecimen",
+    // The parity oracle runs the extracted expression; the diff shows the file as written.
+    legacyCode: scan.primaryExpression,
+    legacySource: parsed.legacyCode,
+    modernCode: parsed.modernCode,
+    specMarkdown: parsed.specMarkdown ?? "# Synthesized Kiro Specification",
+    fuzzRuns: parsed.fuzzRuns ?? DEFAULT_LIVE_FUZZ_RUNS,
+    ...(isSeed(parsed.seed) ? { seed: parsed.seed } : {}),
+    healed: Boolean(parsed.healed),
+    ...(schema ? { schema } : {}),
+    ...(esm.complete ? { esmModule: { code: esm.code, exports: esm.exports } } : {}),
+    ...(moduleFunctions.length > 0 ? { functions: moduleFunctions } : {}),
+    ...(signature !== undefined && moduleFunctions.length === 0 ? { typeSignature: signature } : {}),
+  });
+  const certificateMarkdown = (typecheck: TypecheckReport): string => generateCertificate(certificateInput(typecheck)).markdown;
+  // Type Alchemist V2: the types the legacy code states itself (JSDoc, typeof guards) refine the observed signature. They are kept only if tsc --strict still passes.
+  const refined: RefinedSignature | undefined = typeSignature !== undefined && moduleFunctions.length === 0 ? refineSignature(typeSignature, mineLegacyTypes(parsed.legacyCode)) : undefined;
+  const refinedAnything = refined !== undefined && JSON.stringify(refined.signature) !== JSON.stringify(typeSignature);
+  let verified = await generateVerifiedBundle(bundleInput(refined?.signature ?? typeSignature), certificateMarkdown);
+  let usedRefined = refined !== undefined;
+  if (refinedAnything && !verified.typecheck.passed) {
+    verified = await generateVerifiedBundle(bundleInput(typeSignature), certificateMarkdown);
+    usedRefined = false;
+  }
+  const finalSignature = usedRefined ? refined?.signature : typeSignature;
+  const typeInference =
+    finalSignature === undefined
+      ? undefined
+      : summarizeTypeInference(usedRefined && refined !== undefined ? refined : { signature: finalSignature, jsdocTagsUsed: 0, typeofGuardsUsed: 0 }, verified.bundle.files["resurrected.ts"], verified.typecheck.widenedReturn);
   const name = sanitizeIdentifier(parsed.specimenName ?? "resurrectedSpecimen");
   return {
     ...verified,
+    ...(typeInference !== undefined && finalSignature !== undefined ? { typeInference, typeSignature: finalSignature } : {}),
     prSummary: buildGitHubPrSummary({ ...certificateInput(verified.typecheck), name }),
     certificateSvg: renderCertificateSvg(generateCertificate(certificateInput(verified.typecheck)), { name }),
   };
@@ -405,8 +427,18 @@ async function buildUnsignedExportBundle(parsed: ExportRequest & { legacyCode: s
 export async function buildExportBundle(
   parsed: ExportRequest & { legacyCode: string; modernCode: string },
   options: { readonly report?: boolean } = {}
-): Promise<VerifiedBundle & { prSummary: string; certificateSvg: string; certificateJson: string; signature: SignatureBlock; reportHtml?: string }> {
+): Promise<VerifiedBundle & TypeAlchemistOutcome & { prSummary: string; certificateSvg: string; certificateJson: string; signature: SignatureBlock; reportHtml?: string }> {
   const built = await buildUnsignedExportBundle(parsed);
+  // Branch coverage is measured here, in a short-lived sandbox pool, from the posted code, schema and seed. It is never taken from the client.
+  const coverageSchema = parsed.schema === undefined ? undefined : flatSchemaOf(parsed.schema as InputSchema, scanLegacyAst(parsed.legacyCode).primary?.exportedAs);
+  const coverage: BranchCoverage | undefined =
+    parsed.branchCoverage === true && coverageSchema !== undefined && Object.keys(coverageSchema).length > 0
+      ? await (async () => {
+          await using pool = new PooledProbeRunner();
+          // `return await`: the pool must outlive the measurement.
+          return await measureBranchCoverage({ code: parsed.modernCode, schema: coverageSchema, executor: pool, ...(isSeed(parsed.seed) ? { seed: parsed.seed } : {}) });
+        })()
+      : undefined;
   const checkedScore = parsed.mutationAudit === undefined ? undefined : MutationScoreSchema.safeParse(parsed.mutationAudit);
   const runs = parsed.fuzzRuns ?? DEFAULT_LIVE_FUZZ_RUNS;
   const proofSeed = isSeed(parsed.seed) ? parsed.seed : undefined;
@@ -418,6 +450,7 @@ export async function buildExportBundle(
     mutantsKilled: checkedScore?.success === true ? checkedScore.data.killed : null,
     tscStrictErrors: built.typecheck.errorCount,
     ...(proofSeed !== undefined ? { proofSeed } : {}),
+    ...(coverage !== undefined ? { branchCoverage: { hit: coverage.hitBranches, total: coverage.totalBranches } } : {}),
   });
   const signed = { ...built, certificateSvg: embedSignatureInSvg(built.certificateSvg, signature), certificateJson: buildCertificateJson(signature), signature };
   if (options.report !== true) return signed;
@@ -439,6 +472,8 @@ export async function buildExportBundle(
     typecheck: built.typecheck,
     ...(checkedScore?.success === true ? { mutation: checkedScore.data } : {}),
     signature,
+    ...(coverage !== undefined ? { branchCoverage: { hit: coverage.hitBranches, total: coverage.totalBranches } } : {}),
+    ...(built.typeInference !== undefined ? { typeInference: built.typeInference } : {}),
     ...(schema !== undefined ? { schema } : {}),
     shape,
     extras: parseReportExtras(parsed),
@@ -702,6 +737,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
         collectObservations: true,
         purityAudit: true,
         recordPipeline: true,
+        branchCoverage: true,
         onEvent: (event: CrewEvent) => {
           res.write(`data: ${JSON.stringify({ kind: "event", event })}\n\n`);
         },
@@ -730,6 +766,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
                   paritySummary: `exact Object.is parity, ${r.fuzzReport.totalRuns} fuzz runs, ${r.attempts} attempt${r.attempts === 1 ? "" : "s"}`,
                   tscStrictErrors: typecheck?.errorCount ?? null,
                   proofSeed,
+                  ...(r.branchCoverage !== undefined ? { branchCoverage: { hit: r.branchCoverage.hitBranches, total: r.branchCoverage.totalBranches } } : {}),
                 }),
               },
             }
@@ -871,7 +908,14 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
             ...certified,
             ...(pipelineStages !== undefined ? { pipelineStages } : {}),
             ...(verified !== undefined ? { typecheck: verified.typecheck } : {}),
-            ...(typeSignature !== undefined ? { typeSignature, typeSignatureText: renderSignature(typeSignature, sanitizeIdentifier(request.name)) } : {}),
+            ...(verified?.typeInference !== undefined ? { typeInference: verified.typeInference } : {}),
+            // The signature that reached resurrected.ts: observed, refined by the legacy JSDoc and typeof guards when tsc --strict accepted them.
+            ...(typeSignature !== undefined
+              ? (() => {
+                  const shown = verified?.typeSignature !== undefined && verified.typecheck.widenedReturn !== true ? verified.typeSignature : typeSignature;
+                  return { typeSignature: shown, typeSignatureText: renderSignature(shown, sanitizeIdentifier(request.name)) };
+                })()
+              : {}),
           };
           res.write(`data: ${JSON.stringify({ kind: "result", result })}\n\n`);
         }

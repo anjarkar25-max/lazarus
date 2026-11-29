@@ -284,7 +284,7 @@ async function main() {
       await cdp.send("Emulation.setDeviceMetricsOverride", { ...viewport, deviceScaleFactor: 1, mobile: false });
       await cdp.send("Page.navigate", { url: studio.url + "/" });
       await waitFor(`document.readyState === "complete" && !!document.getElementById("runBtn") && !!window.LazarusDrawers`, "the Studio page to load", 20_000);
-      await evaluate(`window.__e2e = { results: [], starts: 0 }; document.addEventListener("lazarus:result", (e) => window.__e2e.results.push({ name: e.detail && e.detail.name, success: !!(e.detail && e.detail.success) })); document.addEventListener("lazarus:run-start", () => window.__e2e.starts++); true`);
+      await evaluate(`window.__e2e = { results: [], starts: 0 }; document.addEventListener("lazarus:result", (e) => window.__e2e.results.push({ name: e.detail && e.detail.name, success: !!(e.detail && e.detail.success), detail: e.detail })); document.addEventListener("lazarus:run-start", () => window.__e2e.starts++); true`);
     };
 
     // ---- 1. Initial render at both viewports ----
@@ -637,7 +637,7 @@ async function main() {
       await waitFor(`/^\\d+ Specs$/.test(document.getElementById("dmSpecs").textContent)`, "the map to load the specs count", 20_000);
       const m = await evaluate(`({ specs: document.getElementById("dmSpecs").textContent, agents: document.getElementById("dmAgents").textContent, hooks: document.getElementById("dmHooks").textContent, steering: document.getElementById("dmSteering").textContent, power: document.getElementById("dmPower").textContent, nodes: document.querySelectorAll("#dnaMap .dm-node").length, badge: document.getElementById("badgeSpecs").textContent })`);
       check(m.nodes === 7, `the map has ${m.nodes} nodes`);
-      check(m.specs === "31 Specs" && m.badge === "31 Kiro Specs", `specs: ${m.specs} / ${m.badge}`);
+      check(m.specs === "32 Specs" && m.badge === "32 Kiro Specs", `specs: ${m.specs} / ${m.badge}`);
       check(m.agents === "4 Crew Agents" && m.hooks === "4 Hooks" && m.steering === "3 Steering Docs", `counts: ${m.agents}, ${m.hooks}, ${m.steering}`);
       check(/power-lazarus\/ \u00b7 v/.test(m.power), `power node: ${m.power}`);
       const l = await evaluate(LAYOUT);
@@ -726,7 +726,82 @@ async function main() {
     await step("Tab 2: editing a file clears the inspector and the contract badge", async () => {
       await evaluate(`(() => { const e = document.getElementById("graphEditor"); e.value = e.value + "\\n"; e.dispatchEvent(new Event("input")); return true; })()`);
       await waitFor(`document.getElementById("graphApiPill").hidden && document.getElementById("graphApiPill").textContent === ""`, "the contract badge to clear", 5_000);
-    });    // ---- 5c. V20: the Time-Travel Stepper, the #proof= permalink and Copy Badge SVG on stringHash32 ----
+    });
+    // ---- 4d. V21: the Frankenstein Boss Fight, every single-file pillar in one click ----
+    await step("Tab 1: legacyFrankensteinEngine fires rollback, security guards, Branches Proven, Types Inferred and Proto-Pollution Blocked in one click", async () => {
+      await load(VIEWPORTS[1]);
+      const labels = await evaluate(`Array.from(document.querySelectorAll("#presetSelect option")).map((o) => o.textContent).filter((t) => /Frankenstein Boss Fight/.test(t))`);
+      check(labels.length === 1 && /^Preset 16: Frankenstein Boss Fight/.test(labels[0]), `the selector label: ${JSON.stringify(labels)}`);
+      await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "legacyFrankensteinEngine"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`window.__e2e.results.some((r) => r.name === "legacyFrankensteinEngine")`, "the legacyFrankensteinEngine result", 120_000);
+      await waitFor(`document.getElementById("tscBadge").textContent === "tsc --strict: 0 errors"`, "tsc --strict: 0 errors", 60_000);
+      const out = await evaluate(`(() => { const r = window.__e2e.results.find((x) => x.name === "legacyFrankensteinEngine").detail; const rect = (id) => document.getElementById(id).getBoundingClientRect(); const t = rect("typesBadge"), c = rect("tscBadge"); return { ok: r.success, attempts: r.attempts, types: document.getElementById("typesBadge").textContent, typesHidden: document.getElementById("typesBadge").hidden, beside: Math.abs(t.top - c.top) < 24 && Math.abs(t.right - c.left) < 40, chip: document.getElementById("covChip").textContent, chipHidden: document.getElementById("covChipRow").hidden, pill: document.getElementById("pillPurity").lastElementChild.textContent, code: document.getElementById("modernOut").textContent }; })()`);
+      check(out.ok && out.attempts === 2, `legacyFrankensteinEngine: parity ${out.ok}, attempts ${out.attempts}`);
+      check(/^Types Inferred: \d+ strict \(0 any\)$/.test(out.types) && !out.typesHidden, `Types Inferred badge: ${out.types}`);
+      check(out.beside, "the Types Inferred badge is not right beside tsc --strict");
+      check(/^Branches Proven: (\d+)\/\1 \(100%\)$/.test(out.chip) && !out.chipHidden, `Branches Proven chip: ${out.chip}`);
+      check(/let ledgerTotal = 0;/.test(out.code) && /"__proto__"/.test(out.code) && /\| 0/.test(out.code) && !/Math\.trunc/.test(out.code), "the resurrected code does not carry global-leak-fix, proto-pollution-guard and the kept | 0");
+      const rb = await evaluate(`Array.from(document.querySelectorAll("#xrayChips button")).map((b) => b.textContent).join("|")`);
+      check(/global-leak-fix/.test(rb) && /proto-pollution-guard/.test(rb) && /bitor0-trunc/.test(rb), `Rule Blame X-Ray chips: ${rb}`);
+      check(out.pill === "Fixed 1 leak", `purity pill: ${out.pill}`);
+      await evaluate(`document.getElementById("pillPurity").click(); true`);
+      await waitFor(`!document.getElementById("purityDetail").hidden`, "the purity details", 5_000);
+      const detail = await evaluate(`document.getElementById("purityDetail").textContent`);
+      check(/Proto-Pollution Blocked/.test(detail) && /polluted/.test(detail), `the purity details do not show Proto-Pollution Blocked: ${detail.slice(0, 300)}`);
+      check(/Branches Proven: (\d+)\/\1 \(100%\)/.test(detail), `the purity details have no Branches Proven chip: ${detail.slice(0, 400)}`);
+    });
+    await step("Tab 1: the Time-Travel Stepper shows rollback and security-guard stages, and the diff gutter marks covered branch lines with their fuzz hits", async () => {
+      await evaluate(`document.getElementById("legacyDiffToggle").click(); true`);
+      await waitFor(`!document.getElementById("legacyDiffBlock").hidden && !document.getElementById("ttBar").hidden`, "the Time-Travel Stepper", 10_000);
+      const pills = await evaluate(`Array.from(document.querySelectorAll("#ttPills .tt-pill")).map((b) => b.textContent).join("|")`);
+      check(/Security Guards/.test(pills) && /Rollback/.test(pills) && /Typed/.test(pills) && /Verified/.test(pills), `Time-Travel Stepper pills: ${pills}`);
+      const gutter = await evaluate(`(() => { const hit = Array.from(document.querySelectorAll("#legacyDiff .d-row[data-coverage=covered]")); const miss = document.querySelectorAll("#legacyDiff .d-row[data-coverage=uncovered]").length; return { hits: hit.length, miss: miss, titles: hit.map((r) => r.title), cls: hit.every((r) => r.children[1].classList.contains("cov-hit")), colour: hit.length ? getComputedStyle(hit[0].children[1]).boxShadow : "" }; })()`);
+      check(gutter.hits >= 12 && gutter.miss === 0, `coverage gutter: ${JSON.stringify({ hits: gutter.hits, miss: gutter.miss })}`);
+      check(gutter.titles.every((t) => /^Covered \u00b7 \d+ fuzz hits?$/.test(t)) && gutter.cls, `gutter tooltips: ${gutter.titles.slice(0, 3).join(" / ")}`);
+      check(/rgb\(16, 185, 129\)/.test(gutter.colour), `the covered gutter is not emerald: ${gutter.colour}`);
+      // Another stage of the stepper is not the code the coverage was measured on: no marker there.
+      await evaluate(`document.querySelector('#ttPills [data-stage="1"]').click(); true`);
+      check((await evaluate(`document.querySelectorAll("#legacyDiff .d-row[data-coverage]").length`)) === 0, "the gutter is drawn on a stage that was not measured");
+      await evaluate(`document.querySelector("#ttPills .tt-pill:last-child").click(); true`);
+      check((await evaluate(`document.querySelectorAll("#legacyDiff .d-row[data-coverage=covered]").length`)) === gutter.hits, "the gutter did not come back on the verified stage");
+    });
+    await step("Tab 1: Run 12-Case Edge Gauntlet on legacyFrankensteinEngine: Lazarus 12/12 Exact Parity while the Naive AI draft diverges", async () => {
+      await evaluate(`document.getElementById("gauntletBtn").click(); true`);
+      await waitFor(`!document.getElementById("gauntletResults").hidden && document.querySelectorAll("#gauntletResults tbody tr").length > 0 && !document.getElementById("gauntletBtn").disabled`, "the gauntlet scorecard", 60_000);
+      const card = await evaluate(`({ score: document.querySelector("#gauntletResults .g-lazarus").textContent, naive: document.querySelector("#gauntletResults .g-naive").textContent, rows: document.querySelectorAll("#gauntletResults tbody tr").length })`);
+      check(card.score === "Lazarus: 12/12 Exact Parity" && card.rows === 12, `gauntlet: ${JSON.stringify(card)}`);
+      const naive = /(\d+)\/12/.exec(card.naive);
+      check(naive !== null && Number(naive[1]) < 12, `the Naive AI draft did not diverge: ${card.naive}`);
+    });
+    await step("Tab 1: legacyFrankensteinEngine's Ed25519 certificate verifies offline with browser WebCrypto, and Simulate 1-Byte Tamper is caught", async () => {
+      await waitFor(`document.getElementById("certSigBadge") && /VERIFIED/.test(document.getElementById("certSigBadge").textContent)`, "the Ed25519 badge to verify", 30_000);
+      const pill = await evaluate(`({ hidden: document.getElementById("certOfflinePill").hidden, text: document.getElementById("certOfflinePill").textContent })`);
+      check(pill.hidden === false && pill.text === "Verified Offline (Browser WebCrypto)", `the offline pill: ${JSON.stringify(pill)}`);
+      const signed = await evaluate(`(() => { const r = window.__e2e.results.find((x) => x.name === "legacyFrankensteinEngine").detail; const p = r.certificate.signature.payload; return { hit: p.branchesHit, total: p.branchesTotal, chip: document.getElementById("covChip").textContent }; })()`);
+      check(signed.hit === signed.total && signed.total > 0 && signed.chip === `Branches Proven: ${signed.hit}/${signed.total} (100%)`, `the signed coverage does not match the chip: ${JSON.stringify(signed)}`);
+      await evaluate(`document.getElementById("certTamperBtn").click(); true`);
+      await waitFor(`/TAMPER DETECTED/.test(document.getElementById("certSigBadge").textContent)`, "TAMPER DETECTED", 20_000);
+      check((await evaluate(`document.getElementById("certOfflinePill").className`)).includes("tamper"), "the offline pill does not show the failed check");
+      await evaluate(`document.getElementById("certRestoreBtn").click(); true`);
+      await waitFor(`/VERIFIED/.test(document.getElementById("certSigBadge").textContent) && !/TAMPER/.test(document.getElementById("certSigBadge").textContent)`, "Restore Verified to re-verify", 20_000);
+    });
+    await step("Tab 1: the Frankenstein PR bundle signs the coverage and prints Branches Proven and Types Inferred in RESURRECTION_REPORT.html", async () => {
+      await evaluate(`document.getElementById("exportBtn").click(); true`);
+      await waitFor(`document.getElementById("bundlePanel").style.display === "block"`, "the action bar", 90_000);
+      const body = await evaluate(`(() => { const r = window.__e2e.results.find((x) => x.name === "legacyFrankensteinEngine").detail; return { specimenName: "legacyFrankensteinEngine", legacyCode: document.getElementById("legacyCode").value, modernCode: document.getElementById("modernOut").textContent.trim(), schema: JSON.parse(document.getElementById("schemaJson").value), fuzzRuns: r.numRuns, seed: r.proofSeed, attempts: r.attempts, healed: true, typeSignature: r.typeSignature, branchCoverage: window.lastHasBranchCoverage === true }; })()`);
+      check(body.branchCoverage === true, "the Studio does not ask for signed coverage on a measured run");
+      const post = (path) => fetch(`${origin}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const bundle = await post("/api/export-bundle");
+      check(bundle.ok, `export-bundle: HTTP ${bundle.status}`);
+      const j = await bundle.json();
+      check(typeof j.reportHtml === "string" && /Branches Proven: (\d+)\/\1 \(100%\)/.test(j.reportHtml) && /Types Inferred: \d+ strict \(0 any\)/.test(j.reportHtml) && /tsc --strict: 0 errors/.test(j.reportHtml), "RESURRECTION_REPORT.html lacks Branches Proven, Types Inferred or tsc --strict: 0 errors");
+      check(j.signature.payload.branchesHit === j.signature.payload.branchesTotal && j.signature.payload.branchesTotal > 0, `the exported certificate does not sign the coverage: ${JSON.stringify(j.signature.payload)}`);
+      const zip = await post("/api/export-zip");
+      check(zip.ok, `export-zip: HTTP ${zip.status}`);
+      const verdict = await (await fetch(`${origin}/api/verify-bundle`, { method: "POST", headers: { "Content-Type": "application/zip" }, body: Buffer.from(await zip.arrayBuffer()) })).json();
+      check(verdict.valid === true, `verify-bundle: ${JSON.stringify(verdict).slice(0, 200)}`);
+    });
+    // ---- 5c. V20: the Time-Travel Stepper, the #proof= permalink and Copy Badge SVG on stringHash32 ----
     let proofSeedBefore = 0;
     let proofHash = "";
     await step("Tab 1: the Time-Travel Stepper scrubs and plays the real stages of stringHash32 (rollback of bitor0-trunc included)", async () => {

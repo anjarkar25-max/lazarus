@@ -52,6 +52,18 @@ export interface ReportTypecheck {
   readonly tsVersion?: string;
   readonly diagnostics?: ReadonlyArray<{ readonly file: string; readonly line: number; readonly code: number; readonly message: string }>;
 }
+/** V21: what the live AST branch-coverage proof signed. */
+export interface ReportBranchCoverage {
+  readonly hit: number;
+  readonly total: number;
+}
+/** V21: the Type Alchemist V2 summary. */
+export interface ReportTypeInference {
+  readonly inferredAnnotations: number;
+  readonly jsdocTagsUsed: number;
+  readonly typeofGuardsUsed: number;
+  readonly anyCount: number;
+}
 export interface ReportInput {
   readonly name: string;
   /** `single` file, `async` (callback or Promise chain) or `project` (stitched multi-file graph). */
@@ -63,6 +75,8 @@ export interface ReportInput {
   readonly purity?: PurityProof;
   readonly mutation?: { readonly killed: number; readonly total: number; readonly mutants?: readonly ReportMutant[] };
   readonly signature?: ReportSignature;
+  readonly branchCoverage?: ReportBranchCoverage;
+  readonly typeInference?: ReportTypeInference;
   readonly perf?: ReportPerf | { readonly skipped: string };
   readonly causal?: ReportCausal;
   /** Whole-project reports: one row per file. */
@@ -97,6 +111,7 @@ h2 { margin: 30px 0 10px; font-size: 12px; letter-spacing: 2px; text-transform: 
 .pillar p { margin: 6px 0 0; font-size: 12px; color: var(--muted); word-break: break-word; }
 .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--ok); color: var(--ok); font-size: 12px; font-weight: 700; margin: 6px 6px 0 0; }
 .badge.bad { border-color: var(--bad); color: var(--bad); }
+.badge.warn { border-color: var(--warn); color: var(--warn); }
 table { width: 100%; border-collapse: collapse; font-size: 12px; }
 th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
@@ -235,13 +250,27 @@ function mutantTable(m: ReportInput["mutation"]): string {
   return `<table><tr><th>Operator</th><th>Result</th><th>Injected change</th><th>Killer input</th><th>Legacy vs mutant</th><th>Divergence</th></tr>${rows}</table>`;
 }
 
-function typecheckSection(t: ReportTypecheck | undefined): string {
+/** `Types Inferred: 4 strict (0 any)`: the same wording as the Studio badge. */
+export function typesInferredText(i: ReportTypeInference): string {
+  return `Types Inferred: ${i.inferredAnnotations} strict (${i.anyCount} any)`;
+}
+/** `Branches Proven: 18/18 (100%)`: the same wording as the Studio chip. */
+export function branchesProvenText(c: ReportBranchCoverage): string {
+  const pct = c.total === 0 ? 100 : Math.round((c.hit / c.total) * 1000) / 10;
+  return `Branches Proven: ${c.hit}/${c.total} (${pct}%)`;
+}
+function typecheckSection(t: ReportTypecheck | undefined, inference?: ReportTypeInference): string {
   if (t === undefined) return `<p class="note">tsc was not run for this export.</p>`;
-  const head = `<span class="badge${t.errorCount === 0 ? "" : " bad"}">tsc --strict: ${t.errorCount} error${t.errorCount === 1 ? "" : "s"}</span>`;
+  const types = inference === undefined ? "" : `<span class="badge${inference.anyCount === 0 ? "" : " warn"}" title="${esc(`${inference.jsdocTagsUsed} JSDoc tag${inference.jsdocTagsUsed === 1 ? "" : "s"} and ${inference.typeofGuardsUsed} typeof guard${inference.typeofGuardsUsed === 1 ? "" : "s"} used`)}">${esc(typesInferredText(inference))}</span>`;
+  const head = `<span class="badge${t.errorCount === 0 ? "" : " bad"}">tsc --strict: ${t.errorCount} error${t.errorCount === 1 ? "" : "s"}</span>${types}`;
   const diags = (t.diagnostics ?? []).slice(0, 10).map((d) => `<li class="mono">${esc(`${d.file}:${d.line} TS${d.code} ${clip(d.message, 200)}`)}</li>`).join("");
   return `${head}<span class="note">${t.filesChecked} file${t.filesChecked === 1 ? "" : "s"} checked with the installed TypeScript${t.tsVersion !== undefined ? ` ${esc(t.tsVersion)}` : ""}, strict mode, nothing suppressed.</span>${diags === "" ? "" : `<ul>${diags}</ul>`}`;
 }
 
+function coverageSection(c: ReportBranchCoverage | undefined): string {
+  if (c === undefined) return "";
+  return `<h2>Branch coverage</h2><div class="card"><span class="badge${c.hit === c.total ? "" : " warn"}">${esc(branchesProvenText(c))}</span><span class="note">Every if/else arm, ternary arm, short-circuit operand, loop body, switch case and catch clause of the resurrected code was instrumented with Acorn and counted in the sandbox during the fast-check run; the figures are signed with the certificate.</span></div>`;
+}
 function projectSection(i: ReportInput): string {
   if (i.projectFiles === undefined) return "";
   const rows = i.projectFiles.map((f) => `<tr><td class="mono">${esc(f.path)}</td><td class="mono">${esc(f.output)}</td><td>${f.attempts}</td><td>${f.runs}</td><td>${f.rolledBack.length === 0 ? "none" : esc(f.rolledBack.join(", "))}</td></tr>`).join("");
@@ -275,7 +304,8 @@ ${projectSection(input)}
 <h2>Mutant Autopsy</h2>
 <div class="card">${mutantTable(input.mutation)}</div>
 <h2>Compiler proof</h2>
-<div class="card">${typecheckSection(input.typecheck)}</div>
+<div class="card">${typecheckSection(input.typecheck, input.typeInference)}</div>
+${coverageSection(input.branchCoverage)}
 ${files}
 <footer>Parity is verified over the fuzz runs that were made, with exact <code>Object.is</code> comparison (-0, NaN, undefined); it is not a proof for all inputs. The Ed25519 signature shows the files were not changed after signing; with the public demo key it does not show who signed them. Check it with <code>lazarus verify</code> or the Studio's Verify Bundle drawer.</footer>
 </main>

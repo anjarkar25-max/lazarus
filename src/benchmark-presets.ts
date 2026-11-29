@@ -1,3 +1,4 @@
+import { FRANKENSTEIN_CODE, FRANKENSTEIN_NAME, FRANKENSTEIN_SCHEMA } from "./crew/frankenstein-specimen.js";
 // The curated single-file presets of the Operating Table (public/index.html), as data for the benchmark.
 // studio tests check that every entry here is byte-for-byte the preset the UI ships.
 import type { InputSchema } from "./fuzzer/types.js";
@@ -68,4 +69,5 @@ export const BENCHMARK_PRESETS: readonly BenchmarkPreset[] = [
     code: "// ES5 deep merge: copies every key of source onto target and recurses into nested objects\nfunction legacyUnsafeMerge(target, source) {\n  if (Array.isArray(target) || Array.isArray(source)) {\n    return source;\n  }\n  for (var key in source) {\n    if (typeof source[key] === \"object\" && source[key] !== null) {\n      if (typeof target[key] !== \"object\" || target[key] === null) {\n        target[key] = {};\n      }\n      legacyUnsafeMerge(target[key], source[key]);\n    } else {\n      target[key] = source[key];\n    }\n  }\n  return target;\n}\n\nmodule.exports = legacyUnsafeMerge;",
     schema: { target: "json", source: "json" },
   },
+  { name: FRANKENSTEIN_NAME, code: FRANKENSTEIN_CODE, schema: { ...FRANKENSTEIN_SCHEMA } },
 ];

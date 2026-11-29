@@ -15,12 +15,15 @@ export type TsType =
   | { readonly kind: "null" }
   | { readonly kind: "undefined" }
   | { readonly kind: "unknown" }
+  /** `Record<string, unknown>`: a legacy `@param {Object}` (V21 Type Alchemist V2; never observed, only mined). */
+  | { readonly kind: "record" }
   | { readonly kind: "array"; readonly element: TsType }
   | { readonly kind: "object"; readonly fields: ReadonlyArray<{ readonly name: string; readonly type: TsType; readonly optional: boolean }> }
   | { readonly kind: "union"; readonly members: readonly TsType[] };
 
+export type MinedFrom = "jsdoc" | "typeof" | "jsdoc+typeof";
 export interface TypeSignature {
-  readonly params: ReadonlyArray<{ readonly name: string; readonly type: TsType; readonly fuzzedAs: ParamKind }>;
+  readonly params: ReadonlyArray<{ readonly name: string; readonly type: TsType; readonly fuzzedAs: ParamKind; /** V21: where a mined type came from (JSDoc tag, `typeof` guards, or both). Absent for an observed type. */ readonly minedFrom?: MinedFrom }>;
   readonly returns: TsType;
   /** e.g. "integer in [-1073741824, 1073741823]", "never returns NaN". */
   readonly returnNotes: string[];
@@ -114,7 +117,7 @@ function mergeObjects(a: Extract<TsType, { kind: "object" }>, b: Extract<TsType,
   };
 }
 
-const ORDER = ["number", "string", "boolean", "object", "array", "unknown", "null", "undefined"];
+const ORDER = ["number", "string", "boolean", "record", "object", "array", "unknown", "null", "undefined"];
 function sortMembers(members: TsType[]): TsType[] {
   return [...members].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind) || key(x).localeCompare(key(y)));
 }
@@ -133,6 +136,8 @@ export function renderType(t: TsType): string {
     case "undefined":
     case "unknown":
       return t.kind;
+    case "record":
+      return "Record<string, unknown>";
     case "array": {
       const inner = renderType(t.element);
       return t.element.kind === "union" ? `(${inner})[]` : `${inner}[]`;
@@ -230,7 +235,7 @@ export function renderJsDoc(sig: TypeSignature, header: readonly string[] = []):
   for (const p of sig.params) {
     const fromKind = p.fuzzedAs === "json" ? undefined : renderType(PARAM_FROM_KIND[p.fuzzedAs]);
     const observed = renderType(p.type);
-    lines.push(` * @param ${p.name} ${docSafe(fromKind === observed ? `fuzzed as ${p.fuzzedAs}` : `observed as ${observed} (fuzzed as ${p.fuzzedAs})`)}`);
+    lines.push(` * @param ${p.name} ${docSafe(p.minedFrom !== undefined ? `${observed}, mined from ${p.minedFrom === "jsdoc" ? "the legacy JSDoc" : p.minedFrom === "typeof" ? "the typeof guards" : "the legacy JSDoc and typeof guards"} (fuzzed as ${p.fuzzedAs})` : fromKind === observed ? `fuzzed as ${p.fuzzedAs}` : `observed as ${observed} (fuzzed as ${p.fuzzedAs})`)}`);
   }
   const notes = [...sig.returnNotes, ...(sig.throws > 0 ? [`throws for ${sig.throws} of ${sig.samples} observed inputs`] : [])];
   lines.push(` * @returns ${docSafe(notes.length > 0 ? notes.join("; ") : renderType(sig.returns))}`);
@@ -253,7 +258,7 @@ export function renderDeclaration(sig: TypeSignature, name: string): string {
 // ---------------------------------------------------------------------------
 const TsTypeSchema: z.ZodType<TsType> = z.lazy(() =>
   z.union([
-    z.object({ kind: z.enum(["number", "string", "boolean", "null", "undefined", "unknown"]) }).strict(),
+    z.object({ kind: z.enum(["number", "string", "boolean", "null", "undefined", "unknown", "record"]) }).strict(),
     z.object({ kind: z.literal("array"), element: TsTypeSchema }).strict(),
     z
       .object({
@@ -267,7 +272,7 @@ const TsTypeSchema: z.ZodType<TsType> = z.lazy(() =>
 
 export const TypeSignatureSchema = z
   .object({
-    params: z.array(z.object({ name: z.string().regex(IDENT), type: TsTypeSchema, fuzzedAs: z.enum(["integer", "number", "string", "boolean", "json"]) }).strict()).max(32),
+    params: z.array(z.object({ name: z.string().regex(IDENT), type: TsTypeSchema, fuzzedAs: z.enum(["integer", "number", "string", "boolean", "json"]), minedFrom: z.enum(["jsdoc", "typeof", "jsdoc+typeof"]).optional() }).strict()).max(32),
     returns: TsTypeSchema,
     returnNotes: z.array(z.string().max(120)).max(8),
     samples: z.number().int().min(0),

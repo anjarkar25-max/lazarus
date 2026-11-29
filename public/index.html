@@ -413,6 +413,14 @@ pre { max-width: 100%; }
 .tsc-badge.neutral { color: #cbd5e1; border-color: #475569; background: rgba(148, 163, 184, 0.08); }
 .tsc-badge.warn { color: #fde68a; border-color: #f59e0b; background: rgba(245, 158, 11, 0.10); }
 .tsc-badge.pending { color: var(--muted); border-color: #334155; background: transparent; }
+/* V21: Types Inferred badge, Branches Proven chip and the coverage gutter of the diff */
+.types-badge { font-size: 11px; font-weight: 800; letter-spacing: .5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--violet); color: #ddd6fe; background: rgba(139, 92, 246, 0.12); }
+.types-badge.warn { color: #fde68a; border-color: var(--amber); background: rgba(245, 158, 11, 0.10); }
+.cov-chip-row { margin: 0 0 8px; }
+.cov-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--emerald); border-radius: 999px; background: rgba(16, 185, 129, 0.10); color: #a7f3d0; font: 700 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cov-chip.partial { border-color: var(--amber); background: rgba(245, 158, 11, 0.10); color: #fde68a; }
+.d-row > .d-no.cov-hit { box-shadow: inset -3px 0 0 var(--emerald); }
+.d-row > .d-no.cov-miss { box-shadow: inset -3px 0 0 var(--amber); background: rgba(245, 158, 11, 0.16); }
 .perf-chip[hidden] { display: none; }
 .diff-toggle { font-size: 11px; font-weight: 700; padding: 5px 10px; border-color: var(--violet); color: #ddd6fe; background: #1e1b4b; }
 .diff-toggle[aria-pressed="true"] { background: var(--violet); color: #fff; }
@@ -903,8 +911,8 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1533 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">31 Kiro Specs</span>
+      <span class="proof-badge" id="badgeTests">1600 Verified Tests</span>
+      <span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>
       <span class="proof-badge emerald">Exact Object.is</span>
       <span class="proof-badge violet">tsc --strict</span>
     </div>
@@ -1033,6 +1041,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
             <div class="async-note" id="asyncNote" role="status" hidden></div>
             <pre id="modernOut">// Modernized code will appear here after parity verification</pre>
             <div class="out-actions">
+              <span class="types-badge" id="typesBadge" role="status" hidden></span>
               <span class="tsc-badge" id="tscBadge" hidden></span>
               <span class="tsc-badge perf-chip" id="perfBadge" role="status" hidden></span>
               <button type="button" class="diff-toggle" id="legacyDiffToggle" aria-pressed="false" aria-controls="legacyDiff" disabled>Legacy vs. Resurrected Diff</button>
@@ -1083,6 +1092,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
           <button type="button" class="proof-pill" id="pillEd" data-pill="ed25519" data-tone="idle" aria-controls="certCard"><b>Ed25519 Offline</b><span>-</span></button>
           <button type="button" class="proof-pill" id="pillPerf" data-pill="perf" data-tone="idle" aria-controls="perfBadge"><b>Perf Parity</b><span>-</span></button>
         </div>
+        <div class="cov-chip-row" id="covChipRow" hidden><span class="cov-chip" id="covChip" role="status" tabindex="0"></span></div>
         <div id="purityDetail" class="purity-detail" role="region" aria-label="Purity proof details" hidden></div>
         <!-- Self-Healing Causal Strip: the real run pipeline in 4 nodes, shown once a resurrection succeeds -->
         <div id="causalStrip" class="causal-strip" role="list" aria-label="Self-Healing Causal Strip" hidden></div>
@@ -1813,6 +1823,14 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     schema: '{"target": "json", "source": "json"}',
     bug: false
   });
+  extraPresets.push({
+    value: "legacyFrankensteinEngine",
+    label: "Preset 16: Frankenstein Boss Fight (hoisting + 32-bit rollback + LAZ008 + LAZ009 + JSDoc/typeof -> every pillar at once)",
+    name: "legacyFrankensteinEngine",
+    code: "// ES5 pricing ledger: hoisted vars, 32-bit truncation, a leaked accumulator, an unguarded metadata copy\n/**\n * Prices one ledger line and folds a metadata record into the receipt.\n * @param {number} qty units sold (negative for a refund)\n * @param {number} rate unit price in cents\n * @param {string|number} tag customer tag or discount code\n * @param {Object} meta extra metadata copied onto the receipt\n * @returns {number} the receipt total in cents, truncated to 32 bits\n */\nfunction legacyFrankensteinEngine(qty, rate, tag, meta) {\n  ledgerTotal = 0;\n  var bonus = 0;\n  if (typeof tag === \"string\") {\n    try {\n      bonus = JSON.parse(tag) | 0;\n    } catch (e) {\n      bonus = tag.length;\n    }\n  } else if (typeof tag === \"number\") {\n    bonus = tag > 0 ? 3 : 4;\n  } else {\n    bonus = 5;\n  }\n  var copy = {};\n  var keys = 0;\n  if (typeof meta === \"object\" && meta !== null) {\n    for (var key in meta) {\n      copy[key] = meta[key];\n      keys = keys + 1;\n    }\n  }\n  var step = 0;\n  for (var i = 0; i < 3; i++) {\n    step = (qty * rate + bonus * (i + keys)) | 0;\n    ledgerTotal = (ledgerTotal + step) | 0;\n  }\n  var tier;\n  switch (step % 3) {\n    case 0:\n      tier = 1;\n      break;\n    case 1:\n      tier = 2;\n      break;\n    default:\n      tier = 3;\n  }\n  var total = (ledgerTotal * tier + keys + i) | 0;\n  return qty < 0 ? 0 - total : total;\n}\n\nmodule.exports = legacyFrankensteinEngine;",
+    schema: '{"qty":"integer","rate":"integer","tag":"json","meta":"json"}',
+    bug: false
+  });
   if (presetSelect) {
     extraPresets.forEach((p) => {
       if (!presetSelect.querySelector('option[value="' + p.value + '"]')) {
@@ -1908,6 +1926,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         attempts: window.lastAttempts,
         typeSignature: window.lastTypeSignature || undefined,
         mutationAudit: window.lastMutationScore || undefined,
+        branchCoverage: window.lastHasBranchCoverage === true ? true : undefined,
         perfParity: window.lastPerf || undefined,
         mutants: window.lastMutants || undefined,
         causal: window.lastCausal || undefined
@@ -2620,15 +2639,22 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     var canonical = { legacySha256: p.legacySha256, resurrectedSha256: p.resurrectedSha256, paritySummary: p.paritySummary, mutantsKilled: p.mutantsKilled, tscStrictErrors: p.tscStrictErrors, issuedAt: p.issuedAt };
     // V19: the proof seed is signed too, appended last and only when present (certificates signed without one keep their bytes).
     if (p.proofSeed !== undefined) canonical.proofSeed = p.proofSeed;
+    // V21: the branch coverage the proof measured, appended after the seed and only when present.
+    if (p.branchesHit !== undefined) canonical.branchesHit = p.branchesHit;
+    if (p.branchesTotal !== undefined) canonical.branchesTotal = p.branchesTotal;
     return JSON.stringify(canonical);
   }
   /** The payload shape the Studio signs (same rules as the server's schema). */
   function lzPayloadOk(p) {
     if (p === null || typeof p !== "object" || Array.isArray(p)) return false;
-    var keys = Object.keys(p).sort().join(",");
-    var seeded = keys === "issuedAt,legacySha256,mutantsKilled,paritySummary,proofSeed,resurrectedSha256,tscStrictErrors";
-    if (keys !== "issuedAt,legacySha256,mutantsKilled,paritySummary,resurrectedSha256,tscStrictErrors" && !seeded) return false;
-    if (seeded && !(typeof p.proofSeed === "number" && p.proofSeed % 1 === 0 && p.proofSeed >= -2147483648 && p.proofSeed <= 2147483647)) return false;
+    var required = ["issuedAt", "legacySha256", "mutantsKilled", "paritySummary", "resurrectedSha256", "tscStrictErrors"];
+    var optional = ["proofSeed", "branchesHit", "branchesTotal"];
+    var present = Object.keys(p);
+    if (!required.every(function (k) { return present.indexOf(k) >= 0; })) return false;
+    if (!present.every(function (k) { return required.indexOf(k) >= 0 || optional.indexOf(k) >= 0; })) return false;
+    if (p.proofSeed !== undefined && !(typeof p.proofSeed === "number" && p.proofSeed % 1 === 0 && p.proofSeed >= -2147483648 && p.proofSeed <= 2147483647)) return false;
+    var tally = function (n) { return n === undefined || (typeof n === "number" && n >= 0 && n % 1 === 0); };
+    if (!tally(p.branchesHit) || !tally(p.branchesTotal)) return false;
     var hex = /^[0-9a-f]{64}$/;
     var count = function (n) { return n === null || (typeof n === "number" && n >= 0 && n % 1 === 0); };
     return hex.test(p.legacySha256) && hex.test(p.resurrectedSha256) && typeof p.paritySummary === "string" && p.paritySummary.length >= 1 && p.paritySummary.length <= 300 &&
@@ -3577,6 +3603,41 @@ function lzDecodeSpecimen(hash) {
   }
   /* lz-diff:end */
 
+  /* lz-v21:start */
+  /** "1 fuzz hit" / "47 fuzz hits". */
+  function lzHitsText(n) { return n + " fuzz hit" + (n === 1 ? "" : "s"); }
+  /** The chip text: the same wording as RESURRECTION_REPORT.html. */
+  function lzBranchesProvenText(cov) {
+    var pct = cov.totalBranches === 0 ? 100 : Math.round((cov.hitBranches / cov.totalBranches) * 1000) / 10;
+    return "Branches Proven: " + cov.hitBranches + "/" + cov.totalBranches + " (" + pct + "%)";
+  }
+  /** The badge text beside `tsc --strict`: the same wording as RESURRECTION_REPORT.html. */
+  function lzTypesInferredText(ti) { return "Types Inferred: " + ti.inferredAnnotations + " strict (" + ti.anyCount + " any)"; }
+  /**
+   * Gutter marks of a branch-coverage payload: line -> { covered, hits, text }. `leading` is the number of blank lines trimmed off the front of the
+   * code the diff shows. A line is covered only when every branch that starts on it was hit.
+   */
+  function lzCoverageMarks(cov, leading) {
+    var marks = new Map();
+    if (!cov || !Array.isArray(cov.branches)) return marks;
+    var shift = leading || 0;
+    var uncovered = new Set(cov.uncoveredLines || []);
+    cov.branches.forEach(function (b) {
+      var line = b.line - shift;
+      if (line < 1) return;
+      var m = marks.get(line) || { covered: !uncovered.has(b.line), hits: 0, branches: 0, missed: 0 };
+      m.hits += b.hits; m.branches += 1; if (b.hits === 0) m.missed += 1;
+      marks.set(line, m);
+    });
+    marks.forEach(function (m) {
+      m.text = m.covered ? "Covered \u00b7 " + lzHitsText(m.hits) : "Uncovered \u00b7 " + lzHitsText(m.hits) + (m.branches > 1 ? " (" + m.missed + " of " + m.branches + " branches never hit)" : "");
+    });
+    return marks;
+  }
+  /** Set by the result handler: { code, marks }. The diff marks only the exact code the coverage was measured on. */
+  var lzCoverageState = null;
+  if (typeof window !== "undefined") window.LazarusV21 = { branchesProvenText: lzBranchesProvenText, typesInferredText: lzTypesInferredText, coverageMarks: lzCoverageMarks, hitsText: lzHitsText };
+  /* lz-v21:end */
   /** Renders a diff with line numbers; long unchanged runs collapse to 2 lines of context on each side. */
   function renderDiff(container, oldText, newText, statsEl, expandAll) {
     const lines = lzDiffLines(oldText, newText);
@@ -3586,6 +3647,10 @@ function lzDecodeSpecimen(hash) {
       if (l.kind === "same") return;
       for (let x = Math.max(0, idx - 2); x <= Math.min(lines.length - 1, idx + 2); x++) keep[x] = true;
     });
+    // V21: the coverage gutter belongs to the exact resurrected code it was measured on; the branch lines of that code always stay visible.
+    const covState = typeof lzCoverageState === "undefined" ? null : lzCoverageState;
+    const covOn = !!covState && String(newText).trim() === covState.code;
+    if (covOn) lines.forEach((l, idx) => { if (l.newLine !== undefined && l.kind !== "del" && covState.marks.has(l.newLine)) keep[idx] = true; });
     // `expandAll` (the Rule Blame X-Ray) keeps unchanged lines visible so a rolled-back rule's untouched lines can be highlighted.
     const anyChange = lines.some((l) => l.kind !== "same") && !expandAll;
     let hidden = 0;
@@ -3604,12 +3669,21 @@ function lzDecodeSpecimen(hash) {
       row.className = "d-row d-" + l.kind;
       row.setAttribute("role", "row");
       const cell = (cls, text) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; s.setAttribute("role", "cell"); return s; };
+      const newNo = cell("d-no", l.newLine === undefined ? "" : String(l.newLine));
       row.append(
         cell("d-no", l.oldLine === undefined ? "" : String(l.oldLine)),
-        cell("d-no", l.newLine === undefined ? "" : String(l.newLine)),
+        newNo,
         cell("d-sign", l.kind === "del" ? "-" : l.kind === "add" ? "+" : " "),
         cell("d-text", l.text)
       );
+      // V21 coverage gutter: only on the resurrected code the coverage was measured on (never on another stage of the Time-Travel Stepper).
+      const mark = covOn && l.newLine !== undefined && l.kind !== "del" ? covState.marks.get(l.newLine) : undefined;
+      if (mark) {
+        newNo.className += mark.covered ? " cov-hit" : " cov-miss";
+        row.dataset.coverage = mark.covered ? "covered" : "uncovered";
+        row.title = mark.text;
+        newNo.title = mark.text;
+      }
       container.append(row);
     });
     flushGap();
@@ -3662,6 +3736,25 @@ function lzDecodeSpecimen(hash) {
   document.addEventListener("lazarus:result", (e) => {
     const r = e.detail || {};
     const tc = r.typecheck;
+    // V21: the coverage state comes first, so the diff drawn below already carries the gutter.
+    const cov = r.success && r.branchCoverage && typeof r.modernCode === "string" ? r.branchCoverage : null;
+    lzCoverageState = cov ? { code: r.modernCode.trim(), marks: lzCoverageMarks(cov, (/^\s*/.exec(r.modernCode)[0].match(/\n/g) || []).length) } : null;
+    window.lastHasBranchCoverage = !!cov;
+    const covChip = $("covChip");
+    $("covChipRow").hidden = !cov;
+    if (cov) {
+      covChip.textContent = lzBranchesProvenText(cov);
+      covChip.className = "cov-chip" + (cov.hitBranches === cov.totalBranches ? "" : " partial");
+      covChip.title = "Every if/else arm, ternary arm, short-circuit operand, loop body, switch case and catch clause of the resurrected code, counted in the sandbox during the fast-check run. Gutter markers in the diff show the hit count per line.";
+    }
+    const ti = r.success && r.typeInference ? r.typeInference : null;
+    const typesBadge = $("typesBadge");
+    typesBadge.hidden = !ti;
+    if (ti) {
+      typesBadge.textContent = lzTypesInferredText(ti);
+      typesBadge.className = "types-badge" + (ti.anyCount === 0 ? "" : " warn");
+      typesBadge.title = ti.jsdocTagsUsed + " JSDoc tag" + (ti.jsdocTagsUsed === 1 ? "" : "s") + " and " + ti.typeofGuardsUsed + " typeof guard" + (ti.typeofGuardsUsed === 1 ? "" : "s") + " mined from the legacy code; " + ti.anyCount + " explicit any.";
+    }
     if (tc) {
       tscBadge.hidden = false;
       tscBadge.className = "tsc-badge " + (tc.passed ? "pass" : "fail");
@@ -3679,7 +3772,7 @@ function lzDecodeSpecimen(hash) {
     toggle.setAttribute("aria-pressed", on ? "true" : "false");
     refreshLegacyDiff();
   });
-  $("runBtn").addEventListener("click", () => { tscBadge.hidden = true; });
+  $("runBtn").addEventListener("click", () => { tscBadge.hidden = true; $("typesBadge").hidden = true; $("covChipRow").hidden = true; lzCoverageState = null; });
 
   // ---- Rule Blame X-Ray: AST rule chips that highlight their lines in the Legacy vs. Resurrected diff ----
   /* lz-xray:start */
@@ -4993,6 +5086,13 @@ function lzHealthGuard(deps) {
             ["inputMutationParity", p.inputMutationParity ? "Input mutation parity: identical post-call input state" + (p.legacyMutatesInput ? " (the legacy code mutates its input; so does the resurrected code, identically)" : "") : "Input state differs after the calls", p.inputMutationParity]
           ].concat(p.protoPollutionBlocked === undefined ? [] : [["protoPollutionBlocked", p.protoPollutionBlocked ? "Proto-Pollution Blocked: JSON.parse('{\"__proto__\":{\"polluted\":true}}') leaves ({}).polluted === undefined on the resurrected code" : "Proto-Pollution NOT blocked: the exploit payload polluted Object.prototype", p.protoPollutionBlocked]]).forEach((row) => ul.append(el("li", row[2] ? "yes" : "no", row[1])));
           box.append(ul);
+        }
+        // V21: the branch-coverage chip also sits in the purity details, next to the other measured proofs.
+        const bc = state.r && state.r.success && state.r.branchCoverage;
+        if (bc) {
+          const row = el("div", "cov-chip-row");
+          row.append(el("span", "cov-chip" + (bc.hitBranches === bc.totalBranches ? "" : " partial"), window.LazarusV21.branchesProvenText(bc)));
+          box.append(row);
         }
       }
       box.hidden = !open;

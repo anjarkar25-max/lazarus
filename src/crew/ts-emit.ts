@@ -7,7 +7,7 @@
 //    one. These are the migration boundary of the generated code, never hidden.
 import { parse } from "acorn";
 import type * as ESTree from "estree";
-import { renderJsDoc, renderType, type TypeSignature } from "./type-alchemist.js";
+import { mergeTypes, renderJsDoc, renderType, type MinedFrom, type TsType, type TypeSignature } from "./type-alchemist.js";
 import type { TsDiagnostic } from "./ts-verifier.js";
 
 interface Insertion {
@@ -110,6 +110,8 @@ export interface BoundaryFixes {
   /** Human-readable list of what was declared `any`, e.g. "Counter.n (class field assigned in legacy code)". */
   readonly adjustments: string[];
   readonly changed: boolean;
+  /** Strict fixes that declare a precise type (never `any`), e.g. `const o: Record<string, unknown> = {}`. */
+  readonly refinements?: string[];
 }
 
 function offsetOf(text: string, line: number, column: number): number {
@@ -126,6 +128,7 @@ const IMPLICIT_PARAM = /^Parameter '([A-Za-z_$][\w$]*)' implicitly has an 'any' 
 const IMPLICIT_VARIABLE = /^Variable '([A-Za-z_$][\w$]*)' implicitly has type 'any' in some locations/;
 const UNKNOWN_VALUE = /^'([A-Za-z_$][\w$]*)' is of type 'unknown'/;
 const IMPLICIT_REST = /^Rest parameter '([A-Za-z_$][\w$]*)' implicitly has an 'any\[\]' type/;
+const NO_INDEX_SIGNATURE = /^Element implicitly has an 'any' type because expression of type '(?:string|number)' can't be used to index type '\{\}'/;
 const MISSING_PROPERTY = /^Property '([A-Za-z_$][\w$]*)' does not exist on type '([A-Za-z_$][\w$]*)'/;
 
 /**
@@ -181,12 +184,23 @@ function declareWrappedParameter(code: string, name: string, line: number, inser
 export function applyBoundaryFixes(code: string, diagnostics: readonly TsDiagnostic[], file: string): BoundaryFixes {
   const insertions: Insertion[] = [];
   const adjustments: string[] = [];
+  const refinements: string[] = [];
   const fields = new Map<string, Set<string>>();
   for (const d of diagnostics) {
     if (d.file !== file) continue;
     const at = offsetOf(code, d.line, d.column);
     if (at < 0) continue;
-    if (d.code === 7006 || d.code === 7034) {
+    if (d.code === 7053 && NO_INDEX_SIGNATURE.test(d.message)) {
+      // `const copy = {}; copy[key] = value`: an object used as a string-keyed record is declared as one, not as `any`.
+      const name = /^[A-Za-z_$][\w$]*/.exec(code.slice(at))?.[0];
+      if (name === undefined) continue;
+      const declaration = new RegExp(`^[ \\t]*(?:const|let|var) (${name})(?= = \\{\\};)`, "m").exec(code);
+      if (declaration === null) continue;
+      const end = declaration.index + declaration[0].length;
+      if (insertions.some((i) => i.at === end)) continue;
+      insertions.push({ at: end, text: ": Record<string, unknown>" });
+      refinements.push(`${name} (line ${d.line}): an object used as a string-keyed record is declared Record<string, unknown>`);
+    } else if (d.code === 7006 || d.code === 7034) {
       const m = (d.code === 7006 ? IMPLICIT_PARAM : IMPLICIT_VARIABLE).exec(d.message);
       const name = m?.[1];
       if (name === undefined || code.slice(at, at + name.length) !== name) continue;
@@ -244,5 +258,242 @@ export function applyBoundaryFixes(code: string, diagnostics: readonly TsDiagnos
     insertions.push({ at: header.index + header[0].length, text: names.map((p) => `\n${indent}  ${p}: any;`).join("") });
     for (const p of names) adjustments.push(`${cls}.${p}: class field assigned in legacy code`);
   }
-  return { code: applyInsertions(code, insertions), adjustments, changed: insertions.length > 0 };
+  return { code: applyInsertions(code, insertions), adjustments, changed: insertions.length > 0, ...(refinements.length > 0 ? { refinements } : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// Type Alchemist V2 (V21): types mined from legacy JSDoc and runtime `typeof` guards
+// ---------------------------------------------------------------------------
+export interface MinedParam {
+  readonly name: string;
+  /** The mined type, absent when neither a JSDoc tag nor a usable guard names one. */
+  readonly type?: TsType;
+  readonly fromJsDoc: boolean;
+  /** `typeof x === "t"` and `Array.isArray(x)` tests that name a type for this parameter. */
+  readonly guards: TsType[];
+}
+export interface MinedFunction {
+  readonly name: string;
+  readonly params: MinedParam[];
+  readonly returns?: TsType;
+}
+
+const PRIMITIVE_DOC: Readonly<Record<string, TsType>> = {
+  number: { kind: "number" },
+  string: { kind: "string" },
+  boolean: { kind: "boolean" },
+  null: { kind: "null" },
+  undefined: { kind: "undefined" },
+  void: { kind: "undefined" },
+};
+const ARRAY_OF_UNKNOWN: TsType = { kind: "array", element: { kind: "unknown" } };
+
+/** A JSDoc type expression as a TsType, or undefined when it is not one the Type Alchemist can state exactly (`*`, `Function`, `any`...). */
+export function parseJsDocType(text: string): TsType | undefined {
+  const source = text.trim();
+  if (source === "") return undefined;
+  const members: TsType[] = [];
+  let depth = 0;
+  let start = 0;
+  const parts: string[] = [];
+  for (let i = 0; i <= source.length; i++) {
+    const ch = source[i];
+    if (ch === "<" || ch === "(" || ch === "{") depth++;
+    else if (ch === ">" || ch === ")" || ch === "}") depth--;
+    if (i === source.length || (ch === "|" && depth === 0)) {
+      parts.push(source.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  for (const part of parts) {
+    const one = parseJsDocMember(part.replace(/^\?/, ""));
+    if (one === undefined) return undefined;
+    members.push(one);
+    if (part.startsWith("?")) members.push({ kind: "null" });
+  }
+  return members.reduce<TsType | undefined>((acc, m) => mergeTypes(acc, m), undefined);
+}
+function parseJsDocMember(part: string): TsType | undefined {
+  const lower = part.toLowerCase();
+  if (part === "Object" || part === "object" || /^Object\.?<.*>$/.test(part)) return { kind: "record" };
+  if (Object.prototype.hasOwnProperty.call(PRIMITIVE_DOC, lower) && (part === lower || part === lower.charAt(0).toUpperCase() + lower.slice(1))) return PRIMITIVE_DOC[lower];
+  if (part === "Array" || part === "array") return ARRAY_OF_UNKNOWN;
+  const generic = /^Array\.?<(.+)>$/.exec(part) ?? /^(.+)\[\]$/.exec(part);
+  if (generic?.[1] !== undefined) {
+    const element = parseJsDocType(generic[1]);
+    return element === undefined ? undefined : { kind: "array", element };
+  }
+  return undefined;
+}
+
+const JSDOC_PARAM = /@param\s+\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}\s+\[?([A-Za-z_$][\w$]*)/g;
+const JSDOC_RETURNS = /@returns?\s+\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/;
+
+function jsDocOf(comment: string): { params: Map<string, TsType>; returns?: TsType; tags: number } {
+  const params = new Map<string, TsType>();
+  let tags = 0;
+  for (const m of comment.matchAll(JSDOC_PARAM)) {
+    const type = parseJsDocType(m[1] ?? "");
+    if (type !== undefined && m[2] !== undefined) {
+      params.set(m[2], type);
+      tags++;
+    }
+  }
+  const ret = JSDOC_RETURNS.exec(comment);
+  const returns = ret?.[1] === undefined ? undefined : parseJsDocType(ret[1]);
+  return { params, ...(returns !== undefined ? { returns } : {}), tags: tags + (returns !== undefined ? 1 : 0) };
+}
+
+type FunctionNode = ESTree.FunctionDeclaration | ESTree.FunctionExpression | ESTree.ArrowFunctionExpression;
+const isFunctionNode = (n: ESTree.Node | null | undefined): n is FunctionNode =>
+  n !== null && n !== undefined && (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression");
+
+/** `typeof x === "string"` (either side, `==`, `===`, `!=`, `!==`) and `Array.isArray(x)` of a body, not looking into nested functions. */
+function guardsOf(fn: FunctionNode, params: ReadonlySet<string>): Map<string, TsType[]> {
+  const found = new Map<string, TsType[]>();
+  const note = (name: string, type: TsType): void => {
+    if (params.has(name)) found.set(name, [...(found.get(name) ?? []), type]);
+  };
+  const walkNode = (node: unknown): void => {
+    if (node === null || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      node.forEach(walkNode);
+      return;
+    }
+    const n = node as ESTree.Node;
+    if (typeof n.type !== "string") return;
+    if (n !== (fn.body as ESTree.Node) && isFunctionNode(n)) return;
+    if (n.type === "BinaryExpression" && (n.operator === "===" || n.operator === "==" || n.operator === "!==" || n.operator === "!=")) {
+      const sides: ESTree.Node[] = [n.left, n.right];
+      const typeofSide = sides.find((s): s is ESTree.UnaryExpression => s.type === "UnaryExpression" && s.operator === "typeof" && s.argument.type === "Identifier");
+      const literal = sides.find((s): s is ESTree.Literal => s.type === "Literal" && typeof s.value === "string");
+      if (typeofSide !== undefined && literal !== undefined && typeofSide.argument.type === "Identifier") {
+        const kind = literal.value;
+        const mapped = kind === "string" || kind === "number" || kind === "boolean" ? PRIMITIVE_DOC[kind] : kind === "object" ? ({ kind: "record" } as TsType) : undefined;
+        if (mapped !== undefined) note(typeofSide.argument.name, mapped);
+      }
+    } else if (n.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed && n.callee.object.type === "Identifier" && n.callee.object.name === "Array" && n.callee.property.type === "Identifier" && n.callee.property.name === "isArray") {
+      const arg = n.arguments[0];
+      if (arg?.type === "Identifier") note(arg.name, ARRAY_OF_UNKNOWN);
+    }
+    for (const [key, value] of Object.entries(n)) if (key !== "loc" && value !== null && typeof value === "object") walkNode(value);
+  };
+  walkNode(fn.body);
+  return found;
+}
+
+/**
+ * Types the legacy code states itself, per function: JSDoc `@param {T}` / `@returns {T}` tags and the `typeof` / `Array.isArray` guards of the body.
+ * The source is parsed with acorn and never executed. A function is keyed by its declared or assigned name.
+ */
+export function mineLegacyTypes(source: string): MinedFunction[] {
+  const comments: Array<{ text: string; start: number; end: number }> = [];
+  let program: ESTree.Program;
+  try {
+    program = parse(source, { ecmaVersion: "latest", sourceType: "script", allowReturnOutsideFunction: true, onComment: (block, text, start, end) => { if (block && text.startsWith("*")) comments.push({ text, start, end }); } }) as unknown as ESTree.Program;
+  } catch {
+    return [];
+  }
+  const docBefore = (statementStart: number): string | undefined => {
+    const candidate = [...comments].reverse().find((c) => c.end <= statementStart);
+    return candidate !== undefined && /^\s*$/.test(source.slice(candidate.end, statementStart)) ? candidate.text : undefined;
+  };
+  const out: MinedFunction[] = [];
+  const add = (name: string, fn: FunctionNode, statementStart: number): void => {
+    const names = fn.params.map((p) => (p.type === "Identifier" ? p.name : p.type === "AssignmentPattern" && p.left.type === "Identifier" ? p.left.name : undefined));
+    if (names.some((n) => n === undefined)) return;
+    const doc = jsDocOf(docBefore(statementStart) ?? "");
+    const guards = guardsOf(fn, new Set(names.filter((n): n is string => n !== undefined)));
+    const params: MinedParam[] = names.map((n) => {
+      const name2 = n ?? "";
+      const fromDoc = doc.params.get(name2);
+      const own = guards.get(name2) ?? [];
+      const fromGuards = own.filter((g) => g.kind !== "record").reduce<TsType | undefined>((acc, g) => mergeTypes(acc, g), undefined);
+      const type = fromDoc ?? fromGuards;
+      return { name: name2, ...(type !== undefined ? { type } : {}), fromJsDoc: fromDoc !== undefined, guards: own };
+    });
+    out.push({ name, params, ...(doc.returns !== undefined ? { returns: doc.returns } : {}) });
+  };
+  const start = (n: ESTree.Node): number => pos(n).start;
+  const visitStatement = (s: ESTree.Node, outer: ESTree.Node): void => {
+    if (s.type === "FunctionDeclaration" && s.id) add(s.id.name, s, start(outer));
+    else if (s.type === "VariableDeclaration") {
+      for (const d of s.declarations) if (d.id.type === "Identifier" && isFunctionNode(d.init)) add(d.id.name, d.init, start(outer));
+    } else if (s.type === "ExpressionStatement" && s.expression.type === "AssignmentExpression" && isFunctionNode(s.expression.right)) {
+      const left = s.expression.left;
+      const name = left.type === "Identifier" ? left.name : left.type === "MemberExpression" && !left.computed && left.property.type === "Identifier" ? left.property.name : undefined;
+      const own = s.expression.right.type === "FunctionExpression" ? s.expression.right.id?.name : undefined;
+      if (name !== undefined) add(own ?? name, s.expression.right, start(outer));
+    } else if ((s.type === "ExportNamedDeclaration" || s.type === "ExportDefaultDeclaration") && s.declaration !== null && s.declaration !== undefined) visitStatement(s.declaration as ESTree.Node, outer);
+  };
+  for (const s of program.body) visitStatement(s, s);
+  return out;
+}
+
+export interface TypeInference {
+  /** Parameter and return annotations that state a precise type (not `unknown`). */
+  readonly inferredAnnotations: number;
+  /** JSDoc tags whose type reached the emitted signature. */
+  readonly jsdocTagsUsed: number;
+  /** `typeof` / `Array.isArray` guards that agree with the emitted parameter types. */
+  readonly typeofGuardsUsed: number;
+  /** Explicit `any` in the emitted TypeScript. */
+  readonly anyCount: number;
+}
+
+export interface RefinedSignature {
+  readonly signature: TypeSignature;
+  readonly jsdocTagsUsed: number;
+  readonly typeofGuardsUsed: number;
+}
+
+const memberKinds = (t: TsType): string[] => (t.kind === "union" ? t.members.map((m) => m.kind) : [t.kind]);
+
+/**
+ * Replaces what the fuzz run could only observe loosely by what the legacy code states: a mined type wins for a parameter, an observed `unknown`
+ * return takes the JSDoc `@returns`. The function is matched by its parameter names. Nothing is declared `any`.
+ */
+export function refineSignature(signature: TypeSignature, mined: readonly MinedFunction[]): RefinedSignature {
+  const names = signature.params.map((p) => p.name);
+  const fn = mined.find((m) => m.params.length === names.length && m.params.every((p, i) => p.name === names[i]));
+  if (fn === undefined) return { signature, jsdocTagsUsed: 0, typeofGuardsUsed: 0 };
+  let jsdocTagsUsed = 0;
+  let typeofGuardsUsed = 0;
+  const params = signature.params.map((p, i) => {
+    const m = fn.params[i];
+    if (m?.type === undefined) return p;
+    const agreeing = m.guards.filter((g) => memberKinds(m.type ?? g).includes(g.kind));
+    const fromGuards = agreeing.length > 0;
+    if (m.fromJsDoc) jsdocTagsUsed++;
+    typeofGuardsUsed += agreeing.length;
+    const minedFrom: MinedFrom = m.fromJsDoc && fromGuards ? "jsdoc+typeof" : m.fromJsDoc ? "jsdoc" : "typeof";
+    return { ...p, type: m.type, minedFrom };
+  });
+  let returns = signature.returns;
+  if (fn.returns !== undefined && (signature.returns.kind === "unknown" || renderType(signature.returns) === renderType(fn.returns))) {
+    returns = fn.returns;
+    jsdocTagsUsed++;
+  }
+  return { signature: { ...signature, params, returns }, jsdocTagsUsed, typeofGuardsUsed };
+}
+
+/** Explicit `any` annotations and casts in TypeScript source, outside comments and strings. */
+export function countAny(ts: string): number {
+  const stripped = ts
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/\/\/[^\n]*/g, " ")
+    .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`/g, '""');
+  return (stripped.match(/(?<![\w$.])any(?![\w$])/g) ?? []).length;
+}
+
+/** The `typeInference` summary of a resurrection from its final signature and emitted TypeScript. */
+export function summarizeTypeInference(refined: RefinedSignature, finalTs: string, returnWidened: boolean): TypeInference {
+  const sig = refined.signature;
+  const precise = (t: TsType): boolean => t.kind !== "unknown";
+  return {
+    inferredAnnotations: sig.params.filter((p) => precise(p.type)).length + (precise(sig.returns) && !returnWidened ? 1 : 0),
+    jsdocTagsUsed: refined.jsdocTagsUsed,
+    typeofGuardsUsed: refined.typeofGuardsUsed,
+    anyCount: countAny(finalTs),
+  };
 }

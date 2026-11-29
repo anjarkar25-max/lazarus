@@ -8,6 +8,7 @@ import { modernize, summarizeForSpec } from "./ast-modernizer.js";
 import { DeterministicModernizer } from "./synthesizer.js";
 import { computeRuleBlame } from "./rule-blame.js";
 import { auditPurity } from "./purity-audit.js";
+import { measureBranchCoverage } from "./branch-coverage.js";
 import { resurrectPromiseChainWith } from "./es5-idioms.js";
 import { plural } from "../text/plural.js";
 import { resurrectErrorFirstWith, type ErrorFirstRequest, type ErrorFirstResult } from "./async-callback.js";
@@ -283,6 +284,11 @@ export class ResurrectionOrchestrator {
           request.purityAudit === true
             ? await auditPurity({ legacyCode: request.legacyCode, modernCode, schema: request.schema, executor: deps.runner, ...(request.seed !== undefined ? { seed: request.seed } : {}) })
             : undefined;
+        // Branch-coverage pillar (V21): the proven code, instrumented, run in the same pooled sandbox over the proof seed's inputs.
+        const branchCoverage =
+          request.branchCoverage === true
+            ? await measureBranchCoverage({ code: modernCode, schema: request.schema, executor: deps.runner, ...(request.seed !== undefined ? { seed: request.seed } : {}) })
+            : undefined;
         return {
           success: true,
           name: request.name,
@@ -294,6 +300,7 @@ export class ResurrectionOrchestrator {
           events,
           ...(request.collectObservations === true ? { observations: observed } : {}),
           ...(purityProof !== undefined ? { purityProof } : {}),
+          ...(branchCoverage !== undefined ? { branchCoverage } : {}),
           ...blame(),
           ...(request.recordPipeline === true ? { pipelineStages: buildDraftStages({ legacyCode: request.legacyCode, attempts: attemptLog, finalCode: modernCode, inputs: Object.keys(request.schema), ruleBlame: blame().ruleBlame }) } : {}),
         };

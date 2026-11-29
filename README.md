@@ -2,7 +2,7 @@
 
 > **Kiroween Hackathon 2026 (Frankenstein Category)** | **Live Studio:** [lazarus-yf0a.onrender.com](https://lazarus-yf0a.onrender.com) | **Companion Kiro Crew App:** [lazarus-kiro-crew](https://github.com/anjarkar25-max/lazarus-kiro-crew) | **MIT License**
 >
-> **1,533 verified tests** (`1,669` combined with `lazarus-kiro-crew`'s 136 tests) · **Live Headless Browser E2E Suite (`0` errors)** · **31 `.kiro/specs/` suites** · **Installable Kiro Power (`power-lazarus/`)** · **4 `.kiro/hooks/`** · **4-Agent Kiro Crew** · **Custom `lazarus-sandbox` MCP Server** · **5-Pillar Proof + Offline WebCrypto Ed25519** · **SARIF 2.1.0 (`LAZ001`–`LAZ010`)** · **`tsc --strict: 0 errors`**
+> **1,600 verified tests** (`1,736` combined with `lazarus-kiro-crew`'s 136 tests) · **Live Headless Browser E2E Suite (`0` errors)** · **32 `.kiro/specs/` suites** · **Installable Kiro Power (`power-lazarus/`)** · **4 `.kiro/hooks/`** · **4-Agent Kiro Crew** · **Custom `lazarus-sandbox` MCP Server** · **5-Pillar Proof + Offline WebCrypto Ed25519** · **SARIF 2.1.0 (`LAZ001`–`LAZ010`)** · **`tsc --strict: 0 errors`**
 
 Lazarus ingests unmaintained legacy ES5/CommonJS JavaScript—single files, **undeclared global leaks & input mutators**, **ES5 prototype inheritance / `arguments` / `.apply()`**, **Node.js error-first `(err, res)` callbacks**, **Promise `.then().catch()` chains**, **multi-file & circular `require()` dependency graphs** (drag-and-drop upload or live **GitHub Folder URL**), zero-config pastes, packages from the **npm Graveyard**, or local directories via **CLI**—and autonomously resurrects them into strict ES2022/TypeScript backed by **5-pillar mathematical & cryptographic proof**:
 
@@ -29,7 +29,7 @@ flowchart TD
 
 ```bash
 npm install
-npm test                                                                   # 1,533 verified unit & integration tests
+npm test                                                                   # 1,600 verified unit & integration tests
 npm run test:e2e                                                           # Live headless browser E2E suite (0 errors)
 npm start                                                                  # Launch Lazarus Studio on http://localhost:3000
 npm run mcp                                                                # Start stdio MCP server (lazarus-sandbox)
@@ -62,6 +62,10 @@ npm run resurrect -- ./examples/legacy-circular-ledger --out ./out-project # Res
 | `legacy-invoice-engine` | 3-file CommonJS `require('./...')` graph | Topological leaf-first stitching + whole-graph parity | Typed `.ts` project + SARIF CI |
 | `left-pad@1.3.0` (npm) | Live CDN fetch (`unpkg`/`jsdelivr`) | String coercion, padding boundaries, Ed25519 + SHA-256 provenance | Verified + Signed Certificate |
 
+## Lazarus Studio V21 Coverage, Alchemist & Frankenstein Boss Highlights (the 32nd spec)
+- **Live AST Branch-Coverage Proof (`src/crew/branch-coverage.ts`):** Acorn finds every `if`/`else` arm, ternary arm, `&&`/`||`/`??` operand, loop body, `switch` case and `catch` clause of the resurrected code and counts exact hits inside the sandbox over the fast-check inputs of the proof seed. `POST /api/resurrect` adds `branchCoverage`; the Ed25519 payload signs `branchesHit` and `branchesTotal` (appended after `proofSeed`, so older certificates keep their bytes); the offline WebCrypto verifier, `POST /api/verify-bundle` and `RESURRECTION_REPORT.html` agree. Tab 1 shows a `Branches Proven: X/Y (100%)` chip and green/amber gutter markers with `Covered · 47 fuzz hits` tooltips.
+- **Type Alchemist V2 (`src/crew/ts-emit.ts`):** JSDoc `@param`/`@returns` and `typeof` / `Array.isArray` guards refine what the fuzz run could only observe as `unknown` (`string | number`, `Record<string, unknown>`, `unknown[]`), kept only when `tsc --strict` still passes. `typeInference` and the `Types Inferred: N strict (0 any)` badge report what was used.
+- **Frankenstein Boss Fight (`legacyFrankensteinEngine`, Preset 16):** one ES5 pricing function with `var` hoisting, a `| 0` truncation that forces a real rollback, a leaked accumulator (`LAZ008`), an unguarded `for..in` copy (`LAZ009`), JSDoc and `typeof` guards, so the stepper, 100% branch coverage, the 12-case gauntlet, Proto-Pollution Blocked, strict types and the offline Ed25519 check all fire in one click.
 ## Lazarus Studio V20 Time-Travel & Adoption Highlights
 
 - **Time-Travel Stepper:** `POST /api/resurrect` returns an additive `pipelineStages` array built from real execution stages (legacy, candidate or security guards, rollback only when the Exorcist caught a counterexample, typed, verified). Tab 1's diff card has Prev, Play/Pause, Next and stage pills; the default view stays the final verified diff.

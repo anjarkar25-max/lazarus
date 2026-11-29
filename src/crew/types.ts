@@ -2,6 +2,7 @@ import type { CounterexampleReport, FuzzReport, FuzzTrace, InputSchema } from ".
 import type { PurityProof } from "./purity-audit.js";
 import type { RuleBlameEntry } from "./rule-blame.js";
 import type { PipelineStage } from "./pipeline-stages.js";
+import type { BranchCoverage } from "./branch-coverage.js";
 
 export type AgentRole = "archaeologist" | "architect" | "necromancer" | "exorcist";
 
@@ -40,6 +41,8 @@ export interface ResurrectionRequest {
   purityAudit?: boolean;
   /** Keep the stages of the run (legacy, candidate, rollback) for the Time-Travel Stepper. Off unless asked. */
   recordPipeline?: boolean;
+  /** Also measure the AST branch coverage of the proven resurrection in the sandbox (V21). Off unless asked. */
+  branchCoverage?: boolean;
   onEvent?: (event: CrewEvent) => void;
 }
 
@@ -75,4 +78,6 @@ export interface ResurrectionResult {
   purityProof?: PurityProof;
   /** Stages 0 to 2 of the pipeline, from what really happened (only with `recordPipeline` and a proven resurrection). */
   pipelineStages?: PipelineStage[];
+  /** Live AST branch coverage of `modernCode` over the fuzz inputs (only with `branchCoverage` and a proven resurrection that has branches). */
+  branchCoverage?: BranchCoverage;
 }
