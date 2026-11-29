@@ -40,11 +40,11 @@ afterAll(async () => {
 });
 
 describe("categories and rules", () => {
-  it("cover LAZ001 to LAZ010 exactly once, in the four categories of the spec", () => {
+  it("cover LAZ001 to LAZ012 exactly once, in the four categories of the spec", () => {
     expect(DEBT_CATEGORIES.map((c) => c.label)).toEqual(["Bitwise/Numeric", "Async/Callbacks", "Security/Scope", "Module Cycles"]);
     const all = DEBT_CATEGORIES.flatMap((c) => [...c.rules]).sort();
-    expect(all).toEqual(["LAZ001", "LAZ002", "LAZ003", "LAZ004", "LAZ005", "LAZ006", "LAZ007", "LAZ008", "LAZ009", "LAZ010"]);
-    expect(new Set(all).size).toBe(10);
+    expect(all).toEqual(["LAZ001", "LAZ002", "LAZ003", "LAZ004", "LAZ005", "LAZ006", "LAZ007", "LAZ008", "LAZ009", "LAZ010", "LAZ011", "LAZ012"]);
+    expect(new Set(all).size).toBe(12);
     expect(SECURITY_RULES).toEqual(["LAZ008", "LAZ009"]);
   });
   it("name every rule as the SARIF rule table does", () => {

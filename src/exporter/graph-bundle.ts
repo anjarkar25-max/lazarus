@@ -8,6 +8,8 @@ import { createZip } from "./zip.js";
 import { plural } from "../text/plural.js";
 import { describeTypecheck, strictTsconfig } from "../crew/ts-verifier.js";
 import { REPORT_FILE, renderResurrectionReport } from "./html-report.js";
+import { planMigrationWaves } from "../crew/migration-waves.js";
+import { MIGRATION_PLAN_FILE, renderMigrationPlan } from "./migration-plan.js";
 
 export interface GraphBundle {
   readonly name: string;
@@ -180,6 +182,12 @@ export function buildGraphBundle(result: GraphResurrectionResult, options: { rea
   files[WORKFLOW_PATH] = renderWorkflow();
   const patch = result.files.map((f) => unifiedFileDiff(f.path, `src/${outputPath(f)}`, f.legacyCode, f.tsCode || f.esmCode)).join("\n");
   files["resurrection.patch"] = `${patch}\n`;
+  // V22: the wave-by-wave PR rollout, ready to commit next to the code.
+  const outputs = new Map(result.files.map((f) => [f.path, `src/${outputPath(f)}`]));
+  files[MIGRATION_PLAN_FILE] = renderMigrationPlan(
+    planMigrationWaves(result.graph, Object.fromEntries(result.files.map((f) => [f.path, f.legacyCode])), result.name),
+    (legacy, esm) => outputs.get(legacy) ?? `src/${esm}`
+  );
   return { name: result.name, files, patch, ...(options.report === true ? { report: renderProjectReport(result, files) } : {}) };
 }
 

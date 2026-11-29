@@ -426,6 +426,36 @@ pre { max-width: 100%; }
 .diff-toggle[aria-pressed="true"] { background: var(--violet); color: #fff; }
 .diff-toggle:disabled { opacity: .45; cursor: not-allowed; }
 
+/* ---- V22: Migration Wave Plan strip (Tab 2) and Benchmark Arena drawer ------------------------- */
+.wave-strip { margin: 8px 0; padding: 10px; border: 1px solid #334155; border-radius: 10px; background: #0b1120; }
+.wave-strip[hidden] { display: none; }
+.wave-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 8px; color: #e2e8f0; font-size: 12px; }
+.wave-head strong { font-size: 13px; letter-spacing: .3px; }
+.wave-head span { color: #94a3b8; }
+.wave-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 900px) { .wave-cards { grid-template-columns: 1fr; } }
+.wave-card { padding: 8px; border: 1px solid #1f2937; border-radius: 8px; background: #111827; min-width: 0; }
+.wave-card h4 { margin: 0 0 4px; font-size: 12px; color: #e2e8f0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wave-risk { padding: 1px 8px; border-radius: 999px; border: 1px solid #475569; font-size: 10px; font-weight: 700; letter-spacing: .5px; color: #cbd5e1; }
+.wave-risk.low { border-color: var(--emerald); color: var(--emerald); background: rgba(16, 185, 129, 0.12); }
+.wave-risk.medium { border-color: var(--amber); color: #fde68a; background: rgba(245, 158, 11, 0.12); }
+.wave-risk.high { border-color: var(--crimson); color: #fecaca; background: rgba(239, 68, 68, 0.12); }
+.wave-why { margin: 0 0 6px; color: #94a3b8; font-size: 11px; line-height: 1.4; }
+.wave-files { margin: 0; padding: 0; list-style: none; font: 11px ui-monospace, Consolas, monospace; color: #e2e8f0; }
+.wave-files li { padding: 2px 0; overflow-wrap: anywhere; }
+.wave-files li small { display: block; color: #94a3b8; font: 10px system-ui, sans-serif; }
+.wave-files li.none { color: #64748b; font-style: italic; }
+.wave-debt { margin-top: 6px; color: var(--violet); font-size: 11px; font-weight: 700; }
+.arena-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+.arena-table th { text-align: left; padding: 6px; color: #94a3b8; font-weight: 600; border-bottom: 1px solid #1f2937; }
+.arena-table td { padding: 6px; border-bottom: 1px solid #111827; vertical-align: top; }
+.arena-table td.spec { color: #e2e8f0; font: 700 12px ui-monospace, Consolas, monospace; }
+.arena-table td.spec small { display: block; color: #94a3b8; font: 10px system-ui, sans-serif; }
+.arena-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid #475569; color: #94a3b8; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.arena-badge.pass { border-color: var(--emerald); color: var(--emerald); background: rgba(16, 185, 129, 0.12); }
+.arena-badge.fail { border-color: var(--crimson); color: #fecaca; background: rgba(239, 68, 68, 0.12); }
+.arena-badge.run { border-color: var(--violet); color: #ddd6fe; background: rgba(139, 92, 246, 0.14); }
+.arena-status { color: #94a3b8; font-size: 12px; }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -911,14 +941,15 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1600 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>
+      <span class="proof-badge" id="badgeTests">1651 Verified Tests</span>
+      <span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>
       <span class="proof-badge emerald">Exact Object.is</span>
       <span class="proof-badge violet">tsc --strict</span>
     </div>
     <div class="tour-controls">
       <button type="button" class="tour-btn" id="tourBtn">&#9654; Run 20s Guided Judge Tour</button>
       <button type="button" class="tour-cancel" id="tourCancel" hidden>Cancel Tour</button>
+      <button type="button" class="hdr-btn" id="arenaBtn" aria-haspopup="dialog" aria-controls="arenaDrawer" aria-expanded="false" title="Resurrect six flagship legacy classes live and export the verified scorecard">Benchmark Arena</button>
       <button type="button" class="hdr-btn" id="sarifBtn" aria-haspopup="dialog" aria-controls="sarifDrawer" aria-expanded="false" title="Legacy Risk Audit as SARIF 2.1.0 (GitHub Code Scanning)">SARIF Audit</button>
       <button type="button" class="hdr-btn" id="verifyBtn" aria-haspopup="dialog" aria-controls="verifyDrawer" aria-expanded="false" title="Check a downloaded Lazarus .zip or certificate.json: SHA-256 and Ed25519">Verify Bundle</button>
       <button type="button" class="hdr-btn" id="dnaBtn" aria-haspopup="dialog" aria-controls="dnaDrawer" aria-expanded="false">Kiro DNA</button>
@@ -1260,6 +1291,10 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
             <div class="mi-cols"><span>Legacy CJS</span><span id="miRightTitle">Resurrected TypeScript</span></div>
             <div class="mi-diff" id="miDiff" role="table" aria-label="Legacy CommonJS next to the resurrected TypeScript of this module"></div>
           </section>
+          <section class="wave-strip" id="waveStrip" role="region" aria-label="Migration Wave Plan" aria-live="polite" hidden>
+            <div class="wave-head"><strong>Migration Wave Plan</strong><span id="waveSummary"></span></div>
+            <div class="wave-cards" id="waveCards"></div>
+          </section>
           <div class="graph-log" id="graphLog" aria-live="polite"></div>
           <pre id="graphEsmOut"></pre>
         </div>
@@ -1362,6 +1397,25 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       <button type="button" class="primary" id="prDownloadReport" disabled>Download Offline Report (.html)</button>
     </div>
     <div id="prBody" role="status" aria-live="polite">Building the PR preview from the current resurrection...</div>
+  </div>
+</aside>
+<div class="dna-scrim" id="arenaScrim" hidden></div>
+<aside class="dna-drawer" id="arenaDrawer" role="dialog" aria-modal="true" aria-labelledby="arenaTitle" hidden>
+  <div class="dna-head">
+    <h2 id="arenaTitle">Benchmark Arena<small>Six flagship legacy classes, resurrected live. Every number below is measured by this run.</small></h2>
+    <button type="button" class="hdr-btn" id="arenaClose" aria-label="Close Benchmark Arena">Close</button>
+  </div>
+  <div class="dna-body">
+    <div class="zt-actions">
+      <button type="button" class="hdr-btn" id="arenaRun">Run Live Suite</button>
+      <button type="button" class="hdr-btn" id="arenaJson" disabled>Export JSON</button>
+      <button type="button" class="hdr-btn" id="arenaCsv" disabled>Export CSV</button>
+      <span class="arena-status" id="arenaStatus" role="status" aria-live="polite">Ready. Run Live Suite resurrects the six specimens one after another through POST /api/resurrect.</span>
+    </div>
+    <table class="arena-table" id="arenaTable" aria-label="Live benchmark scorecard">
+      <thead><tr><th>Specimen</th><th>Parity</th><th>Branches</th><th>Security / Purity</th><th>tsc --strict</th><th>Ed25519</th></tr></thead>
+      <tbody id="arenaRows"></tbody>
+    </table>
   </div>
 </aside>
 <div class="dna-scrim" id="dnaScrim" hidden></div>
@@ -1831,6 +1885,15 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     schema: '{"qty":"integer","rate":"integer","tag":"json","meta":"json"}',
     bug: false
   });
+  extraPresets.push({
+    value: "legacyBufferPacket",
+    label: "Preset 17: Buffer CVE Exorcist (new Buffer() DEP0005 -> Buffer.alloc / Buffer.from + 32-bit checksum, LAZ011)",
+    name: "legacyBufferPacket",
+    code: "// ES5 binary packet encoder (Node.js 0.10 era): [type][length hi][length lo][payload...][checksum]\n/**\n * Encodes one message as a hex packet followed by its 32-bit checksum.\n * @param {number} type message type (only the low byte is sent)\n * @param {string} text payload, sent as UTF-8\n * @param {number} seed checksum seed\n * @returns {string} the packet as hex, a colon and the unsigned 32-bit checksum\n */\nfunction legacyBufferPacket(type, text, seed) {\n  var payload = new Buffer(text, \"utf8\");\n  var packet = new Buffer(payload.length + 4);\n  var sum = seed | 0;\n  packet[0] = type & 0xff;\n  packet[1] = (payload.length >> 8) & 0xff;\n  packet[2] = payload.length & 0xff;\n  for (var i = 0; i < payload.length; i++) {\n    packet[3 + i] = payload[i];\n    sum = ((sum << 5) - sum + payload[i]) | 0;\n  }\n  packet[packet.length - 1] = (sum + text.length) & 0xff;\n  return packet.toString(\"hex\") + \":\" + (sum >>> 0);\n}\n\nmodule.exports = legacyBufferPacket;",
+    schema: '{"type":"integer","text":"string","seed":"integer"}',
+    bug: false
+  });
+  if (typeof window !== "undefined") window.LazarusPresets = extraPresets;
   if (presetSelect) {
     extraPresets.forEach((p) => {
       if (!presetSelect.querySelector('option[value="' + p.value + '"]')) {
@@ -3125,7 +3188,7 @@ function lzDecodeSpecimen(hash) {
     showFile(f);
     renderInspector();
   }
-  function resetResult() { lastResult = null; lastGraph = null; renderApiPill(null); renderInspector(); }
+  function resetResult() { lastResult = null; lastGraph = null; renderApiPill(null); renderInspector(); if (typeof window !== "undefined" && window.LazarusV22) window.LazarusV22.renderWaves(null); }
   window.LazarusInspector = { select: selectNode, selected: () => selected, roles: rolesOf };
 
   // ---- static analysis on the client (only to draw the graph before the run; the server re-analyzes) ----
@@ -3381,6 +3444,7 @@ function lzDecodeSpecimen(hash) {
             if (r.edges) lastGraph = { edges: r.edges, cycles: r.cycles || [], entry: r.entry };
             (r.files || []).forEach((f) => { esmByFile[f.path] = f; });
             renderApiPill(r);
+            if (typeof window !== "undefined" && window.LazarusV22) window.LazarusV22.renderWaves(r.migrationWaves || null);
             if (r.success) {
               bundleId = r.bundleId; zipBtn.disabled = !bundleId;
               cycleResolved = !(r.typecheck && !r.typecheck.passed);
@@ -4253,7 +4317,7 @@ function lzDecodeSpecimen(hash) {
     };
   }
   /* lz-drawers:end */
-  const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer" };
+  const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer" };
   const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
   const manager = lzMakeDrawers({
     expanded: () => Array.from(document.querySelectorAll('[aria-expanded="true"]')).filter((n) => !n.closest(".dna-drawer") && !n.classList.contains("hdr-btn") && n.getClientRects().length > 0),
@@ -5788,6 +5852,248 @@ function lzHealthGuard(deps) {
   window.LazarusDebt = { render: renderDebt, verificationFor: (source, code) => lzVerificationFor(source, code, window.lazarusVerification) };
 })();
 /* lz-v20:end */
+</script>
+<script>
+/* V22: Migration Wave Plan strip (Tab 2) and the Benchmark Arena header drawer. textContent only, no frameworks. */
+(function () {
+  "use strict";
+  /* lz-v22:start */
+  /** The six flagship specimens of the Benchmark Arena, in run order. `name` is the Tab 1 preset name. */
+  var LZ_ARENA_SPECS = [
+    { name: "legacyFrankensteinEngine", label: "All-in-One Boss" },
+    { name: "stringHash32", label: "Bitwise 32-bit" },
+    { name: "legacyReadConfigCb", label: "Async Callback" },
+    { name: "legacyPromiseChain", label: "Promise Chain" },
+    { name: "legacyLeakyMutator", label: "Global Leak / Purity" },
+    { name: "legacyBufferPacket", label: "new Buffer() CVE" }
+  ];
+  function lzWaveRiskClass(risk) { return risk === "High" ? "high" : risk === "Medium" ? "medium" : "low"; }
+  function lzWaveDebtText(w) { return "Legacy Debt " + w.debtBefore + " \u2192 " + w.debtAfter + " (-" + w.debtReduction + ")"; }
+  function lzWaveFileText(f) { return f.path + " \u00b7 " + f.role; }
+  function lzWaveSummaryText(plan) {
+    return plan.totalFiles + " module" + (plan.totalFiles === 1 ? "" : "s") + " in 3 PR waves \u00b7 Legacy Debt " + plan.totalDebtBefore + " \u2192 " + plan.totalDebtAfter + " (-" + plan.totalDebtReduction + ")";
+  }
+  /** One scorecard row from the measured /api/resurrect result. Nothing here is a constant: a missing measurement stays null. */
+  function lzArenaRow(spec, result, verdict, legacyCode, durationMs) {
+    var r = result || {};
+    var fuzz = r.fuzzReport || {};
+    var cov = r.branchCoverage || null;
+    var purity = r.purityProof || null;
+    var parts = [];
+    if (purity) {
+      parts.push(purity.proven === true ? "Purity proven" : "Purity NOT proven");
+      if (purity.protoPollutionBlocked === true) parts.push("proto-pollution blocked");
+      if (purity.globalLeaksDetected && purity.globalLeaksDetected.length > 0) parts.push(purity.globalLeaksDetected.length + " global leak" + (purity.globalLeaksDetected.length === 1 ? "" : "s") + " fixed");
+    }
+    var bufferRe = /new\s+Buffer\s*\(/;
+    if (r.success === true && bufferRe.test(String(legacyCode || "")) && !bufferRe.test(String(r.modernCode || ""))) parts.push("new Buffer() CVE cleared (LAZ011: 0)");
+    var signed = !!(r.certificate && r.certificate.signature);
+    return {
+      name: spec.name,
+      label: spec.label,
+      success: r.success === true,
+      parityExact: r.success === true && fuzz.exact === true,
+      fuzzRuns: typeof r.numRuns === "number" ? r.numRuns : (typeof fuzz.totalRuns === "number" ? fuzz.totalRuns : null),
+      attempts: typeof r.attempts === "number" ? r.attempts : null,
+      branchesHit: cov ? cov.hitBranches : null,
+      branchesTotal: cov ? cov.totalBranches : null,
+      securityPurity: parts.length > 0 ? parts.join(", ") : (r.success === true ? "n/a (async)" : "n/a"),
+      purityProven: purity ? purity.proven === true : null,
+      tscErrors: r.typecheck && typeof r.typecheck.errorCount === "number" ? r.typecheck.errorCount : null,
+      ed25519: !signed ? "unsigned" : verdict && verdict.valid === true ? "verified" : verdict ? "invalid" : "unchecked",
+      durationMs: durationMs
+    };
+  }
+  /** The five badges of a row, as { key, text, cls }. */
+  function lzArenaBadges(row) {
+    var branches = row.branchesTotal === null ? { text: "n/a", cls: "" } : { text: row.branchesHit + "/" + row.branchesTotal, cls: row.branchesHit === row.branchesTotal ? "pass" : "fail" };
+    return [
+      { key: "parity", text: row.parityExact ? "Object.is \u00b7 " + row.fuzzRuns + " runs" : "NOT PROVEN", cls: row.parityExact ? "pass" : "fail" },
+      { key: "branches", text: branches.text, cls: branches.cls },
+      { key: "security", text: row.securityPurity, cls: row.purityProven === false ? "fail" : row.purityProven === true || /CVE cleared/.test(row.securityPurity) ? "pass" : "" },
+      { key: "tsc", text: row.tscErrors === null ? "n/a" : row.tscErrors + " errors", cls: row.tscErrors === 0 ? "pass" : row.tscErrors === null ? "" : "fail" },
+      { key: "ed25519", text: row.ed25519, cls: row.ed25519 === "verified" ? "pass" : row.ed25519 === "invalid" ? "fail" : "" }
+    ];
+  }
+  function lzArenaJson(rows, generatedAt) {
+    var verified = rows.filter(function (r) { return r.success && r.parityExact && r.tscErrors === 0 && r.ed25519 === "verified"; }).length;
+    return JSON.stringify({ generator: "Lazarus Benchmark Arena", generatedAt: generatedAt, specimens: rows.length, fullyVerified: verified, rows: rows }, null, 2) + "\n";
+  }
+  /** A CSV cell; text that starts with = + - @ (or a tab or CR) gets a leading apostrophe so a spreadsheet never runs it as a formula. */
+  function lzCsvCell(value) {
+    var text = value === null || value === undefined ? "" : String(value);
+    if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+  function lzArenaCsv(rows) {
+    var head = ["specimen", "class", "success", "parity_exact", "fuzz_runs", "branches_hit", "branches_total", "security_purity", "tsc_errors", "ed25519", "duration_ms"];
+    var lines = [head.join(",")];
+    rows.forEach(function (r) {
+      lines.push([r.name, r.label, r.success, r.parityExact, r.fuzzRuns, r.branchesHit, r.branchesTotal, r.securityPurity, r.tscErrors, r.ed25519, r.durationMs].map(lzCsvCell).join(","));
+    });
+    return lines.join("\r\n") + "\r\n";
+  }
+  /* lz-v22:end */
+  if (typeof document === "undefined") return;
+  const $ = (id) => document.getElementById(id);
+
+  // ---- Tab 2: Migration Wave Plan strip ----
+  function renderWaves(plan) {
+    const strip = $("waveStrip"), cards = $("waveCards");
+    if (!strip || !cards) return;
+    cards.textContent = "";
+    if (!plan || !plan.waves) { strip.hidden = true; return; }
+    $("waveSummary").textContent = lzWaveSummaryText(plan);
+    plan.waves.forEach((w) => {
+      const card = document.createElement("div");
+      card.className = "wave-card";
+      card.dataset.wave = String(w.wave);
+      const h = document.createElement("h4");
+      h.append(document.createTextNode(w.title + " "));
+      const risk = document.createElement("span");
+      risk.className = "wave-risk " + lzWaveRiskClass(w.risk);
+      risk.textContent = w.risk + " risk";
+      h.append(risk);
+      const why = document.createElement("p");
+      why.className = "wave-why";
+      why.textContent = w.rationale;
+      const ul = document.createElement("ul");
+      ul.className = "wave-files";
+      if (w.files.length === 0) {
+        const none = document.createElement("li");
+        none.className = "none";
+        none.textContent = "Nothing to migrate in this wave";
+        ul.append(none);
+      }
+      w.files.forEach((f) => {
+        const li = document.createElement("li");
+        li.textContent = lzWaveFileText(f);
+        const small = document.createElement("small");
+        small.textContent = f.rationale;
+        li.append(small);
+        ul.append(li);
+      });
+      const debt = document.createElement("div");
+      debt.className = "wave-debt";
+      debt.textContent = lzWaveDebtText(w);
+      card.append(h, why, ul, debt);
+      cards.append(card);
+    });
+    strip.hidden = false;
+  }
+  window.LazarusV22 = { renderWaves: renderWaves, specs: LZ_ARENA_SPECS, arenaRow: lzArenaRow, arenaJson: lzArenaJson, arenaCsv: lzArenaCsv };
+
+  // ---- Benchmark Arena drawer ----
+  const btn = $("arenaBtn"), drawer = $("arenaDrawer"), scrim = $("arenaScrim"), closeBtn = $("arenaClose");
+  const runBtn = $("arenaRun"), jsonBtn = $("arenaJson"), csvBtn = $("arenaCsv"), statusEl = $("arenaStatus"), tbody = $("arenaRows");
+  if (!btn || !drawer || !scrim || !closeBtn || !runBtn || !tbody) return;
+  const mgr = window.LazarusDrawers;
+  let running = false;
+  let rows = [];
+  const cells = {};
+  function badge(text, cls) { const s = document.createElement("span"); s.className = "arena-badge" + (cls ? " " + cls : ""); s.textContent = text; return s; }
+  function paintRow(spec, row, state) {
+    const tr = cells[spec.name];
+    ["parity", "branches", "security", "tsc", "ed25519"].forEach((key, i) => {
+      const td = tr.children[i + 1];
+      td.textContent = "";
+      if (state === "queued") td.append(badge("queued", ""));
+      else if (state === "running") td.append(badge("running", "run"));
+      else if (state === "error") td.append(badge(i === 0 ? row : "\u2014", i === 0 ? "fail" : ""));
+      else { const b = lzArenaBadges(row)[i]; td.append(badge(b.text, b.cls)); }
+    });
+    tr.dataset.state = state;
+  }
+  LZ_ARENA_SPECS.forEach((spec) => {
+    const tr = document.createElement("tr");
+    tr.dataset.specimen = spec.name;
+    const td = document.createElement("td");
+    td.className = "spec";
+    td.textContent = spec.name;
+    const small = document.createElement("small");
+    small.textContent = spec.label;
+    td.append(small);
+    tr.append(td);
+    for (let i = 0; i < 5; i++) tr.append(document.createElement("td"));
+    tbody.append(tr);
+    cells[spec.name] = tr;
+    paintRow(spec, null, "queued");
+  });
+  function open() { if (mgr) mgr.opening("arena"); drawer.hidden = false; scrim.hidden = false; btn.setAttribute("aria-expanded", "true"); closeBtn.focus(); }
+  function close(restore) { drawer.hidden = true; scrim.hidden = true; btn.setAttribute("aria-expanded", "false"); if (restore !== false) btn.focus(); }
+  btn.addEventListener("click", () => (drawer.hidden ? open() : close()));
+  closeBtn.addEventListener("click", () => close());
+  scrim.addEventListener("click", () => close());
+  if (mgr) mgr.register("arena", { isOpen: () => !drawer.hidden, close: close });
+  else document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) close(); });
+
+  /** POST /api/resurrect and wait for the final SSE result. */
+  async function resurrect(preset) {
+    const res = await fetch("/api/resurrect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: preset.name, legacyCode: preset.code, schema: JSON.parse(preset.schema), fuzzRuns: 100 }) });
+    if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "", result = null, failure = null;
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() || "";
+      frames.forEach((frame) => {
+        if (frame.indexOf("data: ") !== 0) return;
+        const data = JSON.parse(frame.slice(6));
+        if (data.kind === "result") result = data.result;
+        else if (data.kind === "error") failure = data.message;
+      });
+    }
+    if (result === null) throw new Error(failure || "the run ended without a result");
+    return result;
+  }
+  async function verifyEd25519(result) {
+    const sig = result.certificate && result.certificate.signature;
+    if (!sig) return null;
+    const res = await fetch("/api/verify-certificate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payload: sig.payload, signatureB64: sig.signatureB64, publicKeyPem: sig.publicKeyPem, resurrectedCode: result.modernCode }) });
+    return res.ok ? res.json() : { valid: false };
+  }
+  async function runSuite() {
+    if (running) return;
+    running = true; runBtn.disabled = true; jsonBtn.disabled = true; csvBtn.disabled = true; rows = [];
+    LZ_ARENA_SPECS.forEach((s) => paintRow(s, null, "queued"));
+    const presets = window.LazarusPresets || [];
+    for (let i = 0; i < LZ_ARENA_SPECS.length; i++) {
+      const spec = LZ_ARENA_SPECS[i];
+      statusEl.textContent = "Resurrecting " + spec.name + " (" + (i + 1) + " of " + LZ_ARENA_SPECS.length + ") ...";
+      paintRow(spec, null, "running");
+      const started = Date.now();
+      try {
+        const preset = presets.find((p) => p.name === spec.name);
+        if (!preset) throw new Error("preset " + spec.name + " is not in the Tab 1 selector");
+        const result = await resurrect(preset);
+        const verdict = await verifyEd25519(result);
+        const row = lzArenaRow(spec, result, verdict, preset.code, Date.now() - started);
+        rows.push(row);
+        paintRow(spec, row, "done");
+      } catch (err) {
+        paintRow(spec, err && err.message ? "FAILED: " + err.message : "FAILED", "error");
+      }
+    }
+    const good = rows.filter((r) => r.success && r.parityExact && r.tscErrors === 0 && r.ed25519 === "verified").length;
+    statusEl.textContent = "Done: " + good + " of " + LZ_ARENA_SPECS.length + " specimens fully verified (parity, tsc --strict, Ed25519).";
+    running = false; runBtn.disabled = false; jsonBtn.disabled = rows.length === 0; csvBtn.disabled = rows.length === 0;
+  }
+  function download(name, type, text) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  runBtn.addEventListener("click", () => { runSuite(); });
+  jsonBtn.addEventListener("click", () => download("lazarus-benchmark-arena.json", "application/json", lzArenaJson(rows, new Date().toISOString())));
+  csvBtn.addEventListener("click", () => download("lazarus-benchmark-arena.csv", "text/csv", lzArenaCsv(rows)));
+  window.LazarusV22.rows = () => rows.slice();
+})();
 </script>
 <script>
 /* lz-stale:start */

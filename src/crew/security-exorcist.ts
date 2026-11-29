@@ -103,6 +103,95 @@ export function buildProtoGuard(sourceRef: ESTree.Expression, key: string): ESTr
   return { type: "IfStatement", test, consequent: { type: "ContinueStatement", label: null }, alternate: null };
 }
 
+// ---------------------------------------------------------------------------
+// Deprecated `new Buffer(...)` (DEP0005, LAZ011) and dynamic code (LAZ012)
+// ---------------------------------------------------------------------------
+/**
+ * `alloc`: the size is provably a number (`Buffer.alloc` zero-fills, so no uninitialized memory leaks).
+ * `from`: the argument is provably a string, an array or a call with an encoding (`Buffer.from`).
+ * `either`: one plain reference of unknown type; the rewrite picks at run time with `typeof x === "number"`.
+ * `kept`: not rewritten (no argument, or an argument that cannot be evaluated twice and whose type is unknown).
+ */
+export type BufferCtorKind = "alloc" | "from" | "either" | "kept";
+export interface BufferCtorSite {
+  readonly node: ESTree.NewExpression;
+  readonly line: number;
+  readonly kind: BufferCtorKind;
+  readonly text: string;
+  readonly keptBecause?: string;
+}
+const NUMERIC_BINARY = new Set(["-", "*", "/", "%", "**", "|", "&", "^", "<<", ">>", ">>>"]);
+/** Provably evaluates to a number (never a bigint or a string). */
+export function isProvablyNumeric(node: ESTree.Node): boolean {
+  switch (node.type) {
+    case "Literal":
+      return typeof node.value === "number";
+    case "UnaryExpression":
+      return node.operator === "+" || ((node.operator === "-" || node.operator === "~") && isProvablyNumeric(node.argument));
+    case "BinaryExpression":
+      {
+      // `-`, `*`, `|`, `<<` and the like give a number whenever they do not throw (a bigint mixed with a number throws), so one numeric operand is enough. `+` also concatenates, so it needs both.
+      if (node.left.type === "PrivateIdentifier") return false;
+      if (node.operator === ">>>") return true;
+      if (NUMERIC_BINARY.has(node.operator)) return isProvablyNumeric(node.left) || isProvablyNumeric(node.right);
+      return node.operator === "+" && isProvablyNumeric(node.left) && isProvablyNumeric(node.right);
+    }
+    case "MemberExpression":
+      return !node.computed && node.property.type === "Identifier" && node.property.name === "length";
+    case "ConditionalExpression":
+      return isProvablyNumeric(node.consequent) && isProvablyNumeric(node.alternate);
+    case "CallExpression":
+      return node.callee.type === "MemberExpression" && node.callee.object.type === "Identifier" && node.callee.object.name === "Math" && !node.callee.computed;
+    default:
+      return false;
+  }
+}
+function isProvablyBytesSource(node: ESTree.Node): boolean {
+  if (node.type === "Literal") return typeof node.value === "string";
+  if (node.type === "TemplateLiteral" || node.type === "ArrayExpression") return true;
+  return node.type === "BinaryExpression" && node.operator === "+" && (isProvablyBytesSource(node.left) || isProvablyBytesSource(node.right));
+}
+/** Every `new Buffer(...)` of the global (an unshadowed `Buffer`), in source order. */
+export function findBufferCtorSites(a: Analysis): BufferCtorSite[] {
+  const sites: BufferCtorSite[] = [];
+  walk(a.program, (n) => {
+    if (n.type !== "NewExpression" || n.callee.type !== "Identifier" || n.callee.name !== "Buffer" || a.refByNode.get(n.callee)?.binding !== null) return;
+    const first = n.arguments[0];
+    const text = generate(n).replace(/\s+/g, " ").trim();
+    const base = { node: n, line: lineOf(n), text: text.length > 80 ? `${text.slice(0, 77)}...` : text };
+    if (first === undefined || first.type === "SpreadElement") {
+      sites.push({ ...base, kind: "kept", keptBecause: "the call has no plain first argument, so the intended allocation cannot be told" });
+    } else if (n.arguments.length === 1 && isProvablyNumeric(first)) {
+      sites.push({ ...base, kind: "alloc" });
+    } else if (n.arguments.length > 1 || isProvablyBytesSource(first)) {
+      sites.push({ ...base, kind: "from" });
+    } else if (plainReference(first)) {
+      sites.push({ ...base, kind: "either" });
+    } else {
+      sites.push({ ...base, kind: "kept", keptBecause: "the argument is neither provably a size nor provably data, and it cannot be evaluated twice" });
+    }
+  });
+  return sites.sort((x, y) => x.line - y.line);
+}
+export interface DynamicEvalSite {
+  readonly line: number;
+  readonly kind: "eval" | "new-function";
+  readonly text: string;
+}
+/** Dynamic `eval(...)` and `new Function(...)` / `Function(...)` code-injection hazards of the global names. Reported only: there is no safe rewrite. */
+export function findDynamicEvalSites(a: Analysis): DynamicEvalSite[] {
+  const sites: DynamicEvalSite[] = [];
+  const clip = (node: ESTree.Node): string => {
+    const text = generate(node).replace(/\s+/g, " ").trim();
+    return text.length > 80 ? `${text.slice(0, 77)}...` : text;
+  };
+  walk(a.program, (n) => {
+    if ((n.type !== "CallExpression" && n.type !== "NewExpression") || n.callee.type !== "Identifier" || a.refByNode.get(n.callee)?.binding !== null) return;
+    if (n.callee.name === "eval" && n.type === "CallExpression") sites.push({ line: lineOf(n), kind: "eval", text: clip(n) });
+    else if (n.callee.name === "Function") sites.push({ line: lineOf(n), kind: "new-function", text: clip(n) });
+  });
+  return sites.sort((x, y) => x.line - y.line);
+}
 export interface LooseEqualitySite {
   readonly line: number;
   readonly operator: "==" | "!=";

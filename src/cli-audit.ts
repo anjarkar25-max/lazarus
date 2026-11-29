@@ -12,7 +12,7 @@ import { detectErrorFirst, liftErrorFirst } from "./crew/async-callback.js";
 import { detectPromiseChain, inheritanceParentOf } from "./crew/es5-idioms.js";
 import { detectGlobalLeaksInProgram } from "./crew/purity-audit.js";
 import { analyze } from "./crew/ast-scope.js";
-import { findLooseEqualitySites, findProtoPollutionSites } from "./crew/security-exorcist.js";
+import { findBufferCtorSites, findDynamicEvalSites, findLooseEqualitySites, findProtoPollutionSites } from "./crew/security-exorcist.js";
 import { resolveRelative } from "./sandbox/virtual-fs.js";
 
 export const MAX_AUDIT_FILES = 500;
@@ -20,7 +20,7 @@ export const MAX_AUDIT_FILE_BYTES = 256 * 1024;
 export const IGNORED_DIRS: ReadonlySet<string> = new Set(["node_modules", ".git", "dist"]);
 
 export type Severity = "high" | "medium" | "info";
-export type FindingKind = "bitwise-truncation" | "prototype-chain" | "var-hoisting" | "arguments-usage" | "error-first-callback" | "require-graph" | "external-require" | "parse-error" | "inheritance-chain" | "apply-forwarding" | "promise-chain" | "global-leak" | "proto-pollution" | "loose-equality";
+export type FindingKind = "bitwise-truncation" | "prototype-chain" | "var-hoisting" | "arguments-usage" | "error-first-callback" | "require-graph" | "external-require" | "parse-error" | "inheritance-chain" | "apply-forwarding" | "promise-chain" | "global-leak" | "proto-pollution" | "loose-equality" | "deprecated-buffer" | "dynamic-eval";
 
 export interface Finding {
   readonly kind: FindingKind;
@@ -189,6 +189,23 @@ function scanProgram(ast: ESTree.Program, options: AuditOptions = {}): Scan {
       severity: "high",
       line: site.line,
       message: `\`for (${site.key} in ${site.sourceText})\` copies keys without skipping \`__proto__\`, \`constructor\` and \`prototype\`: a JSON.parse('{"__proto__":{"polluted":true}}') input can write onto Object.prototype. ${site.fixable ? "Lazarus guards the loop (the proto-pollution-guard rule) and proves it with a live exploit probe" : `Lazarus keeps it and flags it: ${site.keptBecause ?? "it cannot be guarded safely"}`}`,
+    });
+  }
+  const scope = analyze(ast);
+  for (const site of findBufferCtorSites(scope)) {
+    findings.push({
+      kind: "deprecated-buffer",
+      severity: "high",
+      line: site.line,
+      message: `\`${site.text}\` uses the deprecated Buffer constructor (DEP0005). ${site.kind === "alloc" ? "With a numeric size it can hand out uninitialized memory" : "It is the unsafe spelling of Buffer.from"}. ${site.kind === "kept" ? `Lazarus keeps it and flags it: ${site.keptBecause ?? "its argument type is unknown"}` : `Lazarus rewrites it (the buffer-ctor-fix rule) to ${site.kind === "alloc" ? "Buffer.alloc(size), which is zero-filled" : site.kind === "from" ? "Buffer.from(...)" : "Buffer.alloc or Buffer.from by the run-time type of its argument"} and proves parity`}`,
+    });
+  }
+  for (const site of findDynamicEvalSites(scope)) {
+    findings.push({
+      kind: "dynamic-eval",
+      severity: "high",
+      line: site.line,
+      message: `\`${site.text}\` compiles a string into code at run time: any attacker-influenced text becomes code injection (CWE-95). Lazarus reports it and counts it in the debt score, but never rewrites it, because no mechanical replacement is behavior-preserving`,
     });
   }
   const looseSites = options.security === true ? findLooseEqualitySites(ast) : [];
@@ -466,6 +483,8 @@ export const SARIF_EXTENSION_RULES: readonly SarifRule[] = [
   rule("LAZ008", "UndeclaredGlobalLeak", "Undeclared global assigned inside a function", "A function assigns an identifier that no scope declares. In sloppy ES5 that silently creates a property on the global object (global pollution, state shared between calls); in strict ES2022 and ES modules it throws a ReferenceError, and tsc --strict rejects it.", "Let Lazarus declare it (the global-leak-fix rule turns `total = 0;` into `let total = 0;` when the name is private to the function) and verify with the purity proof, or declare it yourself with let.", "warning"),
   rule("LAZ009", "PrototypePollutionRisk", "Key-copy loop without a prototype-pollution guard", "A `for (k in src) { dst[k] = src[k]; }` loop copies every enumerable key, including `__proto__`, `constructor` and `prototype`. In a recursive merge, JSON.parse('{\"__proto__\":{\"polluted\":true}}') then writes onto Object.prototype and every object in the process inherits the property (CWE-1321).", "Let Lazarus guard the loop (the proto-pollution-guard rule skips keys the source does not own and the three dangerous names) and verify with the live exploit probe, or guard it yourself with Object.prototype.hasOwnProperty.call and explicit key checks.", "error"),
   rule("LAZ010", "LooseEqualityCoercion", "Loose equality (== / !=) coerces its operands", "`==` and `!=` convert operand types before comparing (`0 == \"\"`, `\"1\" == 1`, `null == undefined`), which hides type confusion and can bypass checks on untrusted input.", "Use === and !== (Lazarus rewrites a comparison only where both operand types are provably equal and flags the rest), or convert the operands explicitly first.", "warning"),
+  rule("LAZ011", "DeprecatedBufferCtor", "Deprecated new Buffer(...) allocation (DEP0005)", "`new Buffer(size)` returns uninitialized memory that can contain secrets from earlier allocations (CVE-prone), and `new Buffer(data)` guesses the argument type at run time. Node.js deprecated the constructor (DEP0005) and `Buffer.alloc(size)` and `Buffer.from(data)` replace it.", "Let Lazarus rewrite it (the buffer-ctor-fix rule: a numeric size becomes Buffer.alloc(size), which is zero-filled, and data becomes Buffer.from(...)) and verify exact parity in the sandbox, or make the change yourself.", "error"),
+  rule("LAZ012", "DynamicEvalInjection", "Dynamic eval(...) or new Function(...) code injection hazard", "`eval(text)` and `new Function(text)` compile a string into code at run time. When any part of the text comes from input, an attacker runs code with the privileges of the process (CWE-95), and the code cannot be analyzed or typed statically.", "Replace it with a data format and a parser (JSON.parse), a lookup table or a real function. Lazarus reports the site and counts it in the debt score, but does not rewrite it: no mechanical replacement is behavior-preserving.", "error"),
 ];
 const RULE_OF_KIND: Record<FindingKind, string> = {
   "bitwise-truncation": "LAZ001",
@@ -482,6 +501,8 @@ const RULE_OF_KIND: Record<FindingKind, string> = {
   "global-leak": "LAZ008",
   "proto-pollution": "LAZ009",
   "loose-equality": "LAZ010",
+  "deprecated-buffer": "LAZ011",
+  "dynamic-eval": "LAZ012",
 };
 const LEVEL_OF_SEVERITY: Record<Severity, SarifLevel> = { high: "error", medium: "warning", info: "note" };
 
@@ -547,7 +568,7 @@ Scan every .js / .cjs file under <dir> (node_modules, .git and dist are skipped)
 anything, and print a Legacy Risk Report: bitwise truncation traps, prototype chains, var / arguments usage, the
 require() graph, a migration readiness score and the exact resurrection command to run next.
   --json      print the full report as JSON
-  --sarif     print a SARIF 2.1.0 log for GitHub Code Scanning (rules LAZ001-LAZ010)
+  --sarif     print a SARIF 2.1.0 log for GitHub Code Scanning (rules LAZ001-LAZ012)
   --security  also report loose == / != comparisons (LAZ010); LAZ009 prototype-pollution loops are always reported
   --out <f>   write the report to <f> instead of stdout (relative to the current directory)
   --help, -h  show this help

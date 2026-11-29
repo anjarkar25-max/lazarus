@@ -637,7 +637,7 @@ async function main() {
       await waitFor(`/^\\d+ Specs$/.test(document.getElementById("dmSpecs").textContent)`, "the map to load the specs count", 20_000);
       const m = await evaluate(`({ specs: document.getElementById("dmSpecs").textContent, agents: document.getElementById("dmAgents").textContent, hooks: document.getElementById("dmHooks").textContent, steering: document.getElementById("dmSteering").textContent, power: document.getElementById("dmPower").textContent, nodes: document.querySelectorAll("#dnaMap .dm-node").length, badge: document.getElementById("badgeSpecs").textContent })`);
       check(m.nodes === 7, `the map has ${m.nodes} nodes`);
-      check(m.specs === "32 Specs" && m.badge === "32 Kiro Specs", `specs: ${m.specs} / ${m.badge}`);
+      check(m.specs === "33 Specs" && m.badge === "33 Kiro Specs", `specs: ${m.specs} / ${m.badge}`);
       check(m.agents === "4 Crew Agents" && m.hooks === "4 Hooks" && m.steering === "3 Steering Docs", `counts: ${m.agents}, ${m.hooks}, ${m.steering}`);
       check(/power-lazarus\/ \u00b7 v/.test(m.power), `power node: ${m.power}`);
       const l = await evaluate(LAYOUT);
@@ -884,7 +884,70 @@ async function main() {
       check(badge.src.startsWith("data:image/svg+xml;charset=utf-8,") && /self-contained SVG, no script/.test(badge.note), `badge preview: ${badge.src.slice(0, 60)} / ${badge.note}`);
       const img = await evaluate(`new Promise((resolve) => { const i = document.querySelector("#badgePreview img"); if (i.complete) resolve({ w: i.naturalWidth, h: i.naturalHeight }); else { i.onload = () => resolve({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => resolve({ w: 0, h: 0 }); } })`);
       check(img.w > 100 && img.h === 20, `the shield did not render as an image: ${JSON.stringify(img)}`);
-    });    // ---- 6. Final layout sweep with the results on screen ----
+    });    // ---- 5d. V22: the Buffer CVE specimen, the Migration Wave Plan and the Benchmark Arena ----
+    await step("Tab 1: legacyBufferPacket (Preset 17) resurrects with buffer-ctor-fix, exact parity, Branches Proven and tsc --strict: 0 errors", async () => {
+      await load(VIEWPORTS[1]);
+      const labels = await evaluate(`Array.from(document.querySelectorAll("#presetSelect option")).map((o) => o.textContent).filter((t) => /Buffer CVE Exorcist/.test(t))`);
+      check(labels.length === 1 && /^Preset 17: Buffer CVE Exorcist/.test(labels[0]), `the selector label: ${JSON.stringify(labels)}`);
+      await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "legacyBufferPacket"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`window.__e2e.results.some((r) => r.name === "legacyBufferPacket")`, "the legacyBufferPacket result", 120_000);
+      await waitFor(`document.getElementById("tscBadge").textContent === "tsc --strict: 0 errors"`, "tsc --strict: 0 errors", 60_000);
+      const out = await evaluate(`(() => { const r = window.__e2e.results.find((x) => x.name === "legacyBufferPacket").detail; return { ok: r.success, exact: r.fuzzReport && r.fuzzReport.exact, code: document.getElementById("modernOut").textContent, chip: document.getElementById("covChip").textContent, chipHidden: document.getElementById("covChipRow").hidden, tsc: document.getElementById("tscBadge").textContent }; })()`);
+      check(out.ok && out.exact === true, `legacyBufferPacket: parity ${out.ok}, exact ${out.exact}`);
+      check(/Buffer\.from\(text, "utf8"\)/.test(out.code) && /Buffer\.alloc\(payload\.length \+ 4\)/.test(out.code) && !/new Buffer/.test(out.code), `the resurrected code still allocates with new Buffer: ${out.code.slice(0, 300)}`);
+      check(/^Branches Proven: (\d+)\/\1 \(100%\)$/.test(out.chip) && !out.chipHidden, `Branches Proven chip: ${out.chip}`);
+      check(out.tsc === "tsc --strict: 0 errors", `legacyBufferPacket: ${out.tsc}`);
+    });
+    await step("Tab 2: legacy-circular-ledger shows the Migration Wave Plan strip below the Module Inspector (cycle and entry in Wave 3, High risk)", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`document.querySelector('[data-studio-tab="graph"]').click(); true`);
+      await waitFor(`!document.getElementById("pane-graph").hidden`, "Tab 2", 5_000);
+      check((await evaluate(`document.getElementById("waveStrip").hidden`)) === true, "the wave strip is visible before a run");
+      await evaluate(`(() => { const s = document.getElementById("graphPreset"); s.value = "circular"; s.dispatchEvent(new Event("change")); return true; })()`);
+      await sleep(200);
+      await evaluate(`document.getElementById("graphRunBtn").click(); true`);
+      await waitFor(`!document.getElementById("waveStrip").hidden`, "the Migration Wave Plan strip", 90_000);
+      const w = await evaluate(`(() => { const strip = document.getElementById("waveStrip"); const cards = Array.from(strip.querySelectorAll(".wave-card")); return { after: strip.previousElementSibling && strip.previousElementSibling.id, summary: document.getElementById("waveSummary").textContent, titles: cards.map((c) => c.querySelector("h4").textContent), third: cards[2] ? cards[2].textContent : "", empty: cards.slice(0, 2).map((c) => /Nothing to migrate/.test(c.textContent)), risk: cards[2] ? cards[2].querySelector(".wave-risk").textContent : "", below: strip.getBoundingClientRect().top >= document.getElementById("graphVerdict").getBoundingClientRect().bottom - 1 }; })()`);
+      check(w.after === "moduleInspector" && w.below, `the strip is not right below the Module Inspector: ${w.after}, below ${w.below}`);
+      check(w.titles.length === 3 && /Pure Leaves/.test(w.titles[0]) && /Mid-Tier/.test(w.titles[1]) && /Circular SCCs/.test(w.titles[2]), `wave titles: ${JSON.stringify(w.titles)}`);
+      check(w.empty[0] && w.empty[1], "waves 1 and 2 of the circular ledger should have nothing to migrate");
+      for (const f of ["tax.cjs", "discount.cjs", "index.cjs"]) check(w.third.includes(f), `wave 3 lacks ${f}: ${w.third.slice(0, 200)}`);
+      check(w.risk === "High risk", `wave 3 risk: ${w.risk}`);
+      check(/^3 modules in 3 PR waves \u00b7 Legacy Debt \d+ \u2192 0 \(-\d+\)$/.test(w.summary), `wave summary: ${w.summary}`);
+      const l = await evaluate(LAYOUT);
+      check(l.scrollWidth <= l.vw && l.offenders.length === 0, `Tab 2 overflow with the wave strip: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
+    });
+    await step("Benchmark Arena: Run Live Suite resurrects six real specimens, fills real rows, exports, and Escape closes the drawer", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`document.getElementById("arenaBtn").click(); true`);
+      await waitFor(`!document.getElementById("arenaDrawer").hidden && !document.getElementById("arenaScrim").hidden`, "the Benchmark Arena drawer", 5_000);
+      const opened = await evaluate(`({ expanded: document.getElementById("arenaBtn").getAttribute("aria-expanded"), open: Array.from(document.querySelectorAll(".dna-drawer")).filter((d) => !d.hidden).map((d) => d.id), rows: document.querySelectorAll("#arenaRows tr").length, exportsOff: document.getElementById("arenaJson").disabled && document.getElementById("arenaCsv").disabled })`);
+      check(opened.expanded === "true" && opened.open.length === 1 && opened.open[0] === "arenaDrawer" && opened.rows === 6 && opened.exportsOff, `arena drawer state: ${JSON.stringify(opened)}`);
+      await evaluate(`document.getElementById("arenaRun").click(); true`);
+      await waitFor(`Array.from(document.querySelectorAll("#arenaRows tr")).some((r) => r.dataset.state === "done")`, "the first arena row", 180_000);
+      check((await evaluate(`Array.from(document.querySelectorAll("#arenaRows tr")).some((r) => r.dataset.state === "queued" || r.dataset.state === "running")`)) === true, "the rows did not fill in one at a time");
+      await waitFor(`Array.from(document.querySelectorAll("#arenaRows tr")).every((r) => r.dataset.state === "done" || r.dataset.state === "error")`, "all six arena rows", 600_000);
+      const rows = await evaluate(`Array.from(document.querySelectorAll("#arenaRows tr")).map((r) => ({ name: r.dataset.specimen, state: r.dataset.state, cells: Array.from(r.children).slice(1).map((td) => td.textContent) }))`);
+      check(rows.map((r) => r.name).join() === "legacyFrankensteinEngine,stringHash32,legacyReadConfigCb,legacyPromiseChain,legacyLeakyMutator,legacyBufferPacket", `arena rows: ${rows.map((r) => r.name).join()}`);
+      for (const r of rows) {
+        check(r.state === "done", `${r.name}: ${r.cells[0]}`);
+        check(/^Object\.is \u00b7 \d+ runs$/.test(r.cells[0]), `${r.name} parity: ${r.cells[0]}`);
+        check(r.cells[3] === "0 errors", `${r.name} tsc: ${r.cells[3]}`);
+        check(r.cells[4] === "verified", `${r.name} Ed25519: ${r.cells[4]}`);
+      }
+      check(rows.slice(0, 2).every((r) => /^\d+\/\d+$/.test(r.cells[1])) && rows[4].cells[1] !== "n/a", `branch badges: ${rows.map((r) => r.cells[1]).join(" | ")}`);
+      check(rows[2].cells[1] === "n/a" && rows[3].cells[1] === "n/a", "the async rows should say n/a for branches");
+      check(/CVE cleared/.test(rows[5].cells[2]) && /Purity proven/.test(rows[4].cells[2]), `security badges: ${rows[4].cells[2]} / ${rows[5].cells[2]}`);
+      const done = await evaluate(`({ status: document.getElementById("arenaStatus").textContent, json: document.getElementById("arenaJson").disabled, csv: document.getElementById("arenaCsv").disabled, measured: window.LazarusV22.rows().length })`);
+      check(/^Done: 6 of 6 specimens fully verified/.test(done.status) && !done.json && !done.csv && done.measured === 6, `arena summary: ${JSON.stringify(done)}`);
+      await evaluate(`document.getElementById("arenaJson").click(); document.getElementById("arenaCsv").click(); true`);
+      const l = await evaluate(LAYOUT);
+      check(l.scrollWidth <= l.vw && l.offenders.length === 0, `arena overflow: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("arenaDrawer").hidden && document.getElementById("arenaScrim").hidden`, "the arena drawer to close on Escape", 5_000);
+      check((await evaluate(`document.activeElement && document.activeElement.id`)) === "arenaBtn", "focus did not return to the Benchmark Arena button");
+    });
+    // ---- 6. Final layout sweep with the results on screen ----
     for (const vp of VIEWPORTS) {
       await step(`result layout ${vp.width}x${vp.height}: no overflow with a finished resurrection on screen`, async () => {
         await load(vp);

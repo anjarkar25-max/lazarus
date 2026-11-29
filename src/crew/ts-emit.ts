@@ -181,6 +181,21 @@ function declareWrappedParameter(code: string, name: string, line: number, inser
  * type (a `new Promise(...)` without a type argument resolves to `unknown`).
  * Anything else (a real type conflict) is left alone and stays a reported error.
  */
+/**
+ * `Buffer` is a Node.js global and the strict check runs without `@types/node` (`types: []`). The resurrected code that calls `Buffer.alloc` or
+ * `Buffer.from` gets a minimal module-scoped declaration of exactly what the sandbox shim and the buffer-ctor-fix rule use. It is erased on emit
+ * (the real global is used at run time), declares no `any`, and is reported as a refinement.
+ */
+export const BUFFER_AMBIENT = [
+  "interface LazarusBuffer extends Uint8Array {",
+  "  toString(encoding?: \"utf8\" | \"hex\"): string;",
+  "}",
+  "declare const Buffer: {",
+  "  alloc(size: number): LazarusBuffer;",
+  "  from(data: string | ArrayLike<number>, encoding?: \"utf8\" | \"hex\"): LazarusBuffer;",
+  "};",
+  "",
+].join("\n");
 export function applyBoundaryFixes(code: string, diagnostics: readonly TsDiagnostic[], file: string): BoundaryFixes {
   const insertions: Insertion[] = [];
   const adjustments: string[] = [];
@@ -188,6 +203,13 @@ export function applyBoundaryFixes(code: string, diagnostics: readonly TsDiagnos
   const fields = new Map<string, Set<string>>();
   for (const d of diagnostics) {
     if (d.file !== file) continue;
+    if (/^Cannot find name .Buffer./.test(d.message)) {
+      if (!insertions.some((i) => i.text === BUFFER_AMBIENT) && !code.includes("declare const Buffer")) {
+        insertions.push({ at: 0, text: BUFFER_AMBIENT });
+        refinements.push("Buffer: declared with a minimal module-scoped type (alloc, from, toString) because tsc runs without @types/node");
+      }
+      continue;
+    }
     const at = offsetOf(code, d.line, d.column);
     if (at < 0) continue;
     if (d.code === 7053 && NO_INDEX_SIGNATURE.test(d.message)) {

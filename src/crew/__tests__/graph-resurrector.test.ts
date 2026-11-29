@@ -230,6 +230,7 @@ describe("resurrectGraph", () => {
       [
         ".github/workflows/lazarus-audit.yml",
         ".github/workflows/lazarus-parity.yml",
+        "MIGRATION_PLAN.md",
         "SPEC.md",
         "legacy/invoice.cjs",
         "legacy/money.cjs",

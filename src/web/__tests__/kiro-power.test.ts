@@ -256,13 +256,14 @@ describe("readKiroDna: the installable Kiro Power", () => {
   const dna = readKiroDna(repoRoot);
 
   it("returns the live power metadata next to all specs, agents, hooks and steering rules", () => {
-    expect(dna.specCount).toBe(32);
-    expect(specDirs).toHaveLength(32);
+    expect(dna.specCount).toBe(33);
+    expect(specDirs).toHaveLength(33);
     expect(dna.specs.map((s) => s.name)).toContain("kiro-power-package");
     expect(dna.specs.map((s) => s.name)).toContain("v15-compiler-depth");
     expect(dna.specs.map((s) => s.name)).toContain("v16-zero-trust-and-sarif");
     expect(dna.specs.map((s) => s.name)).toContain("v17-ux-and-e2e-audit"); 
     expect(dna.specs.map((s) => s.name)).toContain("v18-product-flagship");
+    expect(dna.specs.map((s) => s.name)).toContain("v22-waves-cve-and-arena");
     expect(dna.specs.map((s) => s.name)).toContain("v19-gauntlet-and-security");
     expect(dna.specs.map((s) => s.name)).toContain("v19-graveyard-and-graph-studio");
     expect(dna.specs.map((s) => s.name)).toContain("v20-timetravel-and-adoption");
@@ -371,11 +372,11 @@ describe("GET /api/kiro-dna with the Kiro Power", () => {
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   });
 
-  it("returns the power alongside 32 specs, 4 agents, 4 hooks and the steering rules", async () => {
+  it("returns the power alongside 33 specs, 4 agents, 4 hooks and the steering rules", async () => {
     const res = await fetch(`${baseUrl}/api/kiro-dna`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { specCount: number; agents: unknown[]; hookFiles: number; steering: unknown[]; power: { name: string; installUrl: string; skills: Array<{ name: string }>; mcpServers: Array<{ name: string }> } };
-    expect(body.specCount).toBe(32);
+    expect(body.specCount).toBe(33);
     expect(body.agents).toHaveLength(4);
     expect(body.hookFiles).toBe(4);
     expect(body.steering).toHaveLength(3);

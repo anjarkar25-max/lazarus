@@ -368,7 +368,12 @@ describe("Studio and CLI integration", () => {
     expect(pageHtml).toContain('schema: \'{"text": "string"}\'');
     expect(pageHtml).toContain('<div class="async-note" id="asyncNote" role="status" hidden></div>');
     expect(pageHtml).toContain("if (!r || !r.success || r.module || r.asyncCallback) { reset(); return; }");
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+    // V22: the Benchmark Arena runs both async presets through the same /api/resurrect route; Tab 3 knows nothing about it, nor about the wave strip.
+    expect(pageHtml).toContain('{ name: "legacyReadConfigCb", label: "Async Callback" }');
+    expect(pageHtml).toContain('{ name: "legacyPromiseChain", label: "Promise Chain" }');
+    const tab3v22 = pageHtml.slice(pageHtml.indexOf('<div class="studio-pane" id="pane-redteam"'), pageHtml.indexOf('<div class="dna-scrim"'));
+    expect(tab3v22).not.toMatch(/arena|waveStrip|migrationWaves|legacyBufferPacket/i);
     const tab3 = pageHtml.slice(pageHtml.indexOf('<div class="studio-pane" id="pane-redteam"'), pageHtml.indexOf('<div class="dna-scrim"'));
     expect(tab3).not.toMatch(/async|legacyReadConfigCb/i);
     // V19: the Edge Gauntlet and Seed Replay controls live in Tab 1 only.

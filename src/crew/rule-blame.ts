@@ -41,6 +41,7 @@ const WHAT: Record<RuleId, string> = {
   "loose-equality": "`==` became `===` where both operand types are provably equal",
   "global-leak-fix": "an undeclared global that a function assigned became a `let` of that function",
   "proto-pollution-guard": "a `for (k in src)` copy loop now skips inherited keys and `__proto__`, `constructor` and `prototype`",
+  "buffer-ctor-fix": "a deprecated `new Buffer(...)` became `Buffer.alloc(size)` (zero-filled) or `Buffer.from(data)`",
 };
 
 const clip = (text: string, max = 70): string => {

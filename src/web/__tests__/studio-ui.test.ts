@@ -985,7 +985,7 @@ describe("repo intake and lab link (shipped lz-intake helpers and link script, m
   it("shows the hooks and the Kiro Power in the Kiro DNA drawer, and the 31-spec badge", () => {
     expect(pageHtml).toContain('<div class="dna-grid" id="dnaHooks"></div>');
     expect(pageHtml).toContain('"Agent hooks (" + dna.hooks.length + ")"');
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
     expect(pageHtml).toContain('<div class="dna-power" id="dnaPower"></div>');
     expect(pageHtml).toContain('"Installable Kiro Power (" + power.name + ")"');
     expect(pageHtml).toContain('copy.id = "dnaPowerCopy";');
@@ -1325,7 +1325,7 @@ describe("V12 GET /api/health", () => {
     const badge = Number(/id="badgeTests">(\d+) Verified Tests</.exec(pageHtml)?.[1]);
     expect(body["tests"]).toBe(badge);
     expect(body["specs"]).toBe(fs.readdirSync(nodePath.join(root, ".kiro", "specs"), { withFileTypes: true }).filter((d) => d.isDirectory()).length);
-    expect(body["specs"]).toBe(32);
+    expect(body["specs"]).toBe(33);
   });
 
   it("leaves the existing /health route unchanged", async () => {
@@ -1358,8 +1358,8 @@ describe("V12 leaves Tab 3 (Red-Team) untouched", () => {
     }
   });
 
-  it("shows 32 Kiro Specs", () => {
-    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+  it("shows 33 Kiro Specs", () => {
+    expect(pageHtml).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
   });
 });
 
@@ -1597,8 +1597,8 @@ describe("V13 Grand Prize Finisher (shipped scripts, minimal DOM, live server)",
       expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
       expect(pkg.scripts["verify"]).toBe("tsx src/cli.ts verify");
     });
-    it("shows 32 Kiro Specs", () => {
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+    it("shows 33 Kiro Specs", () => {
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
     });
   });
 });
@@ -1786,14 +1786,14 @@ describe("V14 Final Boss (shipped scripts, minimal DOM)", () => {
     });
   });
 
-  it("adds no tab, keeps Tab 3 byte-identical, shows 32 Kiro Specs and needs no new dependency", () => {
+  it("adds no tab, keeps Tab 3 byte-identical, shows 33 Kiro Specs and needs no new dependency", () => {
     expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
     const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
     const start = html.indexOf('/* ---- Red-Team Lab');
     expect(sha(html.slice(start, html.indexOf("\n/* ----", start + 5)))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
     const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
     expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
   });
@@ -2106,7 +2106,7 @@ describe("V15 Compiler Depth: Shrink Trace waterfall and Rule Blame X-Ray (shipp
     expect(pane).toContain('id="shrinkWaterfall"');
   });
 
-  it("keeps Tab 3 Red-Team byte-identical (the three SHA-256 invariants) and shows 32 Kiro Specs", () => {
+  it("keeps Tab 3 Red-Team byte-identical (the three SHA-256 invariants) and shows 33 Kiro Specs", () => {
     const between = (a: string, b: string): string => {
       const s = html.indexOf(a);
       const e = html.indexOf(b, s + a.length);
@@ -2118,7 +2118,7 @@ describe("V15 Compiler Depth: Shrink Trace waterfall and Rule Blame X-Ray (shipp
     expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
     const tab3 = between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"');
     expect(tab3).not.toMatch(/xray|shrink|ruleBlame|legacySubclassMeter|legacyPromiseChain/i);
   });
@@ -2445,7 +2445,7 @@ describe("V16 Zero-Trust offline verify, Verify Bundle drawer and SARIF Risk Exp
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     });
-    it("keeps Tab 3 Red-Team byte-identical, shows 32 Kiro Specs and adds no dependency", () => {
+    it("keeps Tab 3 Red-Team byte-identical, shows 33 Kiro Specs and adds no dependency", () => {
       const between = (a: string, b: string): string => {
         const s = html.indexOf(a);
         const e = html.indexOf(b, s + a.length);
@@ -2457,7 +2457,7 @@ describe("V16 Zero-Trust offline verify, Verify Bundle drawer and SARIF Risk Exp
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
       const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
       expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
     });
@@ -2731,7 +2731,7 @@ describe("V17 UX polish: one drawer at a time, Escape, focus return, focus trap,
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     });
@@ -2977,14 +2977,14 @@ describe("V18 5-Pill Proof Strip, PR Preview drawer and Kiro Ecosystem Map (ship
       expect(css).not.toMatch(/redteam|\.rt-|Red-Team/i);
       expect(html.indexOf("/* ---- V18:")).toBeGreaterThan(html.indexOf("/* ---- Red-Team Lab"));
     });
-    it("keeps the three Tab 3 SHA-256 invariants, 3 tabs, unique ids and 32 Kiro Specs", () => {
+    it("keeps the three Tab 3 SHA-256 invariants, 3 tabs, unique ids and 33 Kiro Specs", () => {
       const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
       const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
       expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
       expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
@@ -3106,14 +3106,14 @@ describe("V19 Edge Gauntlet, Seed Replay and the legacyUnsafeMerge preset", () =
     expect(v19()).toContain('fetch("/api/edge-gauntlet"');
   });
 
-  it("keeps the three Tab 3 SHA-256 invariants, unique ids and 32 Kiro Specs", () => {
+  it("keeps the three Tab 3 SHA-256 invariants, unique ids and 33 Kiro Specs", () => {
     const sha = (t: string): string => createHash("sha256").update(t).digest("hex");
     const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
     expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
     expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
     const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     for (const id of ["gauntletBtn", "gauntletResults", "seedBar", "seedChip", "seedValue", "reseedBtn", "seedNote"]) expect(ids.filter((x) => x === id), id).toHaveLength(1);
@@ -3401,7 +3401,7 @@ describe("V19 Famous npm Classics, Module Inspector and Public API Contract badg
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
       const tab3 = html.slice(html.indexOf('<div class="studio-pane" id="pane-redteam"'), html.indexOf('<div class="dna-scrim"'));
       expect(tab3).not.toMatch(/classicChips|moduleInspector|graphApiPill|graveyard|apiContract/i);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
@@ -3649,14 +3649,14 @@ describe("V20 Time-Travel Stepper, #proof= permalink, Debt Scorecard + CI Gate a
       expect(v20Script()).not.toContain("fetch(");
     });
 
-    it("keeps the three Tab 3 SHA-256 invariants, unique ids and 32 Kiro Specs", () => {
+    it("keeps the three Tab 3 SHA-256 invariants, unique ids and 33 Kiro Specs", () => {
       const sha = (x: string): string => createHash("sha256").update(x).digest("hex");
       const between = (a: string, b: string): string => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a) + a.length));
       expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
       expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
       const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
       expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
-      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
       const tab3 = html.slice(html.indexOf('<div class="studio-pane" id="pane-redteam"'), html.indexOf('<div class="dna-scrim"'));
       expect(tab3).not.toMatch(/ttBar|copyProofLinkBtn|copyBadgeBtn|debtCard|proofReplayPill|#proof=|pipelineStages/i);
       const ids = [...html.slice(0, html.indexOf("<script>")).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? "");
@@ -4513,10 +4513,10 @@ describe("V21 Branch-Coverage chip and gutter, Types Inferred badge and the Fran
     expect(canonical({ ...base, branchesTotal: 20, proofSeed: 7, branchesHit: 20 })).toBe(`${JSON.stringify({ ...base, proofSeed: 7 }).slice(0, -1)},"branchesHit":20,"branchesTotal":20}`);
   });
 
-  it("ships legacyFrankensteinEngine as Preset 16 and counts 32 Kiro Specs", () => {
+  it("ships legacyFrankensteinEngine as Preset 16 and counts 33 Kiro Specs", () => {
     expect(html).toContain('value: "legacyFrankensteinEngine"');
     expect(html).toMatch(/label: "Preset 16: Frankenstein Boss Fight \([^"]*\)"/);
-    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">32 Kiro Specs</span>');
+    expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
   });
 
   it("adds no tab, keeps unique ids, and leaves Tab 3 Red-Team byte-identical (the three SHA-256 invariants)", () => {
@@ -4528,5 +4528,290 @@ describe("V21 Branch-Coverage chip and gutter, Types Inferred badge and the Fran
     const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
     expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
     expect(script).not.toMatch(/covChip|typesBadge|lzCoverage|LazarusV21/);
+  });
+});
+describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBufferPacket preset", () => {
+  const html = pageHtml.replace(/\r\n/g, "\n");
+  const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+  const regionOf = (name: string): string => {
+    const start = html.indexOf(`/* ${name}:start */`);
+    const end = html.indexOf(`/* ${name}:end */`);
+    expect(start, name).toBeGreaterThan(0);
+    expect(end, name).toBeGreaterThan(start);
+    return html.slice(start, end);
+  };
+  const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
+  const between = (a: string, b: string): string => {
+    const s = html.indexOf(a);
+    const e = html.indexOf(b, s + a.length);
+    expect(s).toBeGreaterThan(0);
+    expect(e).toBeGreaterThan(s);
+    return html.slice(s, e);
+  };
+  const helpers = (): Record<string, (...a: unknown[]) => unknown> =>
+    runInlineScript(`${regionOf("lz-v22")}; ({ row: lzArenaRow, badges: lzArenaBadges, json: lzArenaJson, csv: lzArenaCsv, cell: lzCsvCell, waveText: lzWaveDebtText, summary: lzWaveSummaryText, risk: lzWaveRiskClass, specs: LZ_ARENA_SPECS })`, {}) as Record<string, (...a: unknown[]) => unknown>;
+  const SPEC = { name: "stringHash32", label: "Bitwise 32-bit" };
+  const GOOD = { success: true, numRuns: 100, attempts: 2, fuzzReport: { exact: true, totalRuns: 100 }, branchCoverage: { hitBranches: 3, totalBranches: 3 }, typecheck: { errorCount: 0 }, purityProof: { proven: true, globalLeaksDetected: ["total"], protoPollutionBlocked: true }, certificate: { signature: { payload: {}, signatureB64: "AA==", publicKeyPem: "pem" } }, modernCode: "const x = Buffer.alloc(1);" };
+
+  describe("the pure helpers (shipped lz-v22 region)", () => {
+    it("lists the six flagship classes in run order", () => {
+      expect(plain(helpers()["specs"]) as unknown).toEqual([
+        { name: "legacyFrankensteinEngine", label: "All-in-One Boss" },
+        { name: "stringHash32", label: "Bitwise 32-bit" },
+        { name: "legacyReadConfigCb", label: "Async Callback" },
+        { name: "legacyPromiseChain", label: "Promise Chain" },
+        { name: "legacyLeakyMutator", label: "Global Leak / Purity" },
+        { name: "legacyBufferPacket", label: "new Buffer() CVE" },
+      ]);
+    });
+    it("builds a row only from the measured result, and shows a missing measurement as n/a", () => {
+      const h = helpers();
+      const row = plain(h["row"]?.(SPEC, GOOD, { valid: true }, "var a = new Buffer(1);", 1234)) as Record<string, unknown>;
+      expect(row).toMatchObject({ name: "stringHash32", success: true, parityExact: true, fuzzRuns: 100, branchesHit: 3, branchesTotal: 3, purityProven: true, tscErrors: 0, ed25519: "verified", durationMs: 1234 });
+      expect(row["securityPurity"]).toBe("Purity proven, proto-pollution blocked, 1 global leak fixed, new Buffer() CVE cleared (LAZ011: 0)");
+      const asyncRow = plain(h["row"]?.(SPEC, { success: true, numRuns: 100, fuzzReport: { exact: true, totalRuns: 100 }, typecheck: { errorCount: 0 }, certificate: GOOD.certificate }, { valid: true }, "x", 5)) as Record<string, unknown>;
+      expect(asyncRow).toMatchObject({ branchesHit: null, branchesTotal: null, purityProven: null, securityPurity: "n/a (async)" });
+      const failed = plain(h["row"]?.(SPEC, { success: false }, null, "x", 5)) as Record<string, unknown>;
+      expect(failed).toMatchObject({ success: false, parityExact: false, tscErrors: null, ed25519: "unsigned" });
+    });
+    it("marks an invalid or unchecked Ed25519 signature and a Buffer ctor that survived", () => {
+      const h = helpers();
+      expect((plain(h["row"]?.(SPEC, GOOD, { valid: false }, "x", 1)) as Record<string, unknown>)["ed25519"]).toBe("invalid");
+      expect((plain(h["row"]?.(SPEC, GOOD, null, "x", 1)) as Record<string, unknown>)["ed25519"]).toBe("unchecked");
+      const survived = plain(h["row"]?.(SPEC, { ...GOOD, purityProof: undefined, modernCode: "new Buffer(1)" }, { valid: true }, "new Buffer(1)", 1)) as Record<string, unknown>;
+      expect(survived["securityPurity"]).toBe("n/a (async)");
+    });
+    it("turns a row into five badges: Parity, Branches, Security/Purity, tsc --strict and Ed25519", () => {
+      const h = helpers();
+      const row = h["row"]?.(SPEC, GOOD, { valid: true }, "x", 1);
+      const badges = plain(h["badges"]?.(row)) as Array<{ key: string; text: string; cls: string }>;
+      expect(badges.map((b) => b.key)).toEqual(["parity", "branches", "security", "tsc", "ed25519"]);
+      expect(badges.map((b) => b.text)).toEqual(["Object.is \u00b7 100 runs", "3/3", "Purity proven, proto-pollution blocked, 1 global leak fixed", "0 errors", "verified"]);
+      expect(badges.every((b) => b.cls === "pass")).toBe(true);
+      const bad = plain(h["badges"]?.(h["row"]?.(SPEC, { ...GOOD, success: false, typecheck: { errorCount: 2 } }, { valid: false }, "x", 1))) as Array<{ text: string; cls: string }>;
+      expect([bad[0]?.text, bad[0]?.cls, bad[3]?.text, bad[3]?.cls, bad[4]?.cls]).toEqual(["NOT PROVEN", "fail", "2 errors", "fail", "fail"]);
+    });
+    it("exports the measured rows as JSON with a verified count", () => {
+      const h = helpers();
+      const rows = [h["row"]?.(SPEC, GOOD, { valid: true }, "x", 10), h["row"]?.(SPEC, { ...GOOD, success: false }, { valid: true }, "x", 11)];
+      const parsed = JSON.parse(String(h["json"]?.(rows, "2026-01-01T00:00:00.000Z"))) as { generator: string; generatedAt: string; specimens: number; fullyVerified: number; rows: Array<{ durationMs: number }> };
+      expect(parsed).toMatchObject({ generator: "Lazarus Benchmark Arena", generatedAt: "2026-01-01T00:00:00.000Z", specimens: 2, fullyVerified: 1 });
+      expect(parsed.rows.map((r) => r.durationMs)).toEqual([10, 11]);
+    });
+    it("exports CSV with a header, CRLF rows, quoting, and a defense against spreadsheet formulas", () => {
+      const h = helpers();
+      const csv = String(h["csv"]?.([h["row"]?.({ name: "=cmd|' /C calc'!A0", label: "a,b" }, GOOD, { valid: true }, "x", 3)]));
+      const lines = csv.split("\r\n");
+      expect(lines[0]).toBe("specimen,class,success,parity_exact,fuzz_runs,branches_hit,branches_total,security_purity,tsc_errors,ed25519,duration_ms");
+      expect(lines[1]).toBe(`'=cmd|' /C calc'!A0,"a,b",true,true,100,3,3,"Purity proven, proto-pollution blocked, 1 global leak fixed",0,verified,3`);
+      expect(lines[2]).toBe("");
+      expect([h["cell"]?.("+1"), h["cell"]?.("-1"), h["cell"]?.("@x"), h["cell"]?.('say "hi"'), h["cell"]?.(null), h["cell"]?.("plain")]).toEqual(["'+1", "'-1", "'@x", '"say ""hi"""', "", "plain"]);
+    });
+    it("words the wave debt, the summary and the risk class", () => {
+      const h = helpers();
+      expect(h["waveText"]?.({ debtBefore: 58, debtAfter: 24, debtReduction: 34 })).toBe("Legacy Debt 58 \u2192 24 (-34)");
+      expect(h["summary"]?.({ totalFiles: 3, totalDebtBefore: 58, totalDebtAfter: 0, totalDebtReduction: 58 })).toBe("3 modules in 3 PR waves \u00b7 Legacy Debt 58 \u2192 0 (-58)");
+      expect([h["risk"]?.("Low"), h["risk"]?.("Medium"), h["risk"]?.("High")]).toEqual(["low", "medium", "high"]);
+    });
+  });
+
+  describe("the shipped script on a minimal DOM", () => {
+    const script = (): string => {
+      const start = html.indexOf("/* V22: Migration Wave Plan strip");
+      return html.slice(start, html.indexOf("</script>", start));
+    };
+    const mount = (fetchImpl: (url: string, init: { body?: string }) => Promise<unknown>, presets: Array<Record<string, string>>) => {
+      const doc = new FakeDocument();
+      let focused: unknown = null;
+      const el = (tag: string, id: string): FakeElement => Object.assign(doc.element(tag, id), { focus: () => { focused = id; } });
+      for (const [tag, id] of [["button", "arenaBtn"], ["button", "arenaClose"], ["button", "arenaRun"], ["button", "arenaJson"], ["button", "arenaCsv"], ["div", "arenaScrim"], ["aside", "arenaDrawer"], ["span", "arenaStatus"], ["tbody", "arenaRows"], ["section", "waveStrip"], ["div", "waveCards"], ["span", "waveSummary"]] as const) el(tag, id);
+      for (const id of ["arenaScrim", "arenaDrawer", "waveStrip"]) (doc.getElementById(id) as FakeElement).hidden = true;
+      (doc.getElementById("arenaJson") as FakeElement).disabled = true;
+      (doc.getElementById("arenaCsv") as FakeElement).disabled = true;
+      const mgr = runInlineScript(`${regionOf("lz-drawers")}; lzMakeDrawers({ expanded: () => [], focusables: () => [], active: () => null })`, {}) as { opening(n: string): void; register(n: string, api: { isOpen(): boolean; close(r?: boolean): void }): void; escape(): boolean; active(): string | null };
+      const downloads: Array<{ name: string; text: string }> = [];
+      const created: FakeElement[] = [];
+      const realCreate = doc.createElement.bind(doc);
+      doc.createElement = (tag: string): FakeElement => {
+        const node = realCreate(tag);
+        if (tag === "a") { created.push(node); (node as unknown as { click: () => void }).click = () => downloads.push({ name: (node as unknown as { download: string }).download, text: String((node as unknown as { blobText: string }).blobText) }); }
+        return node;
+      };
+      const window: Record<string, unknown> = { LazarusDrawers: mgr, LazarusPresets: presets };
+      runInlineScript(script(), {
+        document: doc,
+        window,
+        fetch: fetchImpl,
+        Blob: class { constructor(readonly parts: string[]) { lastBlob = parts.join(""); } },
+        URL: { createObjectURL: () => { created.at(-1) && ((created.at(-1) as unknown as { blobText: string }).blobText = lastBlob); return "blob:x"; }, revokeObjectURL: () => undefined },
+      });
+      const get = (id: string): FakeElement => doc.getElementById(id) as FakeElement;
+      return { doc, window, mgr, get, downloads, focused: () => focused };
+    };
+    let lastBlob = "";
+    const sseResponse = (frames: unknown[]): unknown => {
+      const bytes = new TextEncoder().encode(frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join(""));
+      let sent = false;
+      return { ok: true, status: 200, body: { getReader: () => ({ read: () => (sent ? Promise.resolve({ done: true }) : ((sent = true), Promise.resolve({ done: false, value: bytes }))) }) } };
+    };
+    const PRESETS = ["legacyFrankensteinEngine", "stringHash32", "legacyReadConfigCb", "legacyPromiseChain", "legacyLeakyMutator", "legacyBufferPacket"].map((name) => ({ name, code: name === "legacyBufferPacket" ? "var a = new Buffer(1);" : `// ${name}\nvar a = 1;`, schema: '{"n":"integer"}' }));
+    const settle = async (ms = 30): Promise<void> => {
+      await new Promise((r) => setTimeout(r, ms));
+    };
+
+    it("opens and closes like the other drawers: one at a time, scrim and Escape, focus back on the button", () => {
+      const m = mount(() => Promise.reject(new Error("no network")), PRESETS);
+      let dnaOpen = true;
+      m.mgr.register("dna", { isOpen: () => dnaOpen, close: () => { dnaOpen = false; } });
+      m.get("arenaBtn").click();
+      expect([m.get("arenaDrawer").hidden, m.get("arenaScrim").hidden, m.get("arenaBtn").getAttribute("aria-expanded"), dnaOpen, m.mgr.active(), m.focused()]).toEqual([false, false, "true", false, "arena", "arenaClose"]);
+      expect(m.mgr.escape()).toBe(true);
+      expect([m.get("arenaDrawer").hidden, m.get("arenaScrim").hidden, m.get("arenaBtn").getAttribute("aria-expanded"), m.focused()]).toEqual([true, true, "false", "arenaBtn"]);
+      m.get("arenaBtn").click();
+      m.get("arenaScrim").click();
+      expect(m.get("arenaDrawer").hidden).toBe(true);
+      m.get("arenaBtn").click();
+      m.get("arenaClose").click();
+      expect(m.get("arenaDrawer").hidden).toBe(true);
+    });
+    it("lists the six specimens as queued rows before anything runs, with the export buttons disabled", () => {
+      const m = mount(() => Promise.reject(new Error("no network")), PRESETS);
+      const rows = m.get("arenaRows").children;
+      expect(rows.map((r) => r.dataset["specimen"])).toEqual(["legacyFrankensteinEngine", "stringHash32", "legacyReadConfigCb", "legacyPromiseChain", "legacyLeakyMutator", "legacyBufferPacket"]);
+      expect(rows.every((r) => r.dataset["state"] === "queued" && r.children.length === 6)).toBe(true);
+      expect([m.get("arenaJson").disabled, m.get("arenaCsv").disabled]).toEqual([true, true]);
+    });
+    it("runs six live resurrections one after another, fills each row from its own result, and exports the scorecard", async () => {
+      const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
+      let running = 0;
+      let overlapped = false;
+      const fetchImpl = async (url: string, init: { body?: string }): Promise<unknown> => {
+        const body = JSON.parse(init.body ?? "{}") as Record<string, unknown>;
+        calls.push({ url, body });
+        if (url === "/api/verify-certificate") return { ok: true, json: () => Promise.resolve({ valid: body["resurrectedCode"] !== "BAD" }) };
+        running++;
+        if (running > 1) overlapped = true;
+        await settle(5);
+        running--;
+        const name = String(body["name"]);
+        const result = name === "legacyPromiseChain" ? { success: false } : name === "legacyReadConfigCb" ? { ...GOOD, branchCoverage: undefined, purityProof: undefined, modernCode: name } : { ...GOOD, modernCode: name };
+        return sseResponse([{ kind: "event", event: {} }, { kind: "result", result }]);
+      };
+      const m = mount(fetchImpl, PRESETS);
+      m.get("arenaRun").click();
+      expect(m.get("arenaRun").disabled).toBe(true);
+      await settle(400);
+      expect(overlapped).toBe(false);
+      const posts = calls.filter((c) => c.url === "/api/resurrect");
+      expect(posts.map((c) => c.body["name"])).toEqual(PRESETS.map((p) => p.name));
+      expect(posts.every((c) => c.body["legacyCode"] !== undefined && typeof c.body["schema"] === "object" && c.body["fuzzRuns"] === 100)).toBe(true);
+      const rows = m.get("arenaRows").children;
+      const texts = (r: FakeElement): string[] => r.children.slice(1).map((td) => td.textContent);
+      expect(texts(rows[0] as FakeElement)).toEqual(["Object.is \u00b7 100 runs", "3/3", "Purity proven, proto-pollution blocked, 1 global leak fixed", "0 errors", "verified"]);
+      expect(texts(rows[2] as FakeElement)).toEqual(["Object.is \u00b7 100 runs", "n/a", "n/a (async)", "0 errors", "verified"]);
+      expect(texts(rows[3] as FakeElement)[0]).toBe("NOT PROVEN");
+      expect(rows.map((r) => r.dataset["state"])).toEqual(["done", "done", "done", "done", "done", "done"]);
+      expect(m.get("arenaStatus").textContent).toBe("Done: 5 of 6 specimens fully verified (parity, tsc --strict, Ed25519).");
+      expect([m.get("arenaRun").disabled, m.get("arenaJson").disabled, m.get("arenaCsv").disabled]).toEqual([false, false, false]);
+      m.get("arenaJson").click();
+      m.get("arenaCsv").click();
+      expect(m.downloads.map((d) => d.name)).toEqual(["lazarus-benchmark-arena.json", "lazarus-benchmark-arena.csv"]);
+      const json = JSON.parse(m.downloads[0]?.text ?? "") as { specimens: number; fullyVerified: number; rows: Array<{ name: string }> };
+      expect(json).toMatchObject({ specimens: 6, fullyVerified: 5 });
+      expect(json.rows.map((r) => r.name)).toEqual(PRESETS.map((p) => p.name));
+      expect((m.downloads[1]?.text ?? "").split("\r\n")).toHaveLength(8);
+    });
+    it("shows a failed request in its row and keeps going with the next specimen", async () => {
+      let n = 0;
+      const m = mount(async (url) => {
+        if (url === "/api/verify-certificate") return { ok: true, json: () => Promise.resolve({ valid: true }) };
+        n++;
+        if (n === 1) throw new Error("HTTP 500");
+        return sseResponse([{ kind: "result", result: { ...GOOD } }]);
+      }, PRESETS);
+      m.get("arenaRun").click();
+      await settle(300);
+      const rows = m.get("arenaRows").children;
+      expect(rows[0]?.dataset["state"]).toBe("error");
+      expect(rows[0]?.children[1]?.textContent).toBe("FAILED: HTTP 500");
+      expect(rows[5]?.dataset["state"]).toBe("done");
+      expect(m.get("arenaStatus").textContent).toBe("Done: 5 of 6 specimens fully verified (parity, tsc --strict, Ed25519).");
+    });
+    it("reports a specimen that is not in the Tab 1 selector instead of inventing a row", async () => {
+      const m = mount(async () => sseResponse([{ kind: "result", result: GOOD }]), PRESETS.slice(1));
+      m.get("arenaRun").click();
+      await settle(300);
+      expect(m.get("arenaRows").children[0]?.children[1]?.textContent).toBe("FAILED: preset legacyFrankensteinEngine is not in the Tab 1 selector");
+    });
+    it("renders the Migration Wave Plan strip from a result, and hides it on null", () => {
+      const m = mount(() => Promise.reject(new Error("x")), PRESETS);
+      const api = m.window["LazarusV22"] as { renderWaves(plan: unknown): void };
+      const file = (path: string, role: string): Record<string, unknown> => ({ path, esmPath: path, role, dependsOn: [], rationale: `${path} because` });
+      const wave = (n: number, title: string, risk: string, files: unknown[]): Record<string, unknown> => ({ wave: n, title, risk, rationale: `why ${n}`, files, debtBefore: 58, debtAfter: 24, debtReduction: 34 });
+      api.renderWaves({ totalFiles: 2, totalDebtBefore: 58, totalDebtAfter: 0, totalDebtReduction: 58, waves: [wave(1, "Wave 1 \u00b7 Pure Leaves", "Low", [file("money.cjs", "leaf")]), wave(2, "Wave 2 \u00b7 Mid-Tier Modules", "Low", []), wave(3, "Wave 3 \u00b7 Circular SCCs & Entry", "High", [file("<img src=x onerror=alert(1)>.cjs", "entry")])] });
+      expect(m.get("waveStrip").hidden).toBe(false);
+      expect(m.get("waveSummary").textContent).toBe("2 modules in 3 PR waves \u00b7 Legacy Debt 58 \u2192 0 (-58)");
+      const cards = m.get("waveCards").children;
+      expect(cards.map((c) => c.dataset["wave"])).toEqual(["1", "2", "3"]);
+      expect(cards[0]?.textContent).toContain("Wave 1 \u00b7 Pure Leaves Low riskwhy 1money.cjs \u00b7 leafmoney.cjs becauseLegacy Debt 58 \u2192 24 (-34)");
+      expect(cards[1]?.textContent).toContain("Nothing to migrate in this wave");
+      expect(cards[2]?.querySelector(".wave-risk")?.className).toBe("wave-risk high");
+      expect(cards[2]?.textContent).toContain("<img src=x onerror=alert(1)>.cjs");
+      api.renderWaves(null);
+      expect([m.get("waveStrip").hidden, m.get("waveCards").children.length]).toEqual([true, 0]);
+    });
+  });
+
+  describe("markup, placement and the Tab 3 invariants", () => {
+    it("adds a header button, one drawer registered as 'arena', and no tab", () => {
+      expect(html).toContain('<button type="button" class="hdr-btn" id="arenaBtn" aria-haspopup="dialog" aria-controls="arenaDrawer" aria-expanded="false"');
+      expect(html).toContain('<aside class="dna-drawer" id="arenaDrawer" role="dialog" aria-modal="true" aria-labelledby="arenaTitle" hidden>');
+      expect(html).toContain('<div class="dna-scrim" id="arenaScrim" hidden></div>');
+      expect(html).toContain('const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer" };');
+      expect(html).toContain('mgr.register("arena"');
+      for (const text of ["Benchmark Arena", "Run Live Suite", "Export JSON", "Export CSV"]) expect(html).toContain(text);
+      expect([...html.matchAll(/role="tab"/g)]).toHaveLength(3);
+      expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
+    });
+    it("puts the Migration Wave Plan strip in Tab 2 right below the Module Inspector", () => {
+      const pane = between('<div class="studio-pane" id="pane-graph"', '<div class="studio-pane" id="pane-redteam"');
+      const inspector = pane.indexOf('id="moduleInspector"');
+      const strip = pane.indexOf('<section class="wave-strip" id="waveStrip" role="region" aria-label="Migration Wave Plan"');
+      const log = pane.indexOf('id="graphLog"');
+      expect(inspector).toBeGreaterThan(0);
+      expect(strip).toBeGreaterThan(inspector);
+      expect(log).toBeGreaterThan(strip);
+      expect(pane.slice(inspector, strip)).not.toContain("<section");
+      expect(html).toContain('window.LazarusV22.renderWaves(r.migrationWaves || null);');
+    });
+    it("ships the legacyBufferPacket preset as Preset 17 and the Arena helpers for it", () => {
+      expect(html).toContain('value: "legacyBufferPacket"');
+      expect(html).toMatch(/label: "Preset 17: Buffer CVE Exorcist \([^"]*\)"/);
+      expect(html).toContain("window.LazarusPresets = extraPresets;");
+      expect(html).toContain('{ name: "legacyBufferPacket", label: "new Buffer() CVE" }');
+    });
+    it("loads its one script before the stale-proof script and keeps its CSS outside the Red-Team region", () => {
+      expect(html.indexOf("/* lz-v22:start */")).toBeGreaterThan(html.indexOf("/* lz-v20:end */"));
+      expect(html.indexOf("/* lz-v22:end */")).toBeLessThan(html.indexOf("/* lz-stale:start */"));
+      expect(html.lastIndexOf("<script>")).toBeLessThan(html.indexOf("/* lz-stale:start */"));
+      expect(html.indexOf("/* ---- V22:")).toBeLessThan(html.indexOf("/* ---- Red-Team Lab"));
+      expect(html.indexOf('id="arenaDrawer"')).toBeGreaterThan(html.indexOf('<div class="dna-scrim"'));
+    });
+    it("keeps unique ids and leaves Tab 3 Red-Team byte-identical (the three SHA-256 invariants)", () => {
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+      expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
+      expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
+      const tab3 = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+      expect(sha(tab3)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
+      expect(tab3).not.toMatch(/arena|LazarusV22|waveStrip|legacyBufferPacket/i);
+      expect(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"')).not.toMatch(/arena|waveStrip|migration/i);
+    });
+    it("shows 33 Kiro Specs, a numeric tests badge and adds no dependency", () => {
+      expect(html).toContain('<span class="proof-badge" id="badgeSpecs">33 Kiro Specs</span>');
+      expect(html).toMatch(/<span class="proof-badge" id="badgeTests">\d+ Verified Tests<\/span>/);
+      const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
+      expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
+    });
   });
 });

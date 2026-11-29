@@ -12,7 +12,7 @@ import type { ProbeExecutor } from "../sandbox/types.js";
 import { decodeTagged } from "../sandbox/tagged.js";
 import { inheritanceParentOf, scopeGuardOf, superCallOf, type SuperCall } from "./es5-idioms.js";
 import { leakSites } from "./purity-audit.js";
-import { buildProtoGuard, findProtoPollutionSites } from "./security-exorcist.js";
+import { buildProtoGuard, findBufferCtorSites, findProtoPollutionSites } from "./security-exorcist.js";
 import {
   analyze,
   inferType,
@@ -43,6 +43,8 @@ export const RULE_LADDERS = {
   "global-leak-fix": ["declare", "off"],
   /** V19 security pillar: an unguarded `for (k in src) { dst[k] = src[k]; }` copy loop skips `__proto__`, `constructor` and `prototype`. */
   "proto-pollution-guard": ["guard", "off"],
+  /** V22 CVE pillar: deprecated `new Buffer(size)` (DEP0005) becomes `Buffer.alloc(size)`, `new Buffer(data)` becomes `Buffer.from(data)`. */
+  "buffer-ctor-fix": ["fix", "off"],
 } as const;
 
 export type RuleId = keyof typeof RULE_LADDERS;
@@ -57,6 +59,7 @@ export const RULE_ORDER: readonly RuleId[] = [
   "function-arrow",
   "bitor0-trunc",
   "loose-equality",
+  "buffer-ctor-fix",
   "proto-pollution-guard",
   "global-leak-fix",
 ];
@@ -71,6 +74,7 @@ export const RISK_ORDER: readonly RuleId[] = [
   "prototype-class",
   "proto-pollution-guard",
   "global-leak-fix",
+  "buffer-ctor-fix",
   "var-scoping",
 ];
 
@@ -85,6 +89,7 @@ export function defaultLevels(): RuleLevels {
     "loose-equality": 0,
     "global-leak-fix": 0,
     "proto-pollution-guard": 0,
+    "buffer-ctor-fix": 0,
   };
 }
 
@@ -146,7 +151,7 @@ export interface AppliedRewrite {
 }
 
 export interface FlaggedSite {
-  readonly kind: "loose-equality" | "var-kept" | "dynamic-scope" | "prototype-kept" | "global-leak" | "proto-pollution";
+  readonly kind: "loose-equality" | "var-kept" | "dynamic-scope" | "prototype-kept" | "global-leak" | "proto-pollution" | "deprecated-buffer" | "deprecated-buffer";
   readonly line: number;
   readonly text: string;
   readonly reason: string;
@@ -894,6 +899,53 @@ function ruleProtoPollutionGuard(a: Analysis, guard: boolean, applied: AppliedRe
     );
   }
 }// ---------------------------------------------------------------------------
+// Rule: buffer-ctor-fix (V22 CVE pillar)
+// ---------------------------------------------------------------------------
+/**
+ * `new Buffer(size)` hands out uninitialized memory (CVE-prone, DEP0005): `Buffer.alloc(size)` zero-fills. `new Buffer(string | array, enc?)` is
+ * `Buffer.from(...)`. One plain reference of unknown type becomes `typeof x === "number" ? Buffer.alloc(x) : Buffer.from(x)`, which behaves like the
+ * legacy constructor for both. Anything else is kept and flagged.
+ */
+function ruleBufferCtorFix(a: Analysis, fix: boolean, applied: AppliedRewrite[], flagged: FlaggedSite[]): void {
+  const buffer = (method: "alloc" | "from", args: Array<ESTree.Expression | ESTree.SpreadElement>): ESTree.CallExpression => call(member(ident("Buffer"), method), args);
+  for (const site of findBufferCtorSites(a)) {
+    if (!fix || site.kind === "kept") {
+      flagged.push({ kind: "deprecated-buffer", line: site.line, text: site.text, reason: site.keptBecause ?? "the rule is rolled back for this specimen" });
+      continue;
+    }
+    const node = site.node;
+    const args = node.arguments;
+    const first = args[0] as ESTree.Expression;
+    let replacement: ESTree.Expression;
+    if (site.kind === "alloc") replacement = buffer("alloc", args);
+    else if (site.kind === "from") replacement = buffer("from", args);
+    else {
+      replacement = {
+        type: "ConditionalExpression",
+        test: { type: "BinaryExpression", operator: "===", left: { type: "UnaryExpression", operator: "typeof", prefix: true, argument: first }, right: { type: "Literal", value: "number", raw: "\"number\"" } },
+        consequent: buffer("alloc", [first]),
+        alternate: buffer("from", [first]),
+      };
+    }
+    const before = gen(node);
+    replaceNode(node, replacement);
+    applied.push(
+      track(
+        {
+          rule: "buffer-ctor-fix",
+          variant: "fix",
+          line: site.line,
+          before,
+          after: gen(node),
+          speculative: false,
+          note: site.kind === "alloc" ? "new Buffer(size) could expose uninitialized memory; Buffer.alloc(size) is zero-filled" : "new Buffer(data) is deprecated (DEP0005); Buffer.from(data) copies the same bytes",
+        },
+        node
+      )
+    );
+  }
+}
+// ---------------------------------------------------------------------------
 // Rule: loose-equality
 // ---------------------------------------------------------------------------
 
@@ -1371,6 +1423,7 @@ export function modernize(source: string, options: ModernizeOptions = {}): Moder
   // one statement and keeps every other node, and its position, as parsed. A site whose nodes lost their position is kept.
   ruleGlobalLeakFix(analyze(ast), on("global-leak-fix"), options.inputs ?? [], applied, flagged);
   ruleProtoPollutionGuard(analyze(ast), on("proto-pollution-guard"), applied, flagged);
+  ruleBufferCtorFix(analyze(ast), on("buffer-ctor-fix"), applied, flagged);
   if (on("arguments-rest")) ruleArgumentsRest(analyze(ast), applied);
   if (on("apply-spread")) ruleApplySpread(analyze(ast), levels["apply-spread"], applied);
   if (on("function-arrow")) ruleFunctionArrow(analyze(ast), applied);

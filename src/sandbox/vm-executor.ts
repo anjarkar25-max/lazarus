@@ -12,6 +12,7 @@ import { types } from "node:util";
 import { SandboxError } from "./errors.js";
 import type { ProbeExecutor, ProbeParams, ProbeResult } from "./types.js";
 import { VIRTUAL_REQUIRE_SOURCE } from "./virtual-fs.js";
+import { BUFFER_SHIM_SOURCE } from "./buffer-shim.js";
 
 /** vm-level budget. The pool's watchdog (3000 ms) is the hard outer limit. */
 export const VM_TIMEOUT_MS = 2800;
@@ -152,6 +153,7 @@ ${VIRTUAL_REQUIRE_SOURCE}
   delete g.__lzTagged;
   Object.defineProperty(g, "console", { value: { log: log, info: log, debug: log, warn: error, error: error }, writable: true, configurable: true, enumerable: false });
   Object.defineProperty(g, "process", { value: { env: {} }, writable: true, configurable: true, enumerable: false });
+  ${BUFFER_SHIM_SOURCE}
   if (g.__lzFiles !== undefined) installVirtualRequire(g, g.__lzFiles, g.__lzEntry);
   delete g.__lzFiles;
   delete g.__lzEntry;

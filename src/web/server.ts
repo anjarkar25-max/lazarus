@@ -7,6 +7,7 @@ import { TRACE_TOOLS, type WireTrace } from "../crew/orchestrator.js";
 import { plural } from "../text/plural.js";
 import { RedTeamBodySchema, runRedTeam } from "../sandbox/redteam.js";
 import { randomInt, randomUUID } from "node:crypto";
+import { planMigrationWaves } from "../crew/migration-waves.js";
 import { resurrectGraph, type GraphProgress, type GraphResurrectionResult } from "../crew/graph-resurrector.js";
 import { buildGraphBundle, graphBundleZip, type GraphBundle } from "../exporter/graph-bundle.js";
 import { validateVirtualFiles } from "../sandbox/virtual-fs.js";
@@ -564,6 +565,8 @@ function summarizeGraph(result: GraphResurrectionResult, bundleId: string | unde
     })),
     ...(result.typecheck !== undefined ? { typecheck: result.typecheck } : {}),
     ...(result.apiContract !== undefined ? { apiContract: result.apiContract } : {}),
+    // V22: the wave-by-wave PR rollout (additive).
+    ...(result.success && result.graph.files.length > 0 ? { migrationWaves: planMigrationWaves(result.graph, Object.fromEntries(result.files.map((f) => [f.path, f.legacyCode])), result.name) } : {}),
     ...(result.success
       ? debtOfSources(Object.fromEntries(result.files.map((f) => [f.path, f.legacyCode])), result.name, {
           verified: result.parity?.passed === true && result.typecheck?.errorCount === 0 && (result.apiContract?.breakingChanges ?? 0) === 0,
