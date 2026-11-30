@@ -1,8 +1,8 @@
-﻿# Lazarus — Autonomous Legacy & Dead-Dependency Resurrection Engine
+# Lazarus — Autonomous Legacy & Dead-Dependency Resurrection Engine
 
 > **Kiroween Hackathon 2026 (Frankenstein Category)** | **Live Studio:** [lazarus-yf0a.onrender.com](https://lazarus-yf0a.onrender.com) | **Companion Kiro Crew App:** [lazarus-kiro-crew](https://github.com/anjarkar25-max/lazarus-kiro-crew) | **MIT License**
 >
-> **1,738 verified tests** (`1,961` combined with `lazarus-kiro-crew`'s 223 tests) · **362-Check Live Headless Browser E2E Suite (`0` errors)** · **34 `.kiro/specs/` suites** · **Installable Kiro Power (`power-lazarus/`)** · **4 `.kiro/hooks/`** · **4-Agent Kiro Crew** · **Custom `lazarus-sandbox` MCP Server** · **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** · **Live AST Branch-Coverage Proof** · **Offline WebCrypto Ed25519** · **SARIF 2.1.0 (`LAZ001`–`LAZ012`)** · **`tsc --strict: 0 errors`**
+> **1,816 verified tests** (`2,039` combined with `lazarus-kiro-crew`'s 223 tests) · **397-Check Live Headless Browser E2E Suite (`0` errors)** · **35 `.kiro/specs/` suites** · **Installable Kiro Power (`power-lazarus/`)** · **4 `.kiro/hooks/`** · **4-Agent Kiro Crew** · **Custom `lazarus-sandbox` MCP Server** · **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** · **Live AST Branch-Coverage Proof** · **Offline WebCrypto Ed25519** · **SARIF 2.1.0 (`LAZ001`–`LAZ013`)** · **`tsc --strict: 0 errors`**
 
 Lazarus ingests unmaintained legacy ES5/CommonJS JavaScript—single files, **Node.js `new Buffer()` CVEs & `eval()` hazards**, **prototype-pollution & undeclared global leaks**, **ES5 prototype inheritance / `arguments` / `.apply()`**, **Node.js error-first `(err, res)` callbacks**, **Promise `.then().catch()` chains**, **multi-file & circular `require()` dependency graphs** (drag-and-drop upload or live **GitHub Folder URL**), zero-config pastes, **Famous npm Graveyard Classics** (`left-pad`, `is-number`, `ms`, `decamelize`, `pad-left`), or local directories via **CLI**—and autonomously resurrects them into strict ES2022/TypeScript (or zero-build Typed JSDoc `.mjs` / CJS-compat `.cts`) backed by **mathematical, structural, and cryptographic proof**:
 
@@ -22,14 +22,14 @@ flowchart TD
     D --> E["Exorcist Agent<br/>Seeded Exact Object.is fast-check Fuzzer + AST Branch-Coverage Heatmap + 12-Case Edge Gauntlet + Purity Auditor"]
     E -- "Counterexample Found<br/>Rule Blame + Speculative Rollback" --> D
     E -- "100% Exact Parity, Branches & Security Proven" --> F["Mutation Auditor + Naive AI Trap + Perf Parity + Public API Contract Guard + Multi-Target tsc --strict / --checkJs<br/>Time-Travel Stepper + Benchmark Arena + Offline WebCrypto Ed25519 + Zero Compiler Errors"]
-    F --> G["PR Preview + Offline RESURRECTION_REPORT.html + MIGRATION_PLAN.md + #proof= Permalink + SARIF 2.1.0 (LAZ001-LAZ012) + lazarus-gate.yml + .zip Archive<br/>Typed .ts / .mjs / .cts, tsconfig.json, git-apply Patch, Seeded Vitest Suite & SVG Shield"]
+    F --> G["PR Preview + Offline RESURRECTION_REPORT.html + MIGRATION_PLAN.md + #proof= Permalink + SARIF 2.1.0 (LAZ001-LAZ013) + lazarus-gate.yml + .zip Archive<br/>Typed .ts / .mjs / .cts, tsconfig.json, git-apply Patch, Seeded Vitest Suite & SVG Shield"]
 ```
 
 ## Quick Start
 
 ```bash
 npm install
-npm test                                                                                   # 1,738 verified unit & integration tests
+npm test                                                                                   # 1,816 verified unit & integration tests
 npm run test:e2e                                                                           # 362-check live headless browser E2E suite (0 errors)
 npm start                                                                                  # Build worker & launch Lazarus Studio on http://localhost:3000
 npm run mcp                                                                                # Start stdio MCP server (lazarus-sandbox)
@@ -65,8 +65,8 @@ npm run resurrect -- ./examples/legacy-circular-ledger --out ./out-project      
 ## Lazarus Studio V23 (34-Spec Finale) Highlights
 
 - **Multi-Target Output Switcher (`src/crew/ts-emit.ts`, `POST /api/emit-target`):** Switch live between **Strict TS `.ts`**, zero-build **Typed JSDoc ES2022 `.mjs`** (verified via `tsc --checkJs` + Acorn AST equivalence), and **CJS-Compat `.cts`**—removing adoption friction for legacy Node repos without a TS build step.
-- **Production CI Gate (`--fail-on <high|medium>`, `lazarus-gate.yml`):** Enforce SARIF 2.1.0 security checks (`LAZ001`–`LAZ012`) directly in GitHub Actions with one-click copyable workflow YAML inside the SARIF / CI Gate drawer.
+- **Production CI Gate (`--fail-on <high|medium>`, `lazarus-gate.yml`):** Enforce SARIF 2.1.0 security checks (`LAZ001`–`LAZ013`) directly in GitHub Actions with one-click copyable workflow YAML inside the SARIF / CI Gate drawer.
 - **5-Step Flagship Tour & 1366px Product Polish:** One-click guided run through `legacyFrankensteinEngine` → Time-Travel Rollback → `100%` Branch Coverage → `12/12` Edge Gauntlet → Offline WebCrypto Ed25519, paired with clean single-row laptop navigation, idle-reclaimed sandbox worker pools, disconnect cancellation, and prebuilt JS workers for rock-solid cloud hosting.
 - **Tab 2 Migration Wave Planner, Node `new Buffer()` CVE Exorcist & Live Benchmark Arena:** Safe wave-by-wave PR plans (`MIGRATION_PLAN.md`), `LAZ011`–`LAZ012` CVE/eval detection, and an abortable 6-class live benchmark suite with CSV/JSON export.
-- **Kiro DNA Ecosystem Map, Installable Kiro Power & 4 v1 Hooks (`GET /api/kiro-dna`, `scripts/e2e-smoke.mjs`):** Visually maps all **34 `.kiro/specs/`**, 4 Crew personas, 4 hooks, 3 steering docs, `lazarus-sandbox` MCP, `power-lazarus/`, and `lazarus-kiro-crew` live from disk, verified by 362 automated headless browser E2E checks.
+- **Kiro DNA Ecosystem Map, Installable Kiro Power & 4 v1 Hooks (`GET /api/kiro-dna`, `scripts/e2e-smoke.mjs`):** Visually maps all **35 `.kiro/specs/`**, 4 Crew personas, 4 hooks, 3 steering docs, `lazarus-sandbox` MCP, `power-lazarus/`, and `lazarus-kiro-crew` live from disk, verified by 362 automated headless browser E2E checks.
 

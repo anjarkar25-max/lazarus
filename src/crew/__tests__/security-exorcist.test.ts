@@ -219,7 +219,7 @@ describe("SARIF LAZ009 PrototypePollutionRisk and LAZ010 LooseEqualityCoercion (
 
   it("keeps LAZ001 to LAZ008 as they were and adds the two rules after them", () => {
     expect(SARIF_RULES.map((r) => r.id)).toEqual(["LAZ001", "LAZ002", "LAZ003", "LAZ004", "LAZ005", "LAZ006", "LAZ007"]);
-    expect(SARIF_EXTENSION_RULES.map((r) => r.id)).toEqual(["LAZ008", "LAZ009", "LAZ010", "LAZ011", "LAZ012"]);
+    expect(SARIF_EXTENSION_RULES.map((r) => r.id)).toEqual(["LAZ008", "LAZ009", "LAZ010", "LAZ011", "LAZ012", "LAZ013"]);
     expect(SARIF_EXTENSION_RULES[1]).toMatchObject({ id: "LAZ009", name: "PrototypePollutionRisk", defaultConfiguration: { level: "error" } });
     expect(SARIF_EXTENSION_RULES[2]).toMatchObject({ id: "LAZ010", name: "LooseEqualityCoercion", defaultConfiguration: { level: "warning" } });
   });
@@ -277,7 +277,7 @@ describe("SARIF LAZ009 PrototypePollutionRisk and LAZ010 LooseEqualityCoercion (
     out = "";
     expect(runAuditCli(["--help"], io)).toBe(0);
     expect(out).toContain("--security");
-    expect(out).toContain("LAZ001-LAZ012");
+    expect(out).toContain("LAZ001-LAZ013");
   });
 
   it("POST /api/audit-sarif takes the same option", async () => {

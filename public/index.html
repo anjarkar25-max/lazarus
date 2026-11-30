@@ -988,7 +988,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1738 Verified Tests</span>
+      <span class="proof-badge" id="badgeTests">1816 Verified Tests</span>
       <span class="proof-badge" id="badgeSpecs">35 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
@@ -6371,11 +6371,11 @@ function lzHealthGuard(deps) {
 /* lz-v23:end */
 </script>
 <script>
+(function () {
+  "use strict";
 /* lz-v24:start */
 // V24: Live-recording polish (Arena running timer and progress bar, clickable Mutants Killed pill, quick lazarus-gate.yml copy) and the
 // ReDoS Exorcised chip. textContent only, no frameworks.
-(function () {
-  "use strict";
   /** `running… 0.0s`: the elapsed text of the Arena row that is executing. */
   function lzArenaElapsedText(ms) { return "running\u2026 " + (Math.max(0, Number(ms) || 0) / 1000).toFixed(1) + "s"; }
   /** `2 / 6` and the filled share of the bar for the 1-based row that runs. */

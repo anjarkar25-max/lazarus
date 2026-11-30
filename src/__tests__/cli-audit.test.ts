@@ -508,8 +508,8 @@ describe("renderAuditWorkflow and renderGateWorkflow (V23)", () => {
     expect(upload).toContain("checkout_path: app");
     expect(upload.some((l) => l.startsWith("category: lazarus-"))).toBe(true);
   });
-  it.each(BOTH)("%s names LAZ001\u2013LAZ012 in its rule comment", (_name, yml) => {
-    expect(yml).toContain("Rules: LAZ001\u2013LAZ012");
+  it.each(BOTH)("%s names LAZ001\u2013LAZ013 in its rule comment", (_name, yml) => {
+    expect(yml).toContain("Rules: LAZ001\u2013LAZ013");
     expect(yml).toContain("LAZ011 new Buffer, LAZ012 eval");
     expect(yml).not.toContain("LAZ001-LAZ006");
   });

@@ -7,7 +7,7 @@ import { buildGraphBundle, graphBundleZip } from "../../exporter/graph-bundle.js
 import { readZip } from "../../exporter/zip.js";
 import { PooledProbeRunner } from "../../sandbox/pool.js";
 import { analyzeGraph, resurrectGraph } from "../graph-resurrector.js";
-import { planMigrationWaves } from "../migration-waves.js";
+import { ENTRYPOINTS_TITLE, WAVE_TITLES, planMigrationWaves, waveTitle } from "../migration-waves.js";
 
 const root = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), "../../..");
 const readProject = (dir: string): Record<string, string> => {
@@ -100,6 +100,35 @@ describe("planMigrationWaves: projected Legacy Debt", () => {
   });
 });
 
+describe("Wave 3 label (V24): Entrypoints for an acyclic graph, Circular SCCs & Entry only with a cycle", () => {
+  it("titles wave 3 `Entrypoints` for the invoice engine and the text pipeline (0 cycles)", () => {
+    for (const [files, name] of [[INVOICE, "legacy-invoice-engine"], [TEXT, "legacy-text-pipeline"]] as const) {
+      const p = plan(files, name);
+      expect(p.waves[2].cycleGroups).toEqual([]);
+      expect(p.waves[2].id).toBe("cycles-and-entry");
+      expect(p.waves[2].title).toBe("Wave 3 \u00b7 Entrypoints");
+      expect(p.waves.map((w) => w.title.slice(0, 6))).toEqual(["Wave 1", "Wave 2", "Wave 3"]);
+    }
+  });
+  it("keeps `Circular SCCs & Entry` for legacy-circular-ledger, which has a circular SCC", () => {
+    const p = plan(CIRCULAR, "legacy-circular-ledger");
+    expect(p.waves[2].cycleGroups).toHaveLength(1);
+    expect(p.waves[2].title).toBe("Wave 3 \u00b7 Circular SCCs & Entry");
+    expect(p.waves[2].title).toBe(WAVE_TITLES["cycles-and-entry"]);
+  });
+  it("waveTitle is pure: only the third wave changes, and only without a cycle", () => {
+    expect(waveTitle("cycles-and-entry", false)).toBe(ENTRYPOINTS_TITLE);
+    expect(waveTitle("cycles-and-entry", true)).toBe("Wave 3 \u00b7 Circular SCCs & Entry");
+    expect(waveTitle("pure-leaves", false)).toBe(WAVE_TITLES["pure-leaves"]);
+    expect(waveTitle("mid-tier", false)).toBe(WAVE_TITLES["mid-tier"]);
+    expect(plan(INVOICE, "x")).toEqual(plan(INVOICE, "x"));
+  });
+  it("MIGRATION_PLAN.md and the summary use the title the plan carries", () => {
+    const md = renderMigrationPlan(plan(INVOICE, "legacy-invoice-engine"));
+    expect(md).toContain("## Wave 3 \u00b7 Entrypoints (risk: Medium)");
+    expect(md).not.toContain("Circular SCCs");
+  });
+});
 describe("MIGRATION_PLAN.md", () => {
   it("renders the wave table, per-wave checklist and cycle note as plain text", () => {
     const md = renderMigrationPlan(plan(CIRCULAR, "legacy-circular-ledger"));

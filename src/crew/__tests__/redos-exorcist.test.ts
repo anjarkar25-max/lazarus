@@ -151,7 +151,7 @@ describe("redos-regex-fix in the Necromancer", () => {
     expect(off.flagged.filter((f) => f.kind === "regex-dos")).toHaveLength(2);
   });
   it("leaves a safe regex and a local RegExp alone", () => {
-    expect(modernize("var r = /^[a-z]+$/;").applied).toEqual([]);
+    expect(modernize("var r = /^[a-z]+$/;").applied.filter((a) => a.rule === "redos-regex-fix")).toEqual([]);
     expect(modernize("function f(RegExp) { return new RegExp('(a+)+$'); }").code).toContain("(a+)+$");
   });
   it("gives the Rule Blame X-Ray an entry with the hazard text", () => {

@@ -189,6 +189,17 @@ describe("readKiroDna (live repository)", () => {
     expect(html).toContain(SPEC_BADGE);
     expect(resolveKiroDocument(repoRoot, "v22-waves-cve-and-arena", "requirements")).toContain("# Requirements: V22 Migration Waves, the Buffer CVE Exorcist and the Live Benchmark Arena");
   });
+  it("includes the V24 redos-xray-and-ux-polish spec, the 35th, with all three documents and every task ticked", () => {
+    const v24 = dna.specs.find((s) => s.name === "v24-redos-xray-and-ux-polish");
+    expect(v24).toMatchObject({ documents: { requirements: true, design: true, tasks: true }, requirementStyle: "R-headings", requirementCount: 4 });
+    expect(v24?.taskCount).toBe(14);
+    expect(v24?.tasksDone).toBe(v24?.taskCount);
+    expect(dna.specCount).toBeGreaterThanOrEqual(35);
+    expect(dna.specCount).toBe(SPEC_COUNT);
+    const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
+    expect(html).toContain(SPEC_BADGE);
+    expect(resolveKiroDocument(repoRoot, "v24-redos-xray-and-ux-polish", "requirements")).toContain("# Requirements: V24 ReDoS CVE Exorcist, Rule-Blame Diff X-Ray and Live-Recording UX Polish");
+  });
   it("keeps the static header badge in sync with .kiro/specs (what kiro-dna-sync-check runs)", () => {
     const html = fs.readFileSync(nodePath.join(repoRoot, "public", "index.html"), "utf8");
     expect(html).toContain(`<span class="proof-badge" id="badgeSpecs">${specDirs.length} Kiro Specs</span>`);

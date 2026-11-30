@@ -1046,7 +1046,7 @@ async function main() {
     await step("V23: the SARIF drawer offers the real lazarus-gate.yml with a copy button, inside the viewport", async () => {
       await evaluate(`document.getElementById("sarifBtn").click(); true`);
       await waitFor(`!document.getElementById("sarifDrawer").hidden`, "the SARIF drawer", 5_000);
-      check((await evaluate(`document.querySelector("#sarifTitle small").textContent`)).includes("LAZ001\u2013LAZ012"), "the SARIF subtitle does not say LAZ001\u2013LAZ012");
+      check((await evaluate(`document.querySelector("#sarifTitle small").textContent`)).includes("LAZ001\u2013LAZ013"), "the SARIF subtitle does not say LAZ001\u2013LAZ013");
       await evaluate(`document.getElementById("sarifRun").click(); true`);
       await waitFor(`!document.getElementById("gateBox").hidden && !document.getElementById("gateCopyBtn").disabled`, "the gate workflow box", 60_000);
       await sleep(450); // the drawer slide-in animation (0.22 s) must be over before its box is measured
@@ -1088,6 +1088,125 @@ async function main() {
       await waitFor(`!document.getElementById("arenaStop").hidden`, "the second run", 5_000);
       await evaluate(`document.getElementById("arenaClose").click(); true`);
       await waitFor(`/^Stopped: /.test(document.getElementById("arenaStatus").textContent) && !document.getElementById("arenaRun").disabled`, "closing the drawer to stop the suite", 30_000);
+    });
+    // ---- 5e. V24: ReDoS CVE Exorcist, Rule-Blame X-Ray, live-recording polish ----
+    await step("V24: legacyRedosValidator (Preset 18) resurrects with redos-regex-fix, shows ReDoS Exorcised and the latency cliff, tsc --strict: 0 errors", async () => {
+      await load(VIEWPORTS[1]);
+      const labels = await evaluate(`Array.from(document.querySelectorAll("#presetSelect option")).map((o) => o.textContent).filter((t) => /ReDoS CVE Exorcist/.test(t))`);
+      check(labels.length === 1 && /^Preset 18: ReDoS CVE Exorcist/.test(labels[0]), `the selector label: ${JSON.stringify(labels)}`);
+      check((await evaluate(`document.getElementById("redosRow").hidden`)) === true, "the ReDoS row is visible before a run");
+      await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "legacyRedosValidator"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`window.__e2e.results.some((r) => r.name === "legacyRedosValidator")`, "the legacyRedosValidator result", 120_000);
+      await waitFor(`document.getElementById("tscBadge").textContent === "tsc --strict: 0 errors"`, "tsc --strict: 0 errors", 60_000);
+      const out = await evaluate(`(() => { const r = window.__e2e.results.find((x) => x.name === "legacyRedosValidator").detail; return { ok: r.success, exact: r.fuzzReport && r.fuzzReport.exact, proof: r.redosProof && { proven: r.redosProof.proven, timedOut: r.redosProof.attack && r.redosProof.attack.legacyTimedOut }, code: document.getElementById("modernOut").textContent, hidden: document.getElementById("redosRow").hidden, chip: document.getElementById("redosChip").textContent, readout: document.getElementById("redosReadout").textContent }; })()`);
+      check(out.ok && out.exact === true, `legacyRedosValidator: parity ${out.ok}, exact ${out.exact}`);
+      check(out.proof && out.proof.proven === true && out.proof.timedOut === true, `redosProof: ${JSON.stringify(out.proof)}`);
+      check(!out.hidden && out.chip === "ReDoS Exorcised", `ReDoS chip: hidden ${out.hidden}, text ${out.chip}`);
+      check(/legacy timeout > 400 ms/.test(out.readout) && /resurrected \d+ ms/.test(out.readout) && /identical result/.test(out.readout), `latency readout: ${out.readout}`);
+      check(/\/\^\(\[a-z0-9\]\+\)\$\/i/.test(out.code) && !/\)\+\$\/i/.test(out.code), `the resurrected code still has the nested quantifier: ${out.code.slice(0, 400)}`);
+      const l = await evaluate(LAYOUT);
+      check(l.scrollWidth <= l.vw && l.offenders.length === 0, `overflow with the ReDoS row: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
+    });
+    await step("V24: the X-Ray chips are keyboard-operable buttons: select shows the banner and highlights, switching moves it, selecting again clears it", async () => {
+      const chips = await evaluate(`Array.from(document.querySelectorAll("#xrayChips button")).map((b) => ({ rule: b.dataset.rule, tag: b.tagName, type: b.type, pressed: b.getAttribute("aria-pressed") }))`);
+      check(chips.length >= 2 && chips.every((c) => c.tag === "BUTTON" && c.type === "button" && c.pressed === "false"), `X-Ray chips: ${JSON.stringify(chips)}`);
+      check(chips.some((c) => c.rule === "redos-regex-fix"), `no redos-regex-fix chip: ${JSON.stringify(chips)}`);
+      const other = chips.find((c) => c.rule !== "redos-regex-fix").rule;
+      check((await evaluate(`document.getElementById("xrayBanner").hidden`)) === true, "the X-Ray banner is visible before a selection");
+      // Keyboard: focus the chip and press Enter.
+      await evaluate(`document.querySelector('#xrayChips button[data-rule="redos-regex-fix"]').focus(); true`);
+      check((await evaluate(`document.activeElement && document.activeElement.dataset && document.activeElement.dataset.rule`)) === "redos-regex-fix", "the X-Ray chip cannot take focus");
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: "\r" });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
+      await waitFor(`!document.getElementById("xrayBanner").hidden`, "the X-Ray banner after Enter on the chip", 5_000);
+      const on = await evaluate(`(() => { const b = document.getElementById("xrayBanner"); const diff = document.getElementById("legacyDiff"); return { text: b.textContent, inCard: document.getElementById("legacyDiffBlock").contains(b), before: !!(b.compareDocumentPosition(diff) & Node.DOCUMENT_POSITION_FOLLOWING), pressed: document.querySelector('#xrayChips button[data-rule="redos-regex-fix"]').getAttribute("aria-pressed"), marked: diff.querySelectorAll(".xray-applied").length, open: !document.getElementById("legacyDiffBlock").hidden }; })()`);
+      check(on.inCard && on.before && on.open, `the banner is not inside the diff card above the diff: ${JSON.stringify(on)}`);
+      check(/redos-regex-fix/.test(on.text) && /LAZ013/.test(on.text) && /backtrack/i.test(on.text), `banner text: ${on.text}`);
+      check(on.pressed === "true" && on.marked > 0, `pressed ${on.pressed}, highlighted rows ${on.marked}`);
+      await evaluate(`document.querySelector('#xrayChips button[data-rule="${other}"]').click(); true`);
+      const moved = await evaluate(`({ text: document.getElementById("xrayBanner").textContent, first: document.querySelector('#xrayChips button[data-rule="redos-regex-fix"]').getAttribute("aria-pressed"), second: document.querySelector('#xrayChips button[data-rule="${other}"]').getAttribute("aria-pressed") })`);
+      check(moved.text.includes(other) && !moved.text.includes("redos-regex-fix") && moved.first === "false" && moved.second === "true", `the banner did not move: ${JSON.stringify(moved)}`);
+      await evaluate(`document.querySelector('#xrayChips button[data-rule="${other}"]').click(); true`);
+      const off = await evaluate(`({ hidden: document.getElementById("xrayBanner").hidden, text: document.getElementById("xrayBanner").textContent, marked: document.querySelectorAll("#legacyDiff .xray-applied, #legacyDiff .xray-rolled-back").length, pressed: Array.from(document.querySelectorAll("#xrayChips button")).map((b) => b.getAttribute("aria-pressed")) })`);
+      check(off.hidden && off.text === "" && off.marked === 0 && off.pressed.every((x) => x === "false"), `the X-Ray did not clear: ${JSON.stringify(off)}`);
+    });
+    await step("V24: the MUTANTS KILLED hero pill is a runnable button that starts the mutation audit with one click (or Enter)", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success)`, "the stringHash32 result", 90_000);
+      await waitFor(`!document.getElementById("proofStrip").hidden && document.getElementById("pillMutants").dataset.runnable === "true"`, "the runnable Mutants Killed pill", 30_000);
+      const before = await evaluate(`(() => { const p = document.getElementById("pillMutants"); return { tag: p.tagName, text: p.lastElementChild.textContent, tabIndex: p.tabIndex, title: p.title, autopsyHidden: document.getElementById("mutAutopsy").hidden, borderStyle: getComputedStyle(p).borderStyle }; })()`);
+      check(before.tag === "BUTTON" && before.text === "run the audit" && before.tabIndex >= 0 && /mutation audit/.test(before.title) && before.autopsyHidden, `the pill before the click: ${JSON.stringify(before)}`);
+      check(before.borderStyle === "dashed", `the runnable pill has no visible affordance: ${before.borderStyle}`);
+      await evaluate(`window.__mutClicks = 0; document.getElementById("mutBtn").addEventListener("click", () => { window.__mutClicks++; }); document.getElementById("pillMutants").focus(); true`);
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: "\r" });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
+      await waitFor(`/\\d+\\/\\d+ killed/.test(document.getElementById("pillMutants").lastElementChild.textContent)`, "the Mutants Killed pill to report the audit", 90_000);
+      const after = await evaluate(`({ clicks: window.__mutClicks, tone: document.getElementById("pillMutants").dataset.tone, runnable: document.getElementById("pillMutants").dataset.runnable, score: document.getElementById("mutScore").textContent, autopsyHidden: document.getElementById("mutAutopsy").hidden, tones: ["pillParity", "pillMutants", "pillEd"].map((id) => document.getElementById(id).dataset.tone) })`);
+      check(after.clicks === 1, `#mutBtn was clicked ${after.clicks} times`);
+      check(after.tone === "ok" && after.runnable === "false" && /\d+\s*\/\s*\d+/.test(after.score) && after.autopsyHidden, `the pill after the audit: ${JSON.stringify(after)}`);
+      check(after.tones.every((t) => t === "ok"), `the hero pills are not green: ${JSON.stringify(after.tones)}`);
+      // Once the audit has run, the pill keeps its V18 behavior: it opens the Mutant Autopsy.
+      await evaluate(`document.getElementById("pillMutants").click(); true`);
+      await waitFor(`!document.getElementById("mutAutopsy").hidden`, "the Mutant Autopsy via the pill", 10_000);
+      check((await evaluate(`window.__mutClicks`)) === 1, "a second click started a second audit");
+    });
+    await step("V24: the Benchmark Arena shows a live `running… 0.0s` timer and the `k / 6` bar, and clears both on Stop and on close", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`document.getElementById("arenaBtn").click(); true`);
+      await waitFor(`!document.getElementById("arenaDrawer").hidden`, "the arena drawer", 5_000);
+      check((await evaluate(`document.getElementById("arenaProgress").hidden`)) === true, "the progress bar is visible before a run");
+      await evaluate(`document.getElementById("arenaRun").click(); true`);
+      await waitFor(`!!document.querySelector("#arenaRows .arena-badge.live")`, "the live running timer", 15_000);
+      const live = await evaluate(`(() => { const b = document.querySelector("#arenaRows .arena-badge.live"); const bar = document.getElementById("arenaProgress"); return { text: b.textContent, row: b.closest("tr").dataset.state, barHidden: bar.hidden, count: document.getElementById("arenaProgressText").textContent, now: bar.getAttribute("aria-valuenow"), role: bar.getAttribute("role"), width: document.getElementById("arenaProgressFill").style.width, animation: getComputedStyle(b).animationName }; })()`);
+      check(/^running\u2026 \d+\.\ds$/.test(live.text) && live.row === "running", `the running pill: ${JSON.stringify(live)}`);
+      check(!live.barHidden && live.count === "1 / 6" && live.now === "1" && live.role === "progressbar" && /^\d+%$/.test(live.width), `the progress bar: ${JSON.stringify(live)}`);
+      check(live.animation === "lzArenaPulse", `the pill is not animated: ${live.animation}`);
+      // The timer is a real clock: it advances while the row still runs.
+      await sleep(1300);
+      const later = await evaluate(`(() => { const b = document.querySelector("#arenaRows .arena-badge.live"); return b ? b.textContent : null; })()`);
+      if (later !== null) check(later !== live.text && parseFloat(later.replace(/[^0-9.]/g, "")) > parseFloat(live.text.replace(/[^0-9.]/g, "")), `the timer did not advance: ${live.text} -> ${later}`);
+      await evaluate(`document.getElementById("arenaStop").click(); true`);
+      await waitFor(`/^Stopped: /.test(document.getElementById("arenaStatus").textContent) && !document.getElementById("arenaRun").disabled`, "the suite to stop", 30_000);
+      const stopped = await evaluate(`({ barHidden: document.getElementById("arenaProgress").hidden, live: document.querySelectorAll("#arenaRows .arena-badge.live").length, running: document.querySelectorAll('#arenaRows tr[data-state="running"]').length, now: document.getElementById("arenaProgress").getAttribute("aria-valuenow") })`);
+      check(stopped.barHidden && stopped.live === 0 && stopped.running === 0 && stopped.now === "0", `Stop did not clear the indicators: ${JSON.stringify(stopped)}`);
+      await evaluate(`document.getElementById("arenaRun").click(); true`);
+      await waitFor(`!document.getElementById("arenaProgress").hidden`, "the bar on the second run", 15_000);
+      await evaluate(`document.getElementById("arenaClose").click(); true`);
+      await waitFor(`document.getElementById("arenaDrawer").hidden`, "the arena drawer to close", 5_000);
+      await waitFor(`document.getElementById("arenaProgress").hidden && document.querySelectorAll("#arenaRows .arena-badge.live").length === 0`, "closing the drawer to clear the indicators", 30_000);
+    });
+    await step("V24: the SARIF drawer has Copy lazarus-gate.yml beside Download .sarif, at the top, inside the viewport, and it copies the workflow", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`document.getElementById("sarifBtn").click(); true`);
+      await waitFor(`!document.getElementById("sarifDrawer").hidden`, "the SARIF drawer", 5_000);
+      await sleep(450);
+      const pre = await evaluate(`(() => { const q = document.getElementById("gateCopyQuick"), d = document.getElementById("sarifDownload"); const r = q.getBoundingClientRect(), box = document.getElementById("sarifDrawer").getBoundingClientRect(); return { next: d.nextElementSibling === q, disabled: q.disabled, text: q.textContent, top: r.top, bottom: r.bottom, right: r.right, vh: innerHeight, boxRight: box.right, vw: innerWidth, sameRow: Math.abs(r.top - d.getBoundingClientRect().top) < 40 }; })()`);
+      check(pre.next && pre.disabled && pre.text === "Copy lazarus-gate.yml" && pre.sameRow, `the quick button before the audit: ${JSON.stringify(pre)}`);
+      check(pre.top >= 0 && pre.bottom <= pre.vh && pre.right <= pre.vw && pre.bottom < pre.vh / 2, `the quick button is not at the top of the drawer: ${JSON.stringify(pre)}`);
+      await evaluate(`document.getElementById("sarifRun").click(); true`);
+      await waitFor(`!document.getElementById("gateBox").hidden && !document.getElementById("gateCopyBtn").disabled && !document.getElementById("gateCopyQuick").disabled`, "the gate workflow and the quick button", 60_000);
+      await evaluate(`document.getElementById("gateCopyQuick").click(); true`);
+      await waitFor(`/^Copied lazarus-gate\\.yml$|^Copy blocked by the browser$/.test(document.getElementById("gateCopyQuick").textContent)`, "the quick copy feedback", 5_000);
+      const post = await evaluate(`({ text: document.getElementById("gateCopyQuick").textContent, yaml: document.getElementById("gateYaml").textContent, still: !!document.getElementById("ciLog") && !!document.getElementById("gateCopyBtn"), subtitle: document.querySelector("#sarifTitle small").textContent })`);
+      check(/name: Lazarus Gate/.test(post.yaml) && /--fail-on high/.test(post.yaml) && post.still, `the gate workflow: ${post.yaml.slice(0, 120)}`);
+      check(post.subtitle.includes("LAZ001\u2013LAZ013"), `the SARIF subtitle: ${post.subtitle}`);
+      await waitFor(`document.getElementById("gateCopyQuick").textContent === "Copy lazarus-gate.yml"`, "the quick button to reset its label", 5_000);
+      const l = await evaluate(LAYOUT);
+      check(l.scrollWidth <= l.vw && l.offenders.length === 0, `the SARIF drawer overflows: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("sarifDrawer").hidden`, "the SARIF drawer to close", 5_000);
+    });
+    await step("V24: Tab 2 titles Wave 3 `Entrypoints` for an acyclic graph (legacy-invoice-engine)", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`document.querySelector('[data-studio-tab="graph"]').click(); true`);
+      await waitFor(`!document.getElementById("pane-graph").hidden`, "Tab 2", 5_000);
+      await evaluate(`(() => { const s = document.getElementById("graphPreset"); s.value = "invoice"; s.dispatchEvent(new Event("change")); return true; })()`);
+      await sleep(200);
+      await evaluate(`document.getElementById("graphRunBtn").click(); true`);
+      await waitFor(`!document.getElementById("waveStrip").hidden`, "the Migration Wave Plan strip", 90_000);
+      const titles = await evaluate(`Array.from(document.querySelectorAll("#waveStrip .wave-card h4")).map((h) => h.textContent)`);
+      check(titles.length === 3 && /Pure Leaves/.test(titles[0]) && /Mid-Tier/.test(titles[1]) && /Entrypoints/.test(titles[2]) && !/Circular/.test(titles[2]), `wave titles: ${JSON.stringify(titles)}`);
     });
     // ---- 6. Final layout sweep with the results on screen ----
     for (const vp of VIEWPORTS) {

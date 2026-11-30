@@ -4952,3 +4952,416 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
     });
   });
 });
+describe("V24 live-recording polish, ReDoS Exorcised readout and the Rule-Blame X-Ray banner (shipped scripts, minimal DOM)", () => {
+  const html = pageHtml.replace(/\r\n/g, "\n");
+  const regionOf = (name: string): string => {
+    const start = html.indexOf(`/* ${name}:start */`);
+    const end = html.indexOf(`/* ${name}:end */`);
+    expect(start, name).toBeGreaterThan(0);
+    expect(end, name).toBeGreaterThan(start);
+    return html.slice(start, end);
+  };
+  const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
+  const between = (a: string, b: string): string => {
+    const s = html.indexOf(a);
+    const e = html.indexOf(b, s + a.length);
+    expect(s).toBeGreaterThan(0);
+    expect(e).toBeGreaterThan(s);
+    return html.slice(s, e);
+  };
+  /** The whole lz-v24 script block (it is one IIFE that ends with the Tab 1 ReDoS readout). */
+  const v24Script = (): string => {
+    const start = html.lastIndexOf("<script>", html.indexOf("/* lz-v24:start */")) + "<script>".length;
+    return html.slice(start, html.indexOf("</script>", start));
+  };
+  const pure = (): Record<string, (...a: unknown[]) => unknown> => (runInlineScript(`${regionOf("lz-v24")}; ({ elapsed: lzArenaElapsedText, progress: lzArenaProgress, running: lzArenaRunningIndex, runnable: lzMutPillRunnable, chip: lzRedosChipText, readout: lzRedosReadout })`, {}) as Record<string, (...a: unknown[]) => unknown>);
+  const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+  describe("the pure helpers (shipped lz-v24 region)", () => {
+    it("formats the Arena timer as `running… 0.0s`, from a real millisecond count", () => {
+      const h = pure();
+      expect(h["elapsed"]?.(0)).toBe("running\u2026 0.0s");
+      expect(h["elapsed"]?.(1234)).toBe("running\u2026 1.2s");
+      expect(h["elapsed"]?.(61_000)).toBe("running\u2026 61.0s");
+      expect(h["elapsed"]?.(-5)).toBe("running\u2026 0.0s");
+      expect(h["elapsed"]?.(Number.NaN)).toBe("running\u2026 0.0s");
+    });
+    it("builds `k / n` and the filled share of the bar, clamped", () => {
+      const h = pure();
+      expect(plain(h["progress"]?.(1, 6))).toEqual({ text: "1 / 6", percent: 17, at: 1, total: 6 });
+      expect(plain(h["progress"]?.(6, 6))).toMatchObject({ text: "6 / 6", percent: 100 });
+      expect(plain(h["progress"]?.(9, 6))).toMatchObject({ text: "6 / 6" });
+      expect(plain(h["progress"]?.(0, 6))).toMatchObject({ text: "0 / 6", percent: 0 });
+      expect(plain(h["progress"]?.(2, 0))).toMatchObject({ total: 1 });
+    });
+    it("finds the 1-based running row, or 0 when nothing runs", () => {
+      const h = pure();
+      expect(h["running"]?.(["done", "running", "queued"])).toBe(2);
+      expect(h["running"]?.(["queued", "queued"])).toBe(0);
+      expect(h["running"]?.(["done", "done", "error"])).toBe(0);
+      expect(h["running"]?.([])).toBe(0);
+    });
+    it("makes the Mutants Killed pill runnable only while it says `run the audit` and the audit button is free", () => {
+      const h = pure();
+      expect(h["runnable"]?.("run the audit", false, false)).toBe(true);
+      expect(h["runnable"]?.(" run the audit ", false, false)).toBe(true);
+      expect(h["runnable"]?.("run the audit", true, false)).toBe(false);
+      expect(h["runnable"]?.("run the audit", false, true)).toBe(false);
+      expect(h["runnable"]?.("12/12 killed", false, false)).toBe(false);
+      expect(h["runnable"]?.("-", false, false)).toBe(false);
+    });
+    it("writes the ReDoS Exorcised chip only when the whole cliff was proven, and the latency readout", () => {
+      const h = pure();
+      const proof = { proven: true, timeoutMs: 400, attack: { length: 32, legacyTimedOut: true, legacyMs: 400, resurrectedMs: 0 }, benign: { legacyMs: 0, resurrectedMs: 0, parity: true } };
+      expect(h["chip"]?.(proof)).toBe("ReDoS Exorcised");
+      expect(h["chip"]?.({ ...proof, proven: false })).toContain("not fully measured");
+      expect(h["chip"]?.(null)).toContain("not fully measured");
+      expect(h["readout"]?.(proof)).toBe("Latency cliff on a 32-character input: legacy timeout > 400 ms \u2192 resurrected 0 ms. Benign input: legacy 0 ms, resurrected 0 ms, identical result (Object.is).");
+      expect(h["readout"]?.({ ...proof, attack: { ...proof.attack, legacyTimedOut: false, legacyMs: 7 } })).toContain("legacy 7 ms \u2192");
+      expect(h["readout"]?.({})).toBe("");
+    });
+  });
+
+  describe("the shipped lz-v24 script on a minimal DOM", () => {
+    class FakeObserver {
+      static all: FakeObserver[] = [];
+      constructor(readonly cb: () => void) { FakeObserver.all.push(this); }
+      observe(): void { /* the test fires the callbacks by hand */ }
+    }
+    const fire = (): void => { for (const o of [...FakeObserver.all]) o.cb(); };
+    const withKids = (el: FakeElement): FakeElement => {
+      Object.defineProperty(el, "firstElementChild", { get: () => el.children[0] ?? null });
+      Object.defineProperty(el, "lastElementChild", { get: () => el.children.at(-1) ?? null });
+      return el;
+    };
+    function mount(clipboard?: { writeText(t: string): Promise<void> }) {
+      FakeObserver.all = [];
+      const doc = new FakeDocument();
+      const el = (tag: string, id: string): FakeElement => withKids(doc.element(tag, id));
+      const arenaRows = el("tbody", "arenaRows");
+      const arenaDrawer = el("aside", "arenaDrawer");
+      arenaDrawer.hidden = false;
+      const bar = el("div", "arenaProgress");
+      bar.hidden = true;
+      const fill = el("i", "arenaProgressFill");
+      const count = el("span", "arenaProgressText");
+      count.textContent = "0 / 6";
+      const rows: FakeElement[] = [];
+      for (let i = 0; i < 6; i++) {
+        const tr = withKids(doc.createElement("tr"));
+        tr.dataset["state"] = "queued";
+        const name = doc.createElement("td");
+        const cell = withKids(doc.createElement("td"));
+        const badge = doc.createElement("span");
+        badge.className = "arena-badge";
+        badge.textContent = "queued";
+        cell.append(badge);
+        tr.append(name, cell);
+        arenaRows.append(tr);
+        rows.push(tr);
+      }
+      const pill = el("button", "pillMutants");
+      pill.append(doc.createElement("b"), doc.createElement("span"));
+      const pillValue = pill.children[1] as FakeElement;
+      pillValue.textContent = "-";
+      const mutBtn = el("button", "mutBtn");
+      let mutClicks = 0;
+      mutBtn.addEventListener("click", () => { mutClicks++; mutBtn.setAttribute("aria-busy", "true"); });
+      const quick = el("button", "gateCopyQuick");
+      quick.textContent = "Copy lazarus-gate.yml";
+      const gateBtn = el("button", "gateCopyBtn");
+      gateBtn.disabled = true;
+      const gateYaml = el("pre", "gateYaml");
+      const redosRow = el("div", "redosRow");
+      redosRow.hidden = true;
+      const redosChip = el("span", "redosChip");
+      const redosReadout = el("span", "redosReadout");
+      const intervals = new Map<number, () => void>();
+      let nextId = 1;
+      const timeouts: Array<() => void> = [];
+      const copied: string[] = [];
+      const window: Record<string, unknown> = {};
+      runInlineScript(v24Script(), {
+        document: doc,
+        window,
+        MutationObserver: FakeObserver,
+        navigator: { clipboard: clipboard ?? { writeText: (t: string) => { copied.push(t); return Promise.resolve(); } } },
+        setInterval: (fn: () => void) => { const id = nextId++; intervals.set(id, fn); return id; },
+        clearInterval: (id: number) => { intervals.delete(id); },
+        setTimeout: (fn: () => void) => { timeouts.push(fn); return timeouts.length; },
+        clearTimeout: () => undefined,
+      });
+      return { doc, rows, arenaDrawer, bar, fill, count, pill, pillValue, mutBtn, quick, gateBtn, gateYaml, redosRow, redosChip, redosReadout, intervals, timeouts, copied, window, mutClicks: () => mutClicks };
+    }
+    const badgeOf = (tr: FakeElement): FakeElement => (tr.children[1] as FakeElement).children[0] as FakeElement;
+    const flush = async (): Promise<void> => { await new Promise((r) => setTimeout(r, 0)); };
+
+    it("shows `running… 0.0s` and `1 / 6` while a row runs, ticks, moves to 2 / 6 and clears when nothing runs", () => {
+      const m = mount();
+      expect(m.bar.hidden).toBe(true);
+      m.rows[0]!.dataset["state"] = "running";
+      fire();
+      expect(m.bar.hidden).toBe(false);
+      expect(m.count.textContent).toBe("1 / 6");
+      expect(m.bar.getAttribute("aria-valuenow")).toBe("1");
+      expect(m.fill.style["width"]).toBe("17%");
+      expect(badgeOf(m.rows[0]!).textContent).toMatch(/^running\u2026 \d+\.\ds$/);
+      expect(badgeOf(m.rows[0]!).className).toBe("arena-badge run live");
+      expect(m.intervals.size).toBe(1);
+      for (const tick of m.intervals.values()) tick();
+      expect(badgeOf(m.rows[0]!).textContent).toMatch(/^running\u2026 \d+\.\ds$/);
+      m.rows[0]!.dataset["state"] = "done";
+      m.rows[1]!.dataset["state"] = "running";
+      fire();
+      expect(m.count.textContent).toBe("2 / 6");
+      expect(m.intervals.size).toBe(1);
+      m.rows[1]!.dataset["state"] = "done";
+      fire();
+      expect(m.bar.hidden).toBe(true);
+      expect(m.bar.getAttribute("aria-valuenow")).toBe("0");
+      expect(m.intervals.size).toBe(0);
+    });
+    it("clears the timer and the bar when the run is stopped (rows back to queued) and when the drawer closes", () => {
+      const m = mount();
+      m.rows[2]!.dataset["state"] = "running";
+      fire();
+      expect(m.count.textContent).toBe("3 / 6");
+      m.rows[2]!.dataset["state"] = "queued";
+      fire();
+      expect(m.bar.hidden).toBe(true);
+      expect(m.intervals.size).toBe(0);
+      m.rows[3]!.dataset["state"] = "running";
+      fire();
+      expect(m.intervals.size).toBe(1);
+      m.arenaDrawer.hidden = true;
+      fire();
+      expect(m.bar.hidden).toBe(true);
+      expect(m.intervals.size).toBe(0);
+    });
+    it("turns the `run the audit` pill into a runnable button that clicks #mutBtn once", () => {
+      const m = mount();
+      expect(m.pill.dataset["runnable"]).toBe("false");
+      m.pillValue.textContent = "run the audit";
+      fire();
+      expect(m.pill.dataset["runnable"]).toBe("true");
+      expect(m.pill.title).toContain("run the mutation audit");
+      let propagated = 0;
+      const stop = (): void => { propagated++; };
+      m.pill.dispatchEvent({ type: "click", stopImmediatePropagation: stop } as never);
+      expect(m.mutClicks()).toBe(1);
+      expect(propagated).toBe(1);
+      expect(m.pill.dataset["runnable"]).toBe("false");
+      // The audit is running now: a second click does nothing and keeps the V18 behavior.
+      fire();
+      expect(m.pill.dataset["runnable"]).toBe("false");
+      m.pill.dispatchEvent({ type: "click", stopImmediatePropagation: stop } as never);
+      expect(m.mutClicks()).toBe(1);
+      expect(propagated).toBe(1);
+    });
+    it("leaves the pill alone once the audit has a verdict, and while #mutBtn is disabled", () => {
+      const m = mount();
+      m.pillValue.textContent = "12/12 killed";
+      fire();
+      expect(m.pill.dataset["runnable"]).toBe("false");
+      m.pillValue.textContent = "run the audit";
+      m.mutBtn.disabled = true;
+      fire();
+      expect(m.pill.dataset["runnable"]).toBe("false");
+      m.pill.dispatchEvent({ type: "click", stopImmediatePropagation: () => undefined } as never);
+      expect(m.mutClicks()).toBe(0);
+    });
+    it("mirrors #gateCopyBtn on the top `Copy lazarus-gate.yml` button, copies #gateYaml and confirms in place", async () => {
+      const m = mount();
+      expect(m.quick.disabled).toBe(true);
+      m.gateBtn.disabled = false;
+      fire();
+      expect(m.quick.disabled).toBe(false);
+      m.gateYaml.textContent = "name: Lazarus Gate\non: pull_request\n";
+      m.quick.click();
+      await flush();
+      expect(m.copied).toEqual(["name: Lazarus Gate\non: pull_request\n"]);
+      expect(m.quick.textContent).toBe("Copied lazarus-gate.yml");
+      expect(m.quick.dataset["copied"]).toBe("true");
+      for (const t of m.timeouts) t();
+      expect(m.quick.textContent).toBe("Copy lazarus-gate.yml");
+      expect(m.quick.dataset["copied"]).toBeUndefined();
+      m.gateBtn.disabled = true;
+      fire();
+      expect(m.quick.disabled).toBe(true);
+    });
+    it("says so when there is nothing to copy yet", async () => {
+      const m = mount();
+      m.gateBtn.disabled = false;
+      fire();
+      m.quick.click();
+      await flush();
+      expect(m.quick.textContent).toBe("Run the audit first");
+      expect(m.copied).toEqual([]);
+    });
+    it("shows the ReDoS Exorcised chip and readout for a resurrection that carried a redosProof, and hides them on a new run", () => {
+      const m = mount();
+      const proof = { proven: true, timeoutMs: 400, legacyRegex: "/^([a-z0-9]+)+$/i", fixedRegex: "/^([a-z0-9]+)$/i", summary: "linear now", attack: { length: 32, legacyTimedOut: true, legacyMs: 400, resurrectedMs: 0 }, benign: { legacyMs: 0, resurrectedMs: 0, parity: true } };
+      m.doc.dispatchEvent({ type: "lazarus:result", detail: { success: true, redosProof: proof } });
+      expect(m.redosRow.hidden).toBe(false);
+      expect(m.redosChip.textContent).toBe("ReDoS Exorcised");
+      expect(m.redosChip.className).toBe("redos-chip");
+      expect(m.redosChip.title).toContain("/^([a-z0-9]+)+$/i \u2192 /^([a-z0-9]+)$/i");
+      expect(m.redosReadout.textContent).toContain("legacy timeout > 400 ms \u2192 resurrected 0 ms");
+      m.doc.dispatchEvent({ type: "lazarus:run-start", detail: { source: "x" } });
+      expect(m.redosRow.hidden).toBe(true);
+      m.doc.dispatchEvent({ type: "lazarus:result", detail: { success: true, redosProof: { ...proof, proven: false } } });
+      expect(m.redosChip.className).toBe("redos-chip partial");
+      m.doc.dispatchEvent({ type: "lazarus:result", detail: { success: true } });
+      expect(m.redosRow.hidden).toBe(true);
+      m.doc.dispatchEvent({ type: "lazarus:result", detail: { success: false, redosProof: proof } });
+      expect(m.redosRow.hidden).toBe(true);
+    });
+  });
+
+  describe("the X-Ray banner (shipped lz-xray region)", () => {
+    const LEGACY = "\n\nvar h = 0;\nfor (var i = 0; i < text.length; i++) {\n  h = (h * 31 + text.charCodeAt(i)) | 0;\n}\nh;\n";
+    const MODERN = "// ast-rules: var-scoping=let-const bitor0-trunc=off\nlet h = 0;\nfor (let i = 0; i < text.length; i++) {\n  h = h * 31 + text.charCodeAt(i) | 0;\n}\nh;";
+    const BLAME = [
+      { rule: "redos-regex-fix", status: "applied", legacyLines: [3], resurrectedLines: [3], sites: 1, reason: "Collapsed the nested quantifier at 1 site.", hazard: "LAZ013 catastrophic backtracking (ReDoS) on /^([a-z0-9]+)+$/i." },
+      { rule: "bitor0-trunc", status: "rolled-back", legacyLines: [5], resurrectedLines: [5], sites: 1, reason: "Rolled back.", hazard: "Truncation of non-integers.", counterexample: { attempt: 1, input: 'text = "abcdefg"', legacyOutput: "-1", modernOutput: "2" } },
+      { rule: "var-scoping", status: "applied", legacyLines: [3], resurrectedLines: [3], sites: 1, reason: "var became let." },
+    ];
+    const renderDiff = (doc: FakeDocument): ((container: FakeElement, a: string, b: string, stats: FakeElement | null, expand?: boolean) => void) => {
+      const start = html.indexOf("/** Renders a diff with line numbers");
+      const end = html.indexOf("window.LazarusDiff = {");
+      return runInlineScript(`${regionOf("lz-diff")}\n${html.slice(start, end)}; renderDiff`, { document: doc }) as ReturnType<typeof renderDiff>;
+    };
+    function rig(withBanner = true) {
+      const doc = new FakeDocument();
+      const bar = doc.element("div", "xrayBar");
+      const chips = doc.element("span", "xrayChips");
+      const callout = doc.element("div", "xrayCallout");
+      const banner = doc.element("div", "xrayBanner");
+      banner.hidden = true;
+      banner.className = "xray-banner";
+      const block = doc.element("div", "legacyDiffBlock");
+      block.hidden = true;
+      const diff = doc.element("div", "legacyDiff");
+      const stats = doc.element("span", "legacyDiffStats");
+      const toggleBtn = doc.element("button", "legacyDiffToggle");
+      const make = runInlineScript(`${regionOf("lz-xray")}; lzMakeXray`, {}) as (env: unknown) => { setBlame(l: unknown): void; toggle(r: string): void; clear(): void; active(): string | null };
+      const xray = make({ bar, chips, callout, ...(withBanner ? { banner } : {}), diffBlock: block, diffEl: diff, statsEl: stats, toggle: toggleBtn, legacyText: () => LEGACY, modernText: () => MODERN, renderDiff: renderDiff(doc), createEl: (t: string) => doc.createElement(t) });
+      return { xray, chips, banner, diff, block };
+    }
+    const bannerFn = runInlineScript(`${regionOf("lz-xray")}; lzXrayBanner`, {}) as (x: unknown) => { kind: string; title: string; why: string; more: string; text: string };
+    const banner = (e: unknown): { kind: string; title: string; why: string; more: string; text: string } => plain(bannerFn(e));
+    const marked = (r: ReturnType<typeof rig>): number => r.diff.children.filter((row) => /xray-/.test(row.className)).length;
+
+    it("explains an applied rule with the hazard it removed, and a rolled-back one with the fast-check counterexample", () => {
+      const a = banner(BLAME[0]);
+      expect(a).toMatchObject({ kind: "applied", title: "X-Ray \u00b7 redos-regex-fix \u00b7 applied", why: "LAZ013 catastrophic backtracking (ReDoS) on /^([a-z0-9]+)+$/i.", more: "What changed: Collapsed the nested quantifier at 1 site." });
+      const r = banner(BLAME[1]);
+      expect(r.kind).toBe("rolled-back");
+      expect(r.why).toBe('the fast-check counterexample text = "abcdefg" gave legacy -1 but the rewrite 2 (attempt 1), so the legacy form is kept.');
+      expect(r.more).toBe("The rule guards against: Truncation of non-integers.");
+      expect(banner(BLAME[2])).toMatchObject({ why: "var became let.", more: "" });
+      expect(banner({ rule: "x", status: "rolled-back", reason: "r" }).why).toContain("did not keep exact Object.is parity");
+    });
+    it("shows the banner on select, moves it on switch and clears it on a second click, a new blame and clear()", () => {
+      const r = rig();
+      r.xray.setBlame(BLAME);
+      expect(r.chips.children.map((c) => c.tagName)).toEqual(["button", "button", "button"]);
+      expect(r.chips.children.map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "false", "false"]);
+      expect(r.banner.hidden).toBe(true);
+      r.chips.children[0]?.click();
+      expect(r.banner.hidden).toBe(false);
+      expect(r.banner.className).toBe("xray-banner applied");
+      expect(r.banner.textContent).toContain("redos-regex-fix");
+      expect(r.banner.textContent).toContain("LAZ013 catastrophic backtracking");
+      expect(r.chips.children.map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+      expect(marked(r)).toBeGreaterThan(0);
+      r.chips.children[1]?.click();
+      expect(r.banner.className).toBe("xray-banner rolled-back");
+      expect(r.banner.textContent).toContain('text = "abcdefg"');
+      expect(r.banner.textContent).not.toContain("redos-regex-fix");
+      expect(r.chips.children.map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
+      r.chips.children[1]?.click();
+      expect(r.banner.hidden).toBe(true);
+      expect(r.banner.textContent).toBe("");
+      expect(r.banner.className).toBe("xray-banner");
+      expect(marked(r)).toBe(0);
+      expect(r.block.hidden).toBe(true);
+      r.chips.children[2]?.click();
+      expect(r.banner.hidden).toBe(false);
+      r.xray.setBlame(BLAME);
+      expect(r.banner.hidden).toBe(true);
+      expect(r.banner.textContent).toBe("");
+      r.xray.toggle("redos-regex-fix");
+      r.xray.clear();
+      expect(r.banner.hidden).toBe(true);
+      expect(r.xray.active()).toBeNull();
+    });
+    it("still works when the page has no banner element", () => {
+      const r = rig(false);
+      r.xray.setBlame(BLAME);
+      r.chips.children[0]?.click();
+      expect(r.xray.active()).toBe("redos-regex-fix");
+      r.chips.children[0]?.click();
+      expect(r.xray.active()).toBeNull();
+    });
+  });
+
+  describe("markup, placement and the Tab 3 invariants", () => {
+    it("ships Preset 18 in the Tab 1 selector", () => {
+      expect(html).toContain('value: "legacyRedosValidator"');
+      expect(html).toMatch(/label: "Preset 18: ReDoS CVE Exorcist \([^"]*LAZ013\)"/);
+      expect(html).toContain('name: "legacyRedosValidator",');
+    });
+    it("puts the quick copy button right after Download .sarif in the SARIF drawer header, and keeps the gate card ids", () => {
+      const row = between('<button type="button" class="hdr-btn" id="sarifDownload"', '<div class="sarif-summary"');
+      expect(row).toContain('id="gateCopyQuick"');
+      expect(row.indexOf('id="sarifDownload"')).toBeLessThan(row.indexOf('id="gateCopyQuick"'));
+      expect(row).toContain(">Copy lazarus-gate.yml</button>");
+      expect(row).toMatch(/id="gateCopyQuick" disabled/);
+      for (const id of ["gateCopyBtn", "gateYaml", "ciLog"]) expect(html).toContain(`id="${id}"`);
+      expect(html.indexOf('id="gateCopyQuick"')).toBeLessThan(html.indexOf('id="gateCopyBtn"'));
+    });
+    it("ships the Arena progress bar above the table, the hero pill as a native button, and the banner inside the diff card", () => {
+      expect(html).toMatch(/<div class="arena-progress" id="arenaProgress" role="progressbar"[^>]*aria-valuemax="6" aria-valuenow="0" hidden>/);
+      expect(html.indexOf('id="arenaProgress"')).toBeLessThan(html.indexOf('id="arenaTable"'));
+      expect(html).toContain('<button type="button" class="proof-pill" id="pillMutants"');
+      expect(html).toContain('<div id="xrayBanner" class="xray-banner" role="status" aria-live="polite" hidden></div>');
+      const block = between('<div class="diff-block" id="legacyDiffBlock"', 'id="ttBar"');
+      expect(block).toContain('id="xrayBanner"');
+      expect(html).toContain("@media (prefers-reduced-motion: reduce) { .arena-badge.live { animation: none; }");
+      expect(html).toContain('.proof-pill[data-runnable="true"]:focus-visible');
+    });
+    it("loads one script before the stale-proof script, puts its CSS after V23 and before the Red-Team CSS is irrelevant: it lives outside it", () => {
+      expect(html.indexOf("/* lz-v24:start */")).toBeGreaterThan(html.indexOf("/* lz-v20:end */"));
+      expect(html.indexOf("/* lz-v24:end */")).toBeLessThan(html.indexOf("/* lz-stale:start */"));
+      expect(html.indexOf("/* ---- V24")).toBeGreaterThan(html.indexOf("/* ---- V23"));
+      const css = html.slice(html.indexOf("/* ---- V24"), html.indexOf("</style>", html.indexOf("/* ---- V24")));
+      expect(css).not.toContain("Red-Team");
+      expect(html.match(/\/\* lz-v24:start \*\//g)).toHaveLength(1);
+    });
+    it("keeps lz-v20 free of fetch( and lz-v24 free of network calls", () => {
+      expect(regionOf("lz-v20")).not.toContain("fetch(");
+      expect(v24Script()).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|EventSource/);
+    });
+    it("adds no tab, keeps unique ids and Tab 3 Red-Team byte-identical (the three SHA-256 invariants)", () => {
+      expect([...html.matchAll(/role="tab"/g)]).toHaveLength(3);
+      expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+      expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
+      expect(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"'))).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
+      const tab3 = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+      expect(sha(tab3)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
+      expect(tab3).not.toMatch(/redos|xray|arenaProgress|gateCopyQuick|LazarusV24/i);
+      expect(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"')).not.toMatch(/redos|xrayBanner|arenaProgress|gateCopyQuick/i);
+    });
+    it("shows the live Kiro Specs count, a numeric tests badge, LAZ001\u2013LAZ013 and adds no dependency", () => {
+      expect(html).toContain(SPEC_BADGE);
+      expect(SPEC_COUNT).toBeGreaterThanOrEqual(35);
+      expect(html).toMatch(/<span class="proof-badge" id="badgeTests">\d+ Verified Tests<\/span>/);
+      expect(html).toContain("The Legacy Risk Audit (LAZ001\u2013LAZ013), ready for GitHub Code Scanning");
+      const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
+      expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
+    });
+  });
+});

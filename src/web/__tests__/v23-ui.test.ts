@@ -59,7 +59,7 @@ describe("V23 static page", () => {
     expect(html).toContain('<label for="modName">Module Identifier</label>\n  <input id="modName" value="legacy-int-halve" />');
     expect(html.match(/Module Identifier/g)).toHaveLength(1);
     expect(html).not.toContain("npmChips");
-    expect(html).toContain("The Legacy Risk Audit (LAZ001\u2013LAZ012), ready for GitHub Code Scanning");
+    expect(html).toContain("The Legacy Risk Audit (LAZ001\u2013LAZ013), ready for GitHub Code Scanning");
     expect(html).not.toContain("LAZ001 to LAZ007");
     // RUN PROBE is untouched.
     expect(html).toContain('<button id="probeBtn" type="button" class="primary">RUN PROBE</button>');
