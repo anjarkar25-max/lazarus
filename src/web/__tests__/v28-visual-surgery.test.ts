@@ -48,7 +48,7 @@ const { v28 } = load(new FakeDocument());
 describe("V28 constraints on the page", () => {
   it("syncs the badges, keeps 3 tabs and has no fetch or external URL in lz-v20 or lz-v28", () => {
     expect(html).toContain(SPEC_BADGE);
-    expect(SPEC_COUNT).toBe(39);
+    expect(SPEC_COUNT).toBe(40);
     expect((html.match(/role="tab"/g) ?? []).length).toBe(3);
     expect(region("lz-v20")).not.toContain("fetch(");
     expect(region("lz-v28")).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
@@ -84,7 +84,7 @@ describe("V28 constraints on the page", () => {
 
   it("adds the Visual Diff radio after the three targets, unchecked, with a hidden container and an untouched #modernOut", () => {
     const group = between('id="targetSwitch"', '<pre id="modernOut">');
-    const order = ["Strict TS", "Typed JSDoc .mjs", "CJS-Compat .cts", "Visual Diff"].map((t) => group.indexOf(`>${t}<`));
+    const order = ["Strict TS", "JSDoc .mjs", "CJS .cts", "Visual Diff"].map((t) => group.indexOf(`>${t}<`));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
     expect(group).toMatch(/aria-checked="true" tabindex="0" data-target="ts">Strict TS/);
@@ -323,8 +323,8 @@ describe("V28 Visual Diff and Scorecard button wiring (shipped lz-v28 script, mi
     doc.dispatchEvent({ type: "lazarus:run-start", detail: { source: legacy } });
     doc.dispatchEvent({ type: "lazarus:result", detail: result });
     const btn = strip.children.find((c) => c.id === "downloadScorecardBtn");
-    expect(btn?.textContent).toBe("Scorecard SVG");
-    expect(btn?.getAttribute("aria-label")).toBe("Download Scorecard SVG");
+    expect(btn?.textContent).toBe("Scorecard");
+    expect(btn?.getAttribute("aria-label")).toBe("Preview Scorecard");
     doc.dispatchEvent({ type: "lazarus:result", detail: result });
     expect(strip.children.filter((c) => c.id === "downloadScorecardBtn").length).toBe(1);
     btn?.click();

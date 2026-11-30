@@ -1042,7 +1042,7 @@ async function main() {
       check(row.order.every((v, i, a) => i === 0 || v >= a[i - 1] - 1), `the primary actions are out of order: ${row.order}`);
       check(row.scrollW <= row.vw, `the bundle row overflows: ${row.scrollW}/${row.vw}`);
     });
-    await step("V23: the output switcher shows Typed JSDoc .mjs and CJS-Compat .cts, verified, and never rewrites #modernOut", async () => {
+    await step("V23: the output switcher shows JSDoc .mjs and CJS .cts, verified, and never rewrites #modernOut", async () => {
       const before = await evaluate(`document.getElementById("modernOut").textContent`);
       check((await evaluate(`document.getElementById("targetSwitch").getAttribute("role")`)) === "radiogroup", "the switcher is not a radiogroup");
       await evaluate(`document.querySelector('#targetSwitch [data-target="mjs"]').click(); true`);
@@ -1273,7 +1273,7 @@ async function main() {
       await key("Escape", "Escape", 27);
       await waitFor(`document.getElementById("sarifDrawer").hidden`, "the SARIF drawer to close", 5_000);
       const sw = await evaluate(`(() => Array.from(document.querySelectorAll("#targetSwitch button")).map((b) => ({ label: b.textContent, before: getComputedStyle(b, "::before").content, after: getComputedStyle(b, "::after").content })))()`);
-      check(sw.map((b) => b.label).join("|") === "Strict TS|Typed JSDoc .mjs|CJS-Compat .cts|Visual Diff" && sw.map((b) => b.before).join() === '"TS","MJS","CTS","DIFF"', `the target badges: ${JSON.stringify(sw)}`);
+      check(sw.map((b) => b.label).join("|") === "Strict TS|JSDoc .mjs|CJS .cts|Visual Diff" && sw.map((b) => b.before).join() === '"TS","MJS","CTS","DIFF"', `the target badges: ${JSON.stringify(sw)}`);
       check(sw[0].after === '"ACTIVE"' && sw[1].after === "none" && sw[2].after === "none" && sw[3].after === "none", `the active target pill: ${JSON.stringify(sw)}`);
     });
     await step("V25: layout holds at 1366x768 with the crest, the pipeline and the Arena table", async () => {
@@ -1337,7 +1337,7 @@ async function main() {
         await evaluate(`window.scrollTo(0, 0); true`);
         const a = await evaluate(`(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); const sw = r("targetSwitch"), box = r("specBox"), out = r("modernOut"), cards = Array.from(document.querySelectorAll(".crew-bar .agent-card")).map((c) => Math.round(c.getBoundingClientRect().top)), pipe = r("v25Pipeline"), crew = document.querySelector(".crew-bar").getBoundingClientRect(); return { vh: innerHeight, boxH: Math.round(box.height), boxMax: getComputedStyle(document.getElementById("specBox")).maxHeight, overflowY: getComputedStyle(document.getElementById("specBox")).overflowY, scrolls: document.getElementById("specBox").scrollHeight >= document.getElementById("specBox").clientHeight, switchBottom: Math.round(sw.bottom), switchVisible: sw.top >= 0 && sw.bottom <= innerHeight, codeTop: Math.round(out.top), labels: Array.from(document.querySelectorAll("#targetSwitch button")).map((b) => b.textContent).join("|"), rowTops: cards.join(), crewH: Math.round(crew.height), gap: Math.round(crew.top - pipe.bottom), toggle: document.getElementById("specToggle").textContent }; })()`);
         check(a.boxH <= 137 && a.boxMax === "135px" && a.overflowY === "auto", `#specBox is not compact: ${JSON.stringify(a)}`);
-        check(a.switchVisible && a.labels === "Strict TS|Typed JSDoc .mjs|CJS-Compat .cts|Visual Diff" && a.codeTop < a.vh, `the Multi-Target Switcher is below the fold: ${JSON.stringify(a)}`);
+        check(a.switchVisible && a.labels === "Strict TS|JSDoc .mjs|CJS .cts|Visual Diff" && a.codeTop < a.vh, `the Multi-Target Switcher is below the fold: ${JSON.stringify(a)}`);
         check(new Set(a.rowTops.split(",")).size === 1 && a.crewH <= 56, `the crew cards are not one compact row: ${JSON.stringify(a)}`);
         await evaluate(`document.getElementById("specToggle").click(); true`);
         const hidden = await evaluate(`({ text: document.getElementById("specToggle").textContent, expanded: document.querySelectorAll("#specToggle[aria-expanded]").length, shown: document.getElementById("specBox").getBoundingClientRect().height > 0 })`);
@@ -1364,7 +1364,7 @@ async function main() {
       await load(VIEWPORTS[0]);
       await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
       await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success) && !!document.querySelector("#modernOut .tok-keyword")`, "the highlighted code", 90_000);
-      const h = await evaluate(`(() => { const m = document.getElementById("modernOut"); const kinds = ["keyword", "type", "string", "number", "comment", "fn", "punct"].filter((k) => m.querySelector(".tok-" + k)); const st = document.getElementById("resurrectionDeltaStrip"); return { same: m.textContent === window.lastResurrectedCode, kinds: kinds.join(), len: m.textContent.length, strip: st.hidden ? "" : st.textContent, items: st.querySelectorAll(".it svg").length, oneLine: st.getBoundingClientRect().height < 40, color: getComputedStyle(m.querySelector(".tok-keyword")).color }; })()`);
+      const h = await evaluate(`(() => { const m = document.getElementById("modernOut"); const kinds = ["keyword", "type", "string", "number", "comment", "fn", "punct"].filter((k) => m.querySelector(".tok-" + k)); const st = document.getElementById("resurrectionDeltaStrip"); return { same: m.textContent === window.lastResurrectedCode, kinds: kinds.join(), len: m.textContent.length, strip: st.hidden ? "" : st.textContent, items: st.querySelectorAll(".it svg").length, oneLine: st.scrollWidth <= st.clientWidth + 1 && st.getBoundingClientRect().right <= innerWidth, color: getComputedStyle(m.querySelector(".tok-keyword")).color }; })()`);
       check(h.same && h.len > 40, `#modernOut.textContent differs from the raw modernCode: ${JSON.stringify(h)}`);
       check(h.kinds.includes("keyword") && h.kinds.includes("punct") && h.color !== "rgb(226, 232, 240)", `tokens are not colored: ${JSON.stringify(h)}`);
       check(/ES5 CJS \u2192 Strict TS/.test(h.strip) && /\d+ any/.test(h.strip) && /Ed25519/.test(h.strip) && h.items === 5 && h.oneLine, `the Delta Strip: ${JSON.stringify(h)}`);
@@ -1471,6 +1471,106 @@ async function main() {
         check(l.scrollWidth <= l.vw && l.offenders.length === 0, `V28 overflow at ${vp.width}x${vp.height}: ${l.offenders.join(", ")}`);
         const bar = await evaluate(`(() => { const sel = document.getElementById("sarifSource"); if (!sel) return null; return { w: sel.getBoundingClientRect().width }; })()`);
         if (bar) check(bar.w <= 341, `SARIF select wider than 340px: ${bar.w}`);
+      });
+    }
+    // ---- V29: first-impression polish ----
+    await step("V29: the Tab 3 Red-Team SHA-256 locks stay byte-identical and no external URL or fetch( was added", async () => {
+      const crypto = await import("node:crypto");
+      const page = fs.readFileSync(nodePath.join(root, "public", "index.html"), "utf8").replace(/\r\n/g, "\n");
+      const between = (a, b) => { const i = page.indexOf(a); const j = page.indexOf(b, i + a.length); return page.slice(i, j); };
+      const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+      check(sha(between("/* ---- Red-Team Lab", "\n/* ----")) === "e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f", "the Red-Team CSS changed");
+      check(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"')) === "31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1", "the Red-Team markup changed");
+      const script = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+      check(sha(script) === "3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633", "the Red-Team script changed");
+      const v29 = between("/* lz-v29:start */", "/* lz-v29:end */");
+      check(!/fetch\(|XMLHttpRequest|https?:\/\//.test(v29), "lz-v29 must make no network call and hold no URL");
+      check(!between("/* lz-v20:start */", "/* lz-v20:end */").includes("fetch("), "lz-v20 must stay free of fetch(");
+    });
+    for (const vp of VIEWPORTS) {
+      await step("V29: Judge Launchpad, one-row switcher and unclipped Delta Strip at " + vp.width + "x" + vp.height, async () => {
+        await load(vp);
+        const cold = await evaluate("(() => { const p = document.getElementById('judgeLaunchpad'); const r = p.getBoundingClientRect(); const cta = document.getElementById('launchpadDemoBtn'); const steps = [...p.querySelectorAll('.v29-steps li')]; return { hidden: p.hidden, w: Math.round(r.width), h: Math.round(r.height), inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, steps: steps.map((li) => li.textContent.trim()), svgs: p.querySelectorAll('.v29-steps svg').length, cta: cta.textContent.trim(), arena: document.getElementById('launchpadArenaBtn').textContent.trim(), modern: document.getElementById('modernOut').textContent, sw: document.documentElement.scrollWidth, vw: innerWidth }; })()");
+        check(cold.hidden === false && cold.w > 200 && cold.h > 60, "the launchpad is not visible on a cold load: " + JSON.stringify(cold));
+        check(cold.inside && cold.sw <= cold.vw, "the launchpad overflows: " + JSON.stringify(cold));
+        check(cold.steps.join("|") === "1. Pick Legacy JS / CVE / npm Classic|2. 4-Agent Kiro Crew + Object.is Fuzzer|3. Verified Strict TS + Ed25519 + SARIF" && cold.svgs === 3, "the launchpad steps: " + JSON.stringify(cold.steps));
+        check(cold.cta === "\u25B6 Run 30-Sec Flagship Demo" && cold.arena === "Open Benchmark Arena (6/6)", "the launchpad buttons: " + cold.cta + " / " + cold.arena);
+        check(cold.modern === "// Modernized code will appear here after parity verification", "#modernOut was changed by the launchpad");
+        const wired = await evaluate("(() => { window.__lp = { tour: 0, arena: 0 }; const t = document.getElementById('tourBtn'), a = document.getElementById('arenaBtn'); t.addEventListener('click', (e) => { window.__lp.tour++; e.stopImmediatePropagation(); }, true); a.addEventListener('click', (e) => { window.__lp.arena++; e.stopImmediatePropagation(); }, true); document.getElementById('launchpadDemoBtn').click(); document.getElementById('launchpadArenaBtn').click(); return window.__lp; })()");
+        check(wired.tour === 1 && wired.arena === 1, "the launchpad buttons are not wired to #tourBtn and #arenaBtn: " + JSON.stringify(wired));
+        await evaluate("(() => { const s = document.getElementById('presetSelect'); s.value = 'es5-string-hash'; s.dispatchEvent(new Event('change')); document.getElementById('runBtn').click(); return true; })()");
+        await waitFor("document.getElementById('judgeLaunchpad').hidden === true", "the launchpad to hide on run start", 10_000);
+        await waitFor("window.__e2e.results.some((r) => r.name === 'stringHash32' && r.success) && !document.getElementById('resurrectionDeltaStrip').hidden && !!document.getElementById('downloadScorecardBtn')", "the finished run and its Scorecard button", 90_000);
+        check((await evaluate("document.getElementById('judgeLaunchpad').hidden")) === true, "the launchpad came back after the result");
+        const sw = await evaluate("(() => { const b = [...document.querySelectorAll('#targetSwitch button')]; const r = b.map((x) => x.getBoundingClientRect()); const g = document.getElementById('targetSwitch').getBoundingClientRect(); return { labels: b.map((x) => x.textContent).join('|'), tops: r.map((x) => Math.round(x.top)), nowrap: b.every((x) => getComputedStyle(x).whiteSpace === 'nowrap'), insideGroup: r.every((x) => x.right <= g.right + 1 && x.right <= innerWidth) }; })()");
+        check(sw.labels === "Strict TS|JSDoc .mjs|CJS .cts|Visual Diff" && sw.nowrap, "the switcher labels: " + JSON.stringify(sw));
+        check(Math.max(...sw.tops) - Math.min(...sw.tops) <= 2 && sw.insideGroup, "the four output pills are not on one row: " + JSON.stringify(sw));
+        const d = await evaluate("(() => { const s = document.getElementById('resurrectionDeltaStrip'), b = document.getElementById('downloadScorecardBtn'); const sr = s.getBoundingClientRect(), br = b.getBoundingClientRect(); const sig = [...s.querySelectorAll('.it')].find((x) => /Ed25519/.test(x.textContent)); const gr = sig ? sig.getBoundingClientRect() : null; const cs = getComputedStyle(s); return { wrap: cs.flexWrap, overflow: cs.overflowX, btnIn: br.left >= sr.left && br.right <= sr.right + 1 && br.right <= innerWidth, sigIn: !!gr && gr.right <= sr.right + 1 && gr.right <= innerWidth, noScroll: s.scrollWidth <= s.clientWidth + 1, label: b.textContent, aria: b.getAttribute('aria-label') }; })()");
+        check(d.wrap === "wrap" && d.overflow === "visible", "the Delta Strip is not wrapping: " + JSON.stringify(d));
+        check(d.btnIn && d.sigIn && d.noScroll, "the Delta Strip clips: " + JSON.stringify(d));
+        check(d.label === "Scorecard" && d.aria === "Preview Scorecard", "the Scorecard button label: " + JSON.stringify(d));
+        const l = await evaluate(LAYOUT);
+        check(l.scrollWidth <= l.vw && l.offenders.length === 0, "V29 overflow at " + vp.width + "x" + vp.height + ": " + l.offenders.join(", "));
+      });
+      await step("V29: the Scorecard preview modal, PNG rasterizer and dismissal at " + vp.width + "x" + vp.height, async () => {
+        await load(vp);
+        await evaluate("(() => { const s = document.getElementById('presetSelect'); s.value = 'es5-string-hash'; s.dispatchEvent(new Event('change')); document.getElementById('runBtn').click(); return true; })()");
+        await waitFor("window.__e2e.results.some((r) => r.name === 'stringHash32' && r.success) && !!document.getElementById('downloadScorecardBtn')", "the finished run", 90_000);
+        const before = await evaluate("document.getElementById('modernOut').textContent");
+        await evaluate("(() => { window.__dl = []; HTMLAnchorElement.prototype.click = function () { window.__dl.push(this.download); }; return true; })()");
+        check((await evaluate("document.getElementById('scorecardModal').hidden")) === true, "the modal is open before the click");
+        await evaluate("document.getElementById('downloadScorecardBtn').focus(); document.getElementById('downloadScorecardBtn').click(); true");
+        await waitFor("!document.getElementById('scorecardModal').hidden && !!document.querySelector('#scorecardPreview svg')", "the scorecard modal", 10_000);
+        const m = await evaluate("(() => { const d = document.getElementById('scorecardModal'), r = d.getBoundingClientRect(), svg = document.querySelector('#scorecardPreview svg'), sr = svg.getBoundingClientRect(); const names = ['scorecardSvgBtn', 'scorecardPngBtn', 'scorecardMdBtn'].map((id) => document.getElementById(id).textContent.trim()); return { role: d.getAttribute('role'), modal: d.getAttribute('aria-modal'), vb: svg.getAttribute('viewBox'), w: svg.getAttribute('width'), h: svg.getAttribute('height'), ratio: Math.round((sr.width / sr.height) * 100) / 100, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, names, text: svg.textContent, blur: getComputedStyle(d).backdropFilter, scrim: !document.getElementById('scorecardScrim').hidden, focus: document.activeElement.id, others: [...document.querySelectorAll('.dna-drawer')].filter((x) => !x.hidden).length }; })()");
+        check(m.role === "dialog" && m.modal === "true" && m.vb === "0 0 1200 630" && m.w === "1200" && m.h === "630", "the modal or its SVG: " + JSON.stringify(m));
+        check(m.ratio === 1.9 && m.inside && m.scrim && m.focus === "scorecardClose" && m.others === 0, "the modal geometry or focus: " + JSON.stringify(m));
+        check(m.names.join("|") === "Download SVG|Download PNG (1200\u00D7630)|Copy Markdown Badge" && /stringHash32/.test(m.text), "the modal actions: " + JSON.stringify(m.names));
+        check(/blur/.test(m.blur), "the modal is not dark glass: " + m.blur);
+        const png = await evaluate("(async () => { const svg = document.querySelector('#scorecardPreview svg'); const xml = new XMLSerializer().serializeToString(svg); const blob = await window.LazarusV29.svgToPngBlob(xml); const b = new Uint8Array(await blob.arrayBuffer()); const dv = new DataView(b.buffer); return { type: blob.type, size: blob.size, sig: Array.from(b.slice(0, 8)).join(','), w: dv.getUint32(16), h: dv.getUint32(20) }; })()");
+        check(png.type === "image/png" && png.size > 2000 && png.sig === "137,80,78,71,13,10,26,10" && png.w === 1200 && png.h === 630, "the PNG rasterizer: " + JSON.stringify(png));
+        await evaluate("document.getElementById('scorecardSvgBtn').click(); document.getElementById('scorecardPngBtn').click(); true");
+        await waitFor("window.__dl.length >= 2", "the SVG and PNG downloads", 15_000);
+        const dl = await evaluate("window.__dl");
+        check(dl[0] === "lazarus-stringhash32-scorecard.svg" && dl[1] === "lazarus-stringhash32-scorecard.png", "download names: " + JSON.stringify(dl));
+        await evaluate("document.getElementById('scorecardMdBtn').click(); true");
+        await waitFor("/^(Copied|Copy failed)$/.test(document.getElementById('scorecardMdBtn').textContent)", "the Markdown badge button feedback", 5_000);
+        const md = await evaluate("window.LazarusV29.markdownBadge({ name: 'stringHash32', parity: { exact: true, runs: 100 }, signature: { verified: true } })");
+        check(md.startsWith("> **Lazarus Resurrection Proof**") && /100 exact Object\.is fuzz runs/.test(md) && !/https?:\/\//.test(md), "the Markdown badge: " + md);
+        await key("Escape", "Escape", 27);
+        await waitFor("document.getElementById('scorecardModal').hidden && document.getElementById('scorecardScrim').hidden", "Escape to close the modal", 5_000);
+        check((await evaluate("document.activeElement.id")) === "downloadScorecardBtn", "focus did not return to #downloadScorecardBtn after Escape");
+        await evaluate("document.getElementById('downloadScorecardBtn').click(); true");
+        await waitFor("!document.getElementById('scorecardModal').hidden", "the modal to reopen", 5_000);
+        await evaluate("document.getElementById('scorecardScrim').click(); true");
+        check((await evaluate("document.getElementById('scorecardModal').hidden")) === true && (await evaluate("document.activeElement.id")) === "downloadScorecardBtn", "the scrim click did not close the modal and return focus");
+        await evaluate("document.getElementById('downloadScorecardBtn').click(); true");
+        await waitFor("!document.getElementById('scorecardModal').hidden", "the modal to reopen again", 5_000);
+        await evaluate("document.getElementById('scorecardClose').click(); true");
+        check((await evaluate("document.getElementById('scorecardModal').hidden")) === true && (await evaluate("document.activeElement.id")) === "downloadScorecardBtn", "the Close button did not close the modal and return focus");
+        await evaluate("document.getElementById('downloadScorecardBtn').click(); true");
+        await waitFor("!document.getElementById('scorecardModal').hidden", "the modal before the drawer test", 5_000);
+        await evaluate("document.getElementById('dnaBtn').click(); true");
+        check((await evaluate("document.getElementById('scorecardModal').hidden && !document.getElementById('dnaDrawer').hidden")) === true, "opening a drawer did not close the scorecard modal");
+        await evaluate("document.getElementById('dnaClose').click(); true");
+        check((await evaluate("document.getElementById('modernOut').textContent")) === before, "#modernOut text changed");
+        const l = await evaluate(LAYOUT);
+        check(l.scrollWidth <= l.vw && l.openScrims.length === 0, "overflow or a left-open scrim: " + JSON.stringify([l.scrollWidth, l.vw, l.openScrims]));
+      });
+      await step("V29: the Kiro Crew card in the Kiro DNA drawer at " + vp.width + "x" + vp.height, async () => {
+        await load(vp);
+        await evaluate("document.getElementById('dnaBtn').click(); true");
+        await waitFor("!document.getElementById('dnaDrawer').hidden", "the Kiro DNA drawer", 10_000);
+        await evaluate("document.getElementById('kiroCrewCard').scrollIntoView(); true");
+        const c = await evaluate("(() => { const card = document.getElementById('kiroCrewCard'), dr = document.getElementById('dnaDrawer'), r = card.getBoundingClientRect(), d = dr.getBoundingClientRect(); const a = card.querySelector('a.v29-repo'); return { prev: card.previousElementSibling && card.previousElementSibling.id, inside: dr.contains(card) && r.width > 100 && r.left >= d.left && r.right <= d.right + 1, href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'), items: [...card.querySelectorAll('li')].map((x) => x.textContent), cmd: document.getElementById('kiroCrewInstall').textContent, ext: document.querySelectorAll('#kiroCrewCard img, #kiroCrewCard link, #kiroCrewCard script').length }; })()");
+        check(c.inside && c.href === "https://github.com/anjarkar25-max/lazarus-kiro-crew" && c.target === "_blank" && c.rel === "noopener noreferrer", "the crew card link: " + JSON.stringify(c));
+        check(c.items.join("|") === "237 tests|10 specimens|Fail-closed PreToolUse Hook (LAZ001\u2013LAZ013)|Cross-Session Crew Memory|Signed Audit Ledger|2,120+ combined verified tests" && c.ext === 0, "the crew card specs: " + JSON.stringify(c.items));
+        check(c.cmd === "kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main", "the install command: " + c.cmd);
+        const order = await evaluate("(() => { const svg = document.getElementById('kiroDnaArchSvg'), card = document.getElementById('kiroCrewCard'); return svg.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING ? (card.getBoundingClientRect().top >= svg.getBoundingClientRect().bottom - 1 || card.offsetTop > svg.offsetTop) : false; })()");
+        check(order === true, "the crew card is not below #kiroDnaArchSvg");
+        await evaluate("document.getElementById('kiroCrewCopy').click(); true");
+        await waitFor("/^(Copied|Copy failed)$/.test(document.getElementById('kiroCrewCopy').textContent)", "the install copy feedback", 5_000);
+        await key("Escape", "Escape", 27);
+        await waitFor("document.getElementById('dnaDrawer').hidden", "Escape to close the drawer", 5_000);
       });
     }
     // ---- 6. Final layout sweep with the results on screen ----

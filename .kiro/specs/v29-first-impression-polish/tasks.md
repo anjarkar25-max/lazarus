@@ -1,0 +1,11 @@
+﻿# Tasks: V29 First-Impression Polish
+- [x] 1. Spec: requirements, design and tasks for `v29-first-impression-polish` (the 40th spec).
+- [x] 2. CSS: one `/* ---- V29 ...` section before `/* ---- Red-Team Lab` (non-clipping Delta Strip, one-row switcher, launchpad, modal, crew card).
+- [x] 3. Tab 1: compact switcher labels `Strict TS`, `JSDoc .mjs`, `CJS .cts`, `Visual Diff`.
+- [x] 4. Tab 1: `#judgeLaunchpad` with `#launchpadDemoBtn` and the Arena trigger, hidden on run start.
+- [x] 5. `#scorecardModal` markup, `lz-v29` script (preview, SVG, PNG, Markdown badge, drawer manager registration) and the `lz-v28` button hook.
+- [x] 6. Kiro DNA drawer: `#kiroCrewCard` below `#kiroDnaArchSvg` with the copyable install command.
+- [x] 7. Sync badges: `#badgeSpecs` 40 Kiro Specs and `#badgeTests` to the exact Vitest count; README headline counts.
+- [x] 8. Tests: `v29-first-impression.test.ts`, `studio-ui.test.ts`, `v23-ui.test.ts` and `v28-visual-surgery.test.ts` updates.
+- [x] 9. E2E: `scripts/e2e-smoke.mjs` V29 checks (500+ total).
+- [x] 10. Verify: `npx tsc --noEmit`, `npx vitest run`, `npm run test:e2e`, temp-file cleanup.

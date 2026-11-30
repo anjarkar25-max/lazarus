@@ -4937,7 +4937,7 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
       expect(html).toContain('<button type="button" class="hdr-btn" id="arenaBtn" aria-haspopup="dialog" aria-controls="arenaDrawer" aria-expanded="false"');
       expect(html).toContain('<aside class="dna-drawer" id="arenaDrawer" role="dialog" aria-modal="true" aria-labelledby="arenaTitle" hidden>');
       expect(html).toContain('<div class="dna-scrim" id="arenaScrim" hidden></div>');
-      expect(html).toContain('const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer" };');
+      expect(html).toContain('const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer", scorecard: "scorecardModal" };');
       expect(html).toContain('mgr.register("arena"');
       for (const text of ["Benchmark Arena", "Run Live Suite", "Export JSON", "Export CSV"]) expect(html).toContain(text);
       expect([...html.matchAll(/role="tab"/g)]).toHaveLength(3);
@@ -5486,8 +5486,8 @@ describe("V25 Studio visual design and polish (spec v25)", () => {
   it("keeps the target switcher labels and adds color-coded TS / MJS / CTS badges with an active pill in CSS only", () => {
     const group = between('<div class="target-switch" id="targetSwitch"', "</div>");
     expect(group).toContain('data-target="ts">Strict TS</button>');
-    expect(group).toContain('data-target="mjs">Typed JSDoc .mjs</button>');
-    expect(group).toContain('data-target="cts">CJS-Compat .cts</button>');
+    expect(group).toContain('data-target="mjs">JSDoc .mjs</button>');
+    expect(group).toContain('data-target="cts">CJS .cts</button>');
     const css = v25Css();
     for (const [t, label] of [["ts", "TS"], ["mjs", "MJS"], ["cts", "CTS"]] as const) expect(css).toContain(`.target-switch button[data-target="${t}"]::before { content: "${label}";`);
     expect(css).toContain('.target-switch button[aria-checked="true"]::after { content: "ACTIVE";');

@@ -89,7 +89,7 @@ describe("V23 static page", () => {
     expect(html.indexOf(group)).toBeLessThan(html.indexOf('<pre id="modernOut">'));
     expect(html).toContain('<pre id="modernOut">// Modernized code will appear here after parity verification</pre>\n            <pre id="targetOut" hidden></pre>');
     const labels = [...html.slice(html.indexOf(group), html.indexOf('<pre id="modernOut">')).matchAll(/role="radio" aria-checked="(true|false)" tabindex="(-?\d)" data-target="(\w+)">([^<]+)</g)].map((m) => [m[1], m[2], m[3], m[4]]);
-    expect(labels).toEqual([["true", "0", "ts", "Strict TS"], ["false", "-1", "mjs", "Typed JSDoc .mjs"], ["false", "-1", "cts", "CJS-Compat .cts"]]);
+    expect(labels).toEqual([["true", "0", "ts", "Strict TS"], ["false", "-1", "mjs", "JSDoc .mjs"], ["false", "-1", "cts", "CJS .cts"]]);
     const actions = html.slice(html.indexOf('<div class="out-actions">'), html.indexOf("</div>", html.indexOf('<div class="out-actions">')));
     expect(actions).toContain('<span class="types-badge" id="typesBadge" role="status" hidden></span>');
     expect(actions).not.toMatch(/targetSwitch|targetOut|radio/);

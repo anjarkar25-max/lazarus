@@ -701,6 +701,46 @@ body #sarifDrawer .zt-actions > #sarifSource { flex: 1; min-width: 0; max-width:
 .v27-delta .v28-score-btn { flex: none; margin-left: auto; padding: 2px 10px; border-radius: 999px; border: 1px solid #8b5cf6; background: rgba(139, 92, 246, 0.16); color: #ddd6fe; font-family: inherit; font-size: 11px; font-weight: 700; line-height: 18px; cursor: pointer; white-space: nowrap; }
 .v27-delta .v28-score-btn:hover:not(:disabled), .v27-delta .v28-score-btn:focus-visible { background: rgba(139, 92, 246, 0.3); }
 .v27-delta .v28-score-btn:disabled { opacity: .55; cursor: not-allowed; }
+/* ---- V29: first-impression polish (spec v29) ----------------------------------------------- */
+body .v27-delta { flex-wrap: wrap; gap: 6px 10px; align-items: center; overflow: visible; white-space: normal; padding: 6px 10px; }
+body .v27-delta .it { gap: 4px; padding: 0 2px; min-width: 0; }
+body .v27-delta .v28-score-btn { margin-left: auto; padding: 1px 9px; }
+body .target-switch { display: flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }
+body .target-switch button { white-space: nowrap; padding: 3px 8px; gap: 4px; flex: none; }
+body .target-switch button::before { padding: 0 4px; font-size: 8px; }
+body .target-switch button[aria-checked="true"]::after { padding: 1px 5px; font-size: 7px; letter-spacing: .5px; }
+#judgeLaunchpad { display: block; padding: 12px; border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 12px; background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(16, 185, 129, 0.07)), #0b1020; }
+#judgeLaunchpad[hidden] { display: none; }
+#judgeLaunchpad h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .6px; text-transform: uppercase; color: #c4b5fd; }
+.v29-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.v29-steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 8px; border: 1px solid #1e293b; border-radius: 10px; background: rgba(15, 23, 42, 0.7); color: #e2e8f0; font-size: 11px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.v29-steps svg { width: 22px; height: 22px; flex: none; fill: none; stroke: #a78bfa; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.v29-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.v29-cta button, .v29-actions button, .v29-copy { padding: 6px 12px; border-radius: 999px; border: 1px solid #8b5cf6; background: rgba(139, 92, 246, 0.16); color: #ddd6fe; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.v29-cta button.primary, .v29-actions button.primary { border-color: #10b981; background: linear-gradient(135deg, #8b5cf6, #10b981); color: #fff; }
+.v29-cta button:hover, .v29-actions button:hover:not(:disabled), .v29-copy:hover { filter: brightness(1.2); }
+.v29-cta button:focus-visible, .v29-actions button:focus-visible, .v29-copy:focus-visible, .v29-modal .hdr-btn:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.v29-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.v29-scrim { z-index: 70; }
+.v29-modal { position: fixed; z-index: 71; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 10px; width: min(900px, 94vw); max-height: 92vh; overflow: auto; padding: 14px; border: 1px solid rgba(139, 92, 246, 0.6); border-radius: 16px; background: rgba(9, 13, 22, 0.86); backdrop-filter: blur(16px); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.v29-modal[hidden] { display: none; }
+.v29-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.v29-modal-head h2 { margin: 0; font-size: 14px; color: #e2e8f0; }
+.v29-modal-head h2 small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #94a3b8; }
+#scorecardPreview { border: 1px solid #1e293b; border-radius: 10px; background: #05070d; overflow: hidden; }
+#scorecardPreview svg { display: block; width: 100%; height: auto; }
+.v29-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.v29-status { font-size: 11px; color: #94a3b8; }
+#kiroCrewCard { margin: 10px 0; padding: 12px; border: 1px solid rgba(16, 185, 129, 0.5); border-radius: 12px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(139, 92, 246, 0.1)), #0b1020; color: #e2e8f0; }
+#kiroCrewCard h3 { margin: 0 0 4px; font-size: 13px; color: #6ee7b7; }
+#kiroCrewCard p { margin: 0 0 8px; font-size: 11px; color: #94a3b8; }
+#kiroCrewCard ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
+#kiroCrewCard li { padding: 2px 9px; border: 1px solid #334155; border-radius: 999px; background: #0f172a; font-size: 11px; font-weight: 600; color: #cbd5e1; }
+#kiroCrewCard a.v29-repo { display: inline-block; margin-bottom: 8px; color: #a7f3d0; font-size: 12px; font-weight: 700; text-decoration: underline; }
+.v29-install { display: flex; align-items: center; gap: 8px; }
+.v29-install code { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #1e293b; border-radius: 8px; background: #05070d; color: #c4b5fd; font: 11px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .v29-steps { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .v29-cta button, .v29-actions button, .v29-copy { transition: none; } }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1241,8 +1281,8 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1883 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">39 Kiro Specs</span>
+      <span class="proof-badge" id="badgeTests">1899 Verified Tests</span>
+      <span class="proof-badge" id="badgeSpecs">40 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
@@ -1393,6 +1433,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         </div>
         <div class="v27-delta" id="resurrectionDeltaStrip" role="status" aria-label="Resurrection delta: before to after" hidden></div>
         <div class="panel-body">
+          <div id="judgeLaunchpad" role="region" aria-label="Judge launchpad: how Lazarus works in three steps"><h3>Judge Launchpad &middot; see it work in 30 seconds</h3><ol class="v29-steps"><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>1. Pick Legacy JS / CVE / npm Classic</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M9.5 8h5M9.5 17h5M7 10.5v4M17 10.5v4"/></svg><span>2. 4-Agent Kiro Crew + Object.is Fuzzer</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>3. Verified Strict TS + Ed25519 + SARIF</span></li></ol><div class="v29-cta"><button type="button" class="primary" id="launchpadDemoBtn">&#9654; Run 30-Sec Flagship Demo</button><button type="button" id="launchpadArenaBtn">Open Benchmark Arena (6/6)</button></div></div>
           <div>
             <div class="spec-head"><label>Architect Generated Kiro Specification</label><button type="button" class="spec-toggle" id="specToggle" aria-controls="specBox">Hide Spec</button></div>
             <div class="spec-box" id="specBox" data-open="true">
@@ -1405,8 +1446,8 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
             <div class="async-note" id="asyncNote" role="status" hidden></div>
             <div class="target-switch" id="targetSwitch" role="radiogroup" aria-label="Output target">
               <button type="button" role="radio" aria-checked="true" tabindex="0" data-target="ts">Strict TS</button>
-              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-target="mjs">Typed JSDoc .mjs</button>
-              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-target="cts">CJS-Compat .cts</button>
+              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-target="mjs">JSDoc .mjs</button>
+              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-target="cts">CJS .cts</button>
               <button type="button" role="radio" aria-checked="false" tabindex="-1" data-view="diff" title="Original legacy JS beside the resurrected strict TS, with the applied and rolled-back rules">Visual Diff</button>
             </div>
             <pre id="modernOut">// Modernized code will appear here after parity verification</pre>
@@ -1816,6 +1857,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       <g class="v27-node out" tabindex="0" role="img" aria-label="lazarus-kiro-crew: The lazarus-kiro-crew app that runs the four agents as a crew." data-box="560,216,150,40" data-tip="The lazarus-kiro-crew app that runs the four agents as a crew." transform="translate(560 216)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">lazarus-kiro-crew</text><text class="s" x="10" y="32">Kiro Crew app</text></g>
       <g id="kiroDnaArchTip" class="v27-tip" visibility="hidden" pointer-events="none"><rect x="0" y="0" width="10" height="20" rx="6"/><text x="8" y="14"></text></g>
     </svg>
+    <section id="kiroCrewCard" aria-label="Companion Kiro Crew app"><h3>Companion Kiro Crew App &middot; lazarus-kiro-crew</h3><p>The four agents packaged as a Kiro Crew app, with a fail-closed hook and a signed ledger.</p><a class="v29-repo" href="https://github.com/anjarkar25-max/lazarus-kiro-crew" target="_blank" rel="noopener noreferrer">github.com/anjarkar25-max/lazarus-kiro-crew</a><ul><li>237 tests</li><li>10 specimens</li><li>Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)</li><li>Cross-Session Crew Memory</li><li>Signed Audit Ledger</li><li>2,120+ combined verified tests</li></ul><div class="v29-install"><code id="kiroCrewInstall">kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main</code><button type="button" class="v29-copy" id="kiroCrewCopy">Copy</button></div></section>
     <h3>Kiro Ecosystem Architecture Map</h3>
     <svg id="dnaMap" viewBox="0 0 700 214" role="img" aria-label="Kiro ecosystem: specs, crew agents, hooks, steering docs, the lazarus-sandbox MCP server, the power-lazarus Kiro Power and the lazarus-kiro-crew app">
       <defs><marker id="dmArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b5cf6"/></marker></defs>
@@ -4793,7 +4835,7 @@ function lzDecodeSpecimen(hash) {
     };
   }
   /* lz-drawers:end */
-  const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer" };
+  const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer", scorecard: "scorecardModal" };
   const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
   const manager = lzMakeDrawers({
     expanded: () => Array.from(document.querySelectorAll('[aria-expanded="true"]')).filter((n) => !n.closest(".dna-drawer") && !n.classList.contains("hdr-btn") && n.getClientRects().length > 0),
@@ -7602,9 +7644,10 @@ function lzHealthGuard(deps) {
     if (scoreBtn) return scoreBtn;
     scoreBtn = document.createElement("button");
     scoreBtn.type = "button"; scoreBtn.id = "downloadScorecardBtn"; scoreBtn.className = "v28-score-btn";
-    scoreBtn.textContent = "Scorecard SVG";
-    scoreBtn.title = "Download the shareable 1200x630 Resurrection Scorecard (SVG)";
-    scoreBtn.setAttribute("aria-label", "Download Scorecard SVG");
+    scoreBtn.textContent = "Scorecard";
+    scoreBtn.title = "Preview the shareable 1200x630 Resurrection Scorecard (SVG, PNG, Markdown badge)";
+    scoreBtn.setAttribute("aria-label", "Preview Scorecard");
+    scoreBtn.setAttribute("aria-haspopup", "dialog");
     scoreBtn.addEventListener("click", async function () {
       if (!lastResult || lastResult.success !== true) return;
       scoreBtn.disabled = true;
@@ -7613,6 +7656,7 @@ function lzHealthGuard(deps) {
         var name = $("modName") && $("modName").value ? $("modName").value : "specimen";
         var input = lzV28ScorecardInput(lastResult, { name: name, perf: window.lastPerf || null, gauntlet: gauntlet, verified: verified });
         var svg = lzV28ScorecardSvg(input);
+        if (window.LazarusV29 && typeof window.LazarusV29.openScorecard === "function") { window.LazarusV29.openScorecard(svg, input); return; }
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
         a.download = "lazarus-" + lzV28SafeName(input.name) + "-scorecard.svg";
@@ -7621,7 +7665,7 @@ function lzHealthGuard(deps) {
         scoreBtn.textContent = "Saved";
       } finally {
         scoreBtn.disabled = false;
-        setTimeout(function () { scoreBtn.textContent = "Scorecard SVG"; }, 1600);
+        setTimeout(function () { scoreBtn.textContent = "Scorecard"; }, 1600);
       }
     });
     return scoreBtn;
@@ -7642,6 +7686,146 @@ function lzHealthGuard(deps) {
   });
 })();
 /* lz-v28:end */
+</script>
+<div class="dna-scrim v29-scrim" id="scorecardScrim" hidden></div>
+<div class="v29-modal" id="scorecardModal" role="dialog" aria-modal="true" aria-labelledby="scorecardTitle" hidden>
+<div class="v29-modal-head"><h2 id="scorecardTitle">Executive Scorecard<small>The live 1200&times;630 proof card of this resurrection</small></h2><button type="button" class="hdr-btn" id="scorecardClose" aria-label="Close Scorecard preview">Close</button></div>
+<div id="scorecardPreview" role="img" aria-label="Scorecard preview"></div>
+<div class="v29-actions"><button type="button" class="primary" id="scorecardSvgBtn">Download SVG</button><button type="button" id="scorecardPngBtn">Download PNG (1200&times;630)</button><button type="button" id="scorecardMdBtn">Copy Markdown Badge</button><span class="v29-status" id="scorecardStatus" role="status" aria-live="polite"></span></div>
+</div>
+<script>
+/* lz-v29:start */
+// V29: Judge Launchpad, Scorecard preview modal (SVG, PNG, Markdown badge) and the Kiro Crew card copy button. No network call here.
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var PNG_W = 1200, PNG_H = 630;
+  var state = null;
+
+  function copyText(text) {
+    function fallback() {
+      try {
+        var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.append(ta); ta.select();
+        var ok = document.execCommand("copy"); ta.remove(); return ok === true;
+      } catch (e) { return false; }
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallback(); });
+    } catch (e) { /* use the fallback */ }
+    return Promise.resolve(fallback());
+  }
+  function feedback(btn, ok, label) {
+    if (!btn) return;
+    btn.textContent = ok ? "Copied" : "Copy failed";
+    setTimeout(function () { btn.textContent = label; }, 1600);
+  }
+
+  /** A plain-text Markdown proof summary of one scorecard input. Every number comes from the run; a missing source is left out. */
+  function markdownBadge(input) {
+    var name = String(input && input.name ? input.name : "specimen").replace(/[\r\n`]/g, " ").trim() || "specimen";
+    var bits = ["ES5 CJS \u2192 Strict TS"];
+    var p = input && input.parity ? input.parity : null;
+    if (p && typeof p.runs === "number") bits.push(p.runs + (p.exact === true ? " exact Object.is fuzz runs" : " fuzz runs"));
+    var b = input && input.branches ? input.branches : null;
+    if (b) bits.push(b.hit + "/" + b.total + " branches");
+    var s = input && input.strict ? input.strict : null;
+    if (s && typeof s.tscErrors === "number") bits.push("tsc --strict " + s.tscErrors + " errors");
+    if (s && typeof s.anyCount === "number") bits.push(s.anyCount + " any");
+    if (input && input.security === true) bits.push("pure, no leaks");
+    var sig = input && input.signature ? input.signature : null;
+    if (sig) bits.push(sig.verified ? "Ed25519 verified" : "Ed25519 signed");
+    return "> **Lazarus Resurrection Proof** \u00b7 `" + name + "`\n> " + bits.join(" \u00b7 ") + "\n> Verified in the browser, nothing leaves the page.";
+  }
+
+  /** Rasterizes the scorecard SVG to a 1200x630 PNG with an Image and a canvas. A data URL keeps the canvas untainted. */
+  function svgToPngBlob(svg) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement("canvas");
+        canvas.width = PNG_W; canvas.height = PNG_H;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) { reject(new Error("no 2d canvas")); return; }
+        ctx.drawImage(img, 0, 0, PNG_W, PNG_H);
+        canvas.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error("toBlob returned null")); }, "image/png");
+      };
+      img.onerror = function () { reject(new Error("the scorecard SVG could not be decoded")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+  function saveBlob(blob, name) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function fileBase() {
+    var V = window.LazarusV28;
+    return "lazarus-" + (V && state ? V.safeName(state.input.name) : "specimen") + "-scorecard";
+  }
+
+  var modal = $("scorecardModal"), scrim = $("scorecardScrim"), closeBtn = $("scorecardClose"), preview = $("scorecardPreview"), status = $("scorecardStatus");
+  var svgBtn = $("scorecardSvgBtn"), pngBtn = $("scorecardPngBtn"), mdBtn = $("scorecardMdBtn");
+  function say(text) { if (status) status.textContent = text; }
+  function openScorecard(svg, input) {
+    if (!modal) return;
+    state = { svg: svg, input: input };
+    if (preview) {
+      preview.textContent = "";
+      var parsed = typeof DOMParser === "function" ? new DOMParser().parseFromString(svg, "image/svg+xml").documentElement : null;
+      if (parsed && parsed.nodeName === "svg") preview.append(document.importNode(parsed, true));
+      else preview.textContent = "The scorecard preview could not be drawn.";
+    }
+    say("");
+    if (window.LazarusDrawers) window.LazarusDrawers.opening("scorecard");
+    modal.hidden = false; if (scrim) scrim.hidden = false;
+    var opener = $("downloadScorecardBtn"); if (opener) opener.setAttribute("aria-expanded", "true");
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeScorecard(restore) {
+    if (!modal) return;
+    modal.hidden = true; if (scrim) scrim.hidden = true;
+    var opener = $("downloadScorecardBtn");
+    if (opener) { opener.setAttribute("aria-expanded", "false"); if (restore !== false) opener.focus(); }
+  }
+  if (modal) {
+    if (closeBtn) closeBtn.addEventListener("click", function () { closeScorecard(true); });
+    if (scrim) scrim.addEventListener("click", function () { closeScorecard(true); });
+    if (window.LazarusDrawers) window.LazarusDrawers.register("scorecard", { isOpen: function () { return !modal.hidden; }, close: closeScorecard });
+    else document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) closeScorecard(true); });
+    if (svgBtn) svgBtn.addEventListener("click", function () {
+      if (!state) return;
+      saveBlob(new Blob([state.svg], { type: "image/svg+xml" }), fileBase() + ".svg");
+      say("Saved " + fileBase() + ".svg");
+    });
+    if (pngBtn) pngBtn.addEventListener("click", function () {
+      if (!state) return;
+      pngBtn.disabled = true; say("Rendering the 1200x630 PNG...");
+      svgToPngBlob(state.svg).then(function (blob) { saveBlob(blob, fileBase() + ".png"); say("Saved " + fileBase() + ".png"); }, function (err) { say("PNG failed: " + (err && err.message ? err.message : err)); }).then(function () { pngBtn.disabled = false; });
+    });
+    if (mdBtn) mdBtn.addEventListener("click", function () {
+      if (!state) return;
+      copyText(markdownBadge(state.input)).then(function (ok) { feedback(mdBtn, ok, "Copy Markdown Badge"); say(ok ? "Markdown badge copied to the clipboard." : "Copy failed: select the text from the preview instead."); });
+    });
+  }
+
+  // ---- Judge Launchpad ----
+  var pad = $("judgeLaunchpad"), demo = $("launchpadDemoBtn"), arenaBtn = $("launchpadArenaBtn");
+  if (demo) demo.addEventListener("click", function () { var t = $("tourBtn"); if (t) t.click(); });
+  if (arenaBtn) arenaBtn.addEventListener("click", function () { var a = $("arenaBtn"); if (a) a.click(); });
+  document.addEventListener("lazarus:run-start", function () {
+    if (pad) pad.hidden = true;
+    if (modal && !modal.hidden) closeScorecard(false);
+  });
+  document.addEventListener("lazarus:result", function () { if (pad) pad.hidden = true; });
+
+  // ---- Kiro Crew card ----
+  var crewCopy = $("kiroCrewCopy"), crewCmd = $("kiroCrewInstall");
+  if (crewCopy && crewCmd) crewCopy.addEventListener("click", function () { copyText(crewCmd.textContent || "").then(function (ok) { feedback(crewCopy, ok, "Copy"); }); });
+
+  window.LazarusV29 = { openScorecard: openScorecard, closeScorecard: closeScorecard, markdownBadge: markdownBadge, svgToPngBlob: svgToPngBlob, copyText: copyText };
+})();
+/* lz-v29:end */
 </script>
 <script>
 /* lz-stale:start */
