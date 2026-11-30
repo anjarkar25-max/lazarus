@@ -1,8 +1,8 @@
-﻿# Lazarus â€” Autonomous Legacy & Dead-Dependency Resurrection Engine
+# Lazarus â€” Autonomous Legacy & Dead-Dependency Resurrection Engine
 
 > **Kiroween Hackathon 2026 (Frankenstein Category)** | **Live Studio:** [lazarus-yf0a.onrender.com](https://lazarus-yf0a.onrender.com) | **Companion Kiro Crew App:** [lazarus-kiro-crew](https://github.com/anjarkar25-max/lazarus-kiro-crew) | **MIT License**
 >
-> **1,855 verified tests** (`2,078` combined with `lazarus-kiro-crew`'s 223 tests) Â· **483-Check Live Headless Browser E2E Suite (`0` errors)** Â· **38 `.kiro/specs/` suites** Â· **Installable Kiro Power (`power-lazarus/`)** Â· **4 `.kiro/hooks/`** Â· **4-Agent Kiro Crew** Â· **Custom `lazarus-sandbox` MCP Server** Â· **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** Â· **Live AST Branch-Coverage Proof** Â· **Offline WebCrypto Ed25519** Â· **SARIF 2.1.0 (`LAZ001`â€“`LAZ013`)** Â· **`tsc --strict: 0 errors`**
+> **1,883 verified tests** (`2,106` combined with `lazarus-kiro-crew`'s 223 tests) Â· **496-Check Live Headless Browser E2E Suite (`0` errors)** Â· **39 `.kiro/specs/` suites** Â· **Installable Kiro Power (`power-lazarus/`)** Â· **4 `.kiro/hooks/`** Â· **4-Agent Kiro Crew** Â· **Custom `lazarus-sandbox` MCP Server** Â· **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** Â· **Live AST Branch-Coverage Proof** Â· **Offline WebCrypto Ed25519** Â· **SARIF 2.1.0 (`LAZ001`â€“`LAZ013`)** Â· **`tsc --strict: 0 errors`**
 
 Lazarus ingests unmaintained legacy ES5/CommonJS JavaScriptâ€”single files, **catastrophic Regex ReDoS CVEs (`LAZ013`)**, **Node.js `new Buffer()` CVEs & `eval()` hazards (`LAZ011`â€“`LAZ012`)**, **prototype-pollution & undeclared global leaks (`LAZ008`â€“`LAZ009`)**, **ES5 prototype inheritance / `arguments` / `.apply()`**, **Node.js error-first `(err, res)` callbacks**, **Promise `.then().catch()` chains**, **multi-file & circular `require()` dependency graphs** (drag-and-drop upload or live **GitHub Folder URL**), zero-config pastes, **Famous npm Graveyard Classics** (`left-pad`, `is-number`, `ms`, `decamelize`, `pad-left`), or local directories via **CLI**â€”and autonomously resurrects them into strict ES2022/TypeScript (or zero-build Typed JSDoc `.mjs` / CJS-compat `.cts`) backed by **mathematical, structural, and cryptographic proof**:
 
@@ -29,8 +29,8 @@ flowchart TD
 
 ```bash
 npm install
-npm test                                                                                   # 1,855 verified unit & integration tests
-npm run test:e2e                                                                           # 483-check live headless browser E2E suite (0 errors)
+npm test                                                                                   # 1,883 verified unit & integration tests
+npm run test:e2e                                                                           # 496-check live headless browser E2E suite (0 errors)
 npm start                                                                                  # Build worker & launch Lazarus Studio on http://localhost:3000
 npm run mcp                                                                                # Start stdio MCP server (lazarus-sandbox)
 npm run audit -- ./examples/legacy-circular-ledger                                         # Scan a legacy repo for bitwise, callback, prototype, leak, ReDoS & CVE risks
@@ -63,10 +63,16 @@ npm run resurrect -- ./examples/legacy-circular-ledger --out ./out-project      
 | `legacy-circular-ledger` | 3-file circular `require()` cycle (`tax.cjs â†” discount.cjs`) | Mutual cycles + Migration Waves + Graph Node Inspector + Public API Contract | `0 Breaking Changes` + `MIGRATION_PLAN.md` |
 | `left-pad` / `is-number` / `ms` / `decamelize` / `pad-left` | Famous npm Graveyard Classics (offline-resilient + CDN) | Coercion, regex, numeric & padding edge cases | 1-click resurrection + Signed Certificate |
 
+## Lazarus Studio V28 (39-Spec) Highlights
+
+- **Visual Surgery split diff:** a `Visual Diff` option in the Tab 1 output switcher shows the legacy JS beside the resurrected TS with `LAZ008`/`LAZ009`/`LAZ011`/`LAZ013` and rollback badges. `#modernOut` is never altered.
+- **Resurrection Scorecard SVG:** `src/exporter/scorecard-svg.ts` renders a 1200x630 dark-mode card, downloaded with the `Scorecard SVG` button.
+- **Arena reliability:** 120 s per-specimen timeout, 250 ms cool-down, one retry on transient errors, immediate abort on Stop. `GET /` is served with `Cache-Control: no-cache, no-store, must-revalidate`.
+
 ## Lazarus Studio V27 (38-Spec Finale) Highlights
 
 - **Executive Visual Studio & Above-the-Fold Workbench (`public/index.html`):** Bespoke SVG Brand Crest, unified 4-Agent Pipeline SVG + compact crew telemetry, collapsible `#specBox` keeping the Multi-Target Output Switcher (`TS` / `MJS` / `CTS`) and Resurrected TypeScript immediately visible above the fold, bottom-right non-overlapping Flagship Tour dock with 5-step progress rail, animated Tab 2 Stitch Graph edges, and fixed-column Benchmark Arena with single-cell live progress verified at `1366Ã—768` and `1920Ã—1080`.
 - **Live-Bound SARIF Security Shield Matrix & Radial Debt Gauge (`LAZ001`â€“`LAZ013`):** Animated SVG Radial Legacy Debt Gauge paired with a 4-card Security Shield Matrix (`Memory & Buffer`, `Prototype & Leaks`, `ReDoS & Eval`, `Bitwise & Types`) that lights up with live finding counts, plus top-row inline `Copy lazarus-gate.yml` CI workflow export.
 - **Catastrophic Regex ReDoS CVE Exorcist & Rule-Blame Diff X-Ray (`src/crew/redos-exorcist.ts`, `LAZ013`):** Detects nested-quantifier ReDoS vulnerabilities, proves the exponential latency cliff safely inside a bounded sandbox, rewrites to linear time, and makes every AST rule chip interactive so clicking highlights exact affected or rolled-back lines.
-- **Kiro DNA Ecosystem Map, Installable Kiro Power & 4 v1 Hooks (`GET /api/kiro-dna`, `scripts/e2e-smoke.mjs`):** Visually maps all **38 `.kiro/specs/`**, 4 Crew personas, 4 hooks, 3 steering docs, `lazarus-sandbox` MCP, `power-lazarus/`, and `lazarus-kiro-crew` live from disk, verified by **483 automated headless browser E2E checks (`0` browser errors)**.
+- **Kiro DNA Ecosystem Map, Installable Kiro Power & 4 v1 Hooks (`GET /api/kiro-dna`, `scripts/e2e-smoke.mjs`):** Visually maps all **39 `.kiro/specs/`**, 4 Crew personas, 4 hooks, 3 steering docs, `lazarus-sandbox` MCP, `power-lazarus/`, and `lazarus-kiro-crew` live from disk, verified by **496 automated headless browser E2E checks (`0` browser errors)**.
 

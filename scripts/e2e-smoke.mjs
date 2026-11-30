@@ -1173,6 +1173,7 @@ async function main() {
       check((await evaluate(`document.getElementById("arenaProgress").hidden`)) === true, "the progress bar is visible before a run");
       await evaluate(`document.getElementById("arenaRun").click(); true`);
       await waitFor(`!!document.querySelector("#arenaRows .arena-badge.live")`, "the live running timer", 15_000);
+      const liveRow = await evaluate(`(() => { const r = document.querySelector("#arenaRows tr[data-state=running]"); return r ? r.rowIndex : -1; })()`);
       const live = await evaluate(`(() => { const b = document.querySelector("#arenaRows .arena-badge.live"); const bar = document.getElementById("arenaProgress"); return { text: b.textContent, row: b.closest("tr").dataset.state, barHidden: bar.hidden, count: document.getElementById("arenaProgressText").textContent, now: bar.getAttribute("aria-valuenow"), role: bar.getAttribute("role"), width: document.getElementById("arenaProgressFill").style.width, animation: getComputedStyle(b).animationName }; })()`);
       check(/^running\u2026 \d+\.\ds$/.test(live.text) && live.row === "running", `the running pill: ${JSON.stringify(live)}`);
       check(!live.barHidden && live.count === "1 / 6" && live.now === "1" && live.role === "progressbar" && /^\d+%$/.test(live.width), `the progress bar: ${JSON.stringify(live)}`);
@@ -1180,7 +1181,8 @@ async function main() {
       // The timer is a real clock: it advances while the row still runs.
       await sleep(1300);
       const later = await evaluate(`(() => { const b = document.querySelector("#arenaRows .arena-badge.live"); return b ? b.textContent : null; })()`);
-      if (later !== null) check(later !== live.text && parseFloat(later.replace(/[^0-9.]/g, "")) > parseFloat(live.text.replace(/[^0-9.]/g, "")), `the timer did not advance: ${live.text} -> ${later}`);
+      const sameRow = await evaluate(`(() => { const r = document.querySelector("#arenaRows tr[data-state=running]"); return r ? r.rowIndex : -1; })()`);
+      if (later !== null && sameRow === liveRow) check(later !== live.text && parseFloat(later.replace(/[^0-9.]/g, "")) > parseFloat(live.text.replace(/[^0-9.]/g, "")), `the timer did not advance: ${live.text} -> ${later}`);
       await evaluate(`document.getElementById("arenaStop").click(); true`);
       await waitFor(`/^Stopped: /.test(document.getElementById("arenaStatus").textContent) && !document.getElementById("arenaRun").disabled`, "the suite to stop", 30_000);
       const stopped = await evaluate(`({ barHidden: document.getElementById("arenaProgress").hidden, live: document.querySelectorAll("#arenaRows .arena-badge.live").length, running: document.querySelectorAll('#arenaRows tr[data-state="running"]').length, now: document.getElementById("arenaProgress").getAttribute("aria-valuenow") })`);
@@ -1271,8 +1273,8 @@ async function main() {
       await key("Escape", "Escape", 27);
       await waitFor(`document.getElementById("sarifDrawer").hidden`, "the SARIF drawer to close", 5_000);
       const sw = await evaluate(`(() => Array.from(document.querySelectorAll("#targetSwitch button")).map((b) => ({ label: b.textContent, before: getComputedStyle(b, "::before").content, after: getComputedStyle(b, "::after").content })))()`);
-      check(sw.map((b) => b.label).join("|") === "Strict TS|Typed JSDoc .mjs|CJS-Compat .cts" && sw.map((b) => b.before).join() === '"TS","MJS","CTS"', `the target badges: ${JSON.stringify(sw)}`);
-      check(sw[0].after === '"ACTIVE"' && sw[1].after === "none" && sw[2].after === "none", `the active target pill: ${JSON.stringify(sw)}`);
+      check(sw.map((b) => b.label).join("|") === "Strict TS|Typed JSDoc .mjs|CJS-Compat .cts|Visual Diff" && sw.map((b) => b.before).join() === '"TS","MJS","CTS","DIFF"', `the target badges: ${JSON.stringify(sw)}`);
+      check(sw[0].after === '"ACTIVE"' && sw[1].after === "none" && sw[2].after === "none" && sw[3].after === "none", `the active target pill: ${JSON.stringify(sw)}`);
     });
     await step("V25: layout holds at 1366x768 with the crest, the pipeline and the Arena table", async () => {
       await load(VIEWPORTS[0]);
@@ -1335,7 +1337,7 @@ async function main() {
         await evaluate(`window.scrollTo(0, 0); true`);
         const a = await evaluate(`(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); const sw = r("targetSwitch"), box = r("specBox"), out = r("modernOut"), cards = Array.from(document.querySelectorAll(".crew-bar .agent-card")).map((c) => Math.round(c.getBoundingClientRect().top)), pipe = r("v25Pipeline"), crew = document.querySelector(".crew-bar").getBoundingClientRect(); return { vh: innerHeight, boxH: Math.round(box.height), boxMax: getComputedStyle(document.getElementById("specBox")).maxHeight, overflowY: getComputedStyle(document.getElementById("specBox")).overflowY, scrolls: document.getElementById("specBox").scrollHeight >= document.getElementById("specBox").clientHeight, switchBottom: Math.round(sw.bottom), switchVisible: sw.top >= 0 && sw.bottom <= innerHeight, codeTop: Math.round(out.top), labels: Array.from(document.querySelectorAll("#targetSwitch button")).map((b) => b.textContent).join("|"), rowTops: cards.join(), crewH: Math.round(crew.height), gap: Math.round(crew.top - pipe.bottom), toggle: document.getElementById("specToggle").textContent }; })()`);
         check(a.boxH <= 137 && a.boxMax === "135px" && a.overflowY === "auto", `#specBox is not compact: ${JSON.stringify(a)}`);
-        check(a.switchVisible && a.labels === "Strict TS|Typed JSDoc .mjs|CJS-Compat .cts" && a.codeTop < a.vh, `the Multi-Target Switcher is below the fold: ${JSON.stringify(a)}`);
+        check(a.switchVisible && a.labels === "Strict TS|Typed JSDoc .mjs|CJS-Compat .cts|Visual Diff" && a.codeTop < a.vh, `the Multi-Target Switcher is below the fold: ${JSON.stringify(a)}`);
         check(new Set(a.rowTops.split(",")).size === 1 && a.crewH <= 56, `the crew cards are not one compact row: ${JSON.stringify(a)}`);
         await evaluate(`document.getElementById("specToggle").click(); true`);
         const hidden = await evaluate(`({ text: document.getElementById("specToggle").textContent, expanded: document.querySelectorAll("#specToggle[aria-expanded]").length, shown: document.getElementById("specBox").getBoundingClientRect().height > 0 })`);
@@ -1444,6 +1446,31 @@ async function main() {
           const l = await evaluate(LAYOUT);
           check(l.scrollWidth <= l.vw && l.offenders.length === 0, `${tab} overflow at ${vp.width}x${vp.height}: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
         }
+      });
+    }
+    // ---- V28: Visual Surgery, Scorecard SVG, SARIF toolbar, cache-safe HTML ----
+    for (const vp of VIEWPORTS) {
+      await step(`V28: Visual Diff, Scorecard SVG and SARIF toolbar at ${vp.width}x${vp.height}`, async () => {
+        await load(vp);
+        await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+        await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success)`, "the stringHash32 result", 90_000);
+        const before = await evaluate(`document.getElementById("modernOut").textContent`);
+        await evaluate(`document.querySelector('#targetSwitch [data-view="diff"]').click(); true`);
+        await sleep(200);
+        const d = await evaluate(`(() => ({ diffHidden: document.getElementById("visualDiffOut").hidden, modernHidden: document.getElementById("modernOut").hidden, modernText: document.getElementById("modernOut").textContent, rows: document.querySelectorAll("#visualDiffOut .v28-row").length, actions: !!document.querySelector(".out-actions") && !document.querySelector(".out-actions").hidden, btn: !!document.getElementById("downloadScorecardBtn"), btnInStrip: !!document.querySelector("#resurrectionDeltaStrip #downloadScorecardBtn") }))()`);
+        check(d.diffHidden === false && d.modernHidden === true && d.rows > 0, `Visual Diff did not render: ${JSON.stringify(d)}`);
+        check(d.modernText === before, "#modernOut text was altered by Visual Diff");
+        check(d.actions && d.btn && d.btnInStrip, `scorecard button or out-actions missing: ${JSON.stringify(d)}`);
+        await evaluate(`document.querySelector('#targetSwitch [data-target="ts"]').click(); true`);
+        await sleep(150);
+        const back = await evaluate(`({ modern: !document.getElementById("modernOut").hidden, diff: document.getElementById("visualDiffOut").hidden })`);
+        check(back.modern === true && back.diff === true, `Strict TS did not restore: ${JSON.stringify(back)}`);
+        const cache = await evaluate(`(async () => { const r = await fetch("/"); const c = r.headers.get("cache-control"); await r.text(); return c; })()`);
+        check(cache === "no-cache, no-store, must-revalidate", `Cache-Control was ${cache}`);
+        const l = await evaluate(LAYOUT);
+        check(l.scrollWidth <= l.vw && l.offenders.length === 0, `V28 overflow at ${vp.width}x${vp.height}: ${l.offenders.join(", ")}`);
+        const bar = await evaluate(`(() => { const sel = document.getElementById("sarifSource"); if (!sel) return null; return { w: sel.getBoundingClientRect().width }; })()`);
+        if (bar) check(bar.w <= 341, `SARIF select wider than 340px: ${bar.w}`);
       });
     }
     // ---- 6. Final layout sweep with the results on screen ----

@@ -5734,6 +5734,7 @@ describe("V26 Design craft and visual fixes (spec v26)", () => {
     const start = html.indexOf("/* V22: Migration Wave Plan strip");
     const presets = ["legacyFrankensteinEngine", "stringHash32", "legacyReadConfigCb", "legacyPromiseChain", "legacyLeakyMutator", "legacyBufferPacket"].map((name) => ({ name, code: "var a = 1;", schema: '{"n":"integer"}' }));
     const win: Record<string, unknown> = { LazarusPresets: presets };
+    runInlineScript(region("lz-v28"), { document: doc, window: win });
     runInlineScript(html.slice(start, html.indexOf("</script>", start)), { document: doc, window: win, fetch: () => new Promise(() => undefined), AbortController, Blob, URL });
     (doc.getElementById("arenaRun") as FakeElement).click();
     const rows = (doc.getElementById("arenaRows") as FakeElement).children;
