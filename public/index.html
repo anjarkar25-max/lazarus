@@ -1281,7 +1281,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1899 Verified Tests</span>
+      <span class="proof-badge" id="badgeTests">1903 Verified Tests</span>
       <span class="proof-badge" id="badgeSpecs">40 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
@@ -1857,7 +1857,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       <g class="v27-node out" tabindex="0" role="img" aria-label="lazarus-kiro-crew: The lazarus-kiro-crew app that runs the four agents as a crew." data-box="560,216,150,40" data-tip="The lazarus-kiro-crew app that runs the four agents as a crew." transform="translate(560 216)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">lazarus-kiro-crew</text><text class="s" x="10" y="32">Kiro Crew app</text></g>
       <g id="kiroDnaArchTip" class="v27-tip" visibility="hidden" pointer-events="none"><rect x="0" y="0" width="10" height="20" rx="6"/><text x="8" y="14"></text></g>
     </svg>
-    <section id="kiroCrewCard" aria-label="Companion Kiro Crew app"><h3>Companion Kiro Crew App &middot; lazarus-kiro-crew</h3><p>The four agents packaged as a Kiro Crew app, with a fail-closed hook and a signed ledger.</p><a class="v29-repo" href="https://github.com/anjarkar25-max/lazarus-kiro-crew" target="_blank" rel="noopener noreferrer">github.com/anjarkar25-max/lazarus-kiro-crew</a><ul><li>237 tests</li><li>10 specimens</li><li>Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)</li><li>Cross-Session Crew Memory</li><li>Signed Audit Ledger</li><li>2,120+ combined verified tests</li></ul><div class="v29-install"><code id="kiroCrewInstall">kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main</code><button type="button" class="v29-copy" id="kiroCrewCopy">Copy</button></div></section>
+    <section id="kiroCrewCard" aria-label="Companion Kiro Crew app"><h3>Companion Kiro Crew App &middot; lazarus-kiro-crew</h3><p>The four agents packaged as a Kiro Crew app, with a fail-closed hook and a signed ledger.</p><a class="v29-repo" href="https://github.com/anjarkar25-max/lazarus-kiro-crew" target="_blank" rel="noopener noreferrer">github.com/anjarkar25-max/lazarus-kiro-crew</a><ul><li>276 tests</li><li>10 specimens</li><li>Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)</li><li>Cross-Session Crew Memory</li><li>Signed Audit Ledger</li><li>2,179+ combined verified tests</li></ul><div class="v29-install"><code id="kiroCrewInstall">kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main</code><button type="button" class="v29-copy" id="kiroCrewCopy">Copy</button></div></section>
     <h3>Kiro Ecosystem Architecture Map</h3>
     <svg id="dnaMap" viewBox="0 0 700 214" role="img" aria-label="Kiro ecosystem: specs, crew agents, hooks, steering docs, the lazarus-sandbox MCP server, the power-lazarus Kiro Power and the lazarus-kiro-crew app">
       <defs><marker id="dmArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b5cf6"/></marker></defs>
@@ -7534,7 +7534,7 @@ function lzHealthGuard(deps) {
   // ---- Visual Diff view (Tab 1) ----
   var group = $("targetSwitch"), diffOut = $("visualDiffOut"), modernOut = $("modernOut"), targetOut = $("targetOut"), note = $("targetNote"), editor = $("legacyCode");
   var diffBtn = group && typeof group.querySelector === "function" ? group.querySelector('[data-view="diff"]') : null;
-  var active = false, lastResult = null, legacySource = "", gauntlet = null, verified = false;
+  var active = false, lastResult = null, legacySource = "", gauntlet = null, verified = false, running = false;
   function highlighted(cell, text) {
     var v27 = window.LazarusV27;
     if (v27 && typeof v27.highlightCodeToHtml === "function") cell.innerHTML = v27.highlightCodeToHtml(text); else cell.textContent = text;
@@ -7556,6 +7556,11 @@ function lzHealthGuard(deps) {
   function buildDiff() {
     if (!diffOut) return;
     diffOut.textContent = "";
+    if (running) {
+      var rp = document.createElement("p"); rp.className = "v28-diff-empty"; rp.setAttribute("role", "status"); rp.textContent = "Resurrecting\u2026 split diff will appear automatically once verified";
+      diffOut.append(rp);
+      return;
+    }
     var modern = modernOut ? modernOut.textContent || "" : "";
     if (!lastResult || lastResult.success !== true || modern.trim() === "" || modern.indexOf("// Modernized code will appear") === 0) {
       var ph = document.createElement("p"); ph.className = "v28-diff-empty"; ph.textContent = "Run RESURRECT SPECIMEN first. The original legacy JavaScript and the resurrected strict TypeScript appear here side by side.";
@@ -7675,14 +7680,19 @@ function lzHealthGuard(deps) {
     gauntlet = rows && rows.length > 0 ? { passed: rows.filter(function (x) { return x && x.lazarusMatch === true; }).length, total: rows.length } : null;
   });
   document.addEventListener("lazarus:run-start", function (e) {
-    lastResult = null; gauntlet = null;
+    lastResult = null; gauntlet = null; running = true;
     legacySource = e && e.detail && typeof e.detail.source === "string" ? e.detail.source : editor ? editor.value : "";
     if (active) buildDiff();
   });
   document.addEventListener("lazarus:result", function (e) {
-    lastResult = e.detail || null;
+    lastResult = e.detail || null; running = false;
     if (strip && lastResult && lastResult.success === true && !strip.hidden) strip.append(ensureScoreBtn());
     if (active) setTimeout(buildDiff, 0);
+  });
+  document.addEventListener("lazarus:run-end", function () {
+    if (!running) return;
+    running = false;
+    if (active) buildDiff();
   });
 })();
 /* lz-v28:end */

@@ -1,8 +1,10 @@
-﻿# Lazarus Ã¢â‚¬â€ Autonomous Legacy & Dead-Dependency Resurrection Engine
+<p align="center"><img src="docs/hero-banner.svg" alt="Lazarus: Autonomous Legacy Resurrection Engine. 40 Kiro Specs, 2,179+ combined verified tests, LAZ001-LAZ013, offline Ed25519, tsc --strict 0 errors" width="100%"></p>
+
+# Lazarus Ã¢â‚¬â€ Autonomous Legacy & Dead-Dependency Resurrection Engine
 
 > **Kiroween Hackathon 2026 (Frankenstein Category)** | **Live Studio:** [lazarus-yf0a.onrender.com](https://lazarus-yf0a.onrender.com) | **Companion Kiro Crew App:** [lazarus-kiro-crew](https://github.com/anjarkar25-max/lazarus-kiro-crew) | **MIT License**
 >
-> **1,899 verified tests** (`2,120+` combined with `lazarus-kiro-crew`'s 237 tests) Ã‚Â· **563-Check Live Headless Browser E2E Suite (`0` errors)** Ã‚Â· **40 `.kiro/specs/` suites** Ã‚Â· **Installable Kiro Power (`power-lazarus/`)** Ã‚Â· **4 `.kiro/hooks/`** Ã‚Â· **4-Agent Kiro Crew** Ã‚Â· **Custom `lazarus-sandbox` MCP Server** Ã‚Â· **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** Ã‚Â· **Live AST Branch-Coverage Proof** Ã‚Â· **Offline WebCrypto Ed25519** Ã‚Â· **SARIF 2.1.0 (`LAZ001`Ã¢â‚¬â€œ`LAZ013`)** Ã‚Â· **`tsc --strict: 0 errors`**
+> **1,903 verified tests** (`2,179+` combined with `lazarus-kiro-crew`'s 276 tests) Ã‚Â· **563-Check Live Headless Browser E2E Suite (`0` errors)** Ã‚Â· **40 `.kiro/specs/` suites** Ã‚Â· **Installable Kiro Power (`power-lazarus/`)** Ã‚Â· **4 `.kiro/hooks/`** Ã‚Â· **4-Agent Kiro Crew** Ã‚Â· **Custom `lazarus-sandbox` MCP Server** Ã‚Â· **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** Ã‚Â· **Live AST Branch-Coverage Proof** Ã‚Â· **Offline WebCrypto Ed25519** Ã‚Â· **SARIF 2.1.0 (`LAZ001`Ã¢â‚¬â€œ`LAZ013`)** Ã‚Â· **`tsc --strict: 0 errors`**
 
 Lazarus ingests unmaintained legacy ES5/CommonJS JavaScriptÃ¢â‚¬â€single files, **catastrophic Regex ReDoS CVEs (`LAZ013`)**, **Node.js `new Buffer()` CVEs & `eval()` hazards (`LAZ011`Ã¢â‚¬â€œ`LAZ012`)**, **prototype-pollution & undeclared global leaks (`LAZ008`Ã¢â‚¬â€œ`LAZ009`)**, **ES5 prototype inheritance / `arguments` / `.apply()`**, **Node.js error-first `(err, res)` callbacks**, **Promise `.then().catch()` chains**, **multi-file & circular `require()` dependency graphs** (drag-and-drop upload or live **GitHub Folder URL**), zero-config pastes, **Famous npm Graveyard Classics** (`left-pad`, `is-number`, `ms`, `decamelize`, `pad-left`), or local directories via **CLI**Ã¢â‚¬â€and autonomously resurrects them into strict ES2022/TypeScript (or zero-build Typed JSDoc `.mjs` / CJS-compat `.cts`) backed by **mathematical, structural, and cryptographic proof**:
 
@@ -12,6 +14,11 @@ Lazarus ingests unmaintained legacy ES5/CommonJS JavaScriptÃ¢â‚¬â€sin
 4. **Zero-Trust Offline WebCrypto Ed25519, `#proof=` Permalinks & Live Benchmark Arena** (client-side `crypto.subtle` verification covering `proofSeed` & `branchCoverage`, live `Simulate 1-Byte Tamper`, Drop-a-`.zip` Verifier, stateless `#proof=` replay links, and one-click abortable 6-class Live Benchmark Arena with live progress & JSON/CSV export)
 5. **Visual Pipeline Studio, Migration Wave Planner & Production CI Gate** (custom vector Brand Crest, animated 4-Agent Pipeline SVG, SARIF Radial Legacy Debt Gauge + live-bound 4-Card Security Shield Matrix, 5-step Flagship Tour with progress rail, animated Tab 2 Stitch Graph + SCC-aware rollout waves + `MIGRATION_PLAN.md`, `--fail-on <high|medium>` CLI exit gate, and one-click copyable `lazarus-gate.yml` GitHub Actions SARIF workflow)
 
+## 30-Second Judge Verification Guide
+1. **Open** the [Live Studio](https://lazarus-yf0a.onrender.com) and click **Judge Launchpad: Run Demo**. The Frankenstein specimen resurrects with a live parity fuzz.
+2. **Check the proof**: the Delta Strip shows `Object.is` parity, branch coverage and `tsc --strict: 0 errors`. Pick **Visual Diff** to see legacy and resurrected code side by side.
+3. **Verify offline**: the Ed25519 certificate badge reads VERIFIED. Press **Simulate 1-Byte Tamper** and it flips to TAMPER, with no network call.
+4. **Reproduce locally**: `npm install && npm test && npm run test:e2e`.
 ## System Architecture
 
 ```mermaid
@@ -29,7 +36,7 @@ flowchart TD
 
 ```bash
 npm install
-npm test                                                                                   # 1,899 verified unit & integration tests
+npm test                                                                                   # 1,903 verified unit & integration tests
 npm run test:e2e                                                                           # 563-check live headless browser E2E suite (0 errors)
 npm start                                                                                  # Build worker & launch Lazarus Studio on http://localhost:3000
 npm run mcp                                                                                # Start stdio MCP server (lazarus-sandbox)

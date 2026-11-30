@@ -9,3 +9,4 @@
 - [x] 8. Tests: `v29-first-impression.test.ts`, `studio-ui.test.ts`, `v23-ui.test.ts` and `v28-visual-surgery.test.ts` updates.
 - [x] 9. E2E: `scripts/e2e-smoke.mjs` V29 checks (500+ total).
 - [x] 10. Verify: `npx tsc --noEmit`, `npx vitest run`, `npm run test:e2e`, temp-file cleanup.
+- [x] 11. Final polish: Visual Diff running message, crew card 276 tests, docs/hero-banner.svg, README showcase, `showcase-polish.test.ts`, final verification.

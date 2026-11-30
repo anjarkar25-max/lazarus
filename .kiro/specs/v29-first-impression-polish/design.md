@@ -26,3 +26,7 @@ Step icons are inline SVG with `aria-hidden`.
 Static markup under `#kiroDnaArchSvg` plus a copy button wired in `lz-v29`. The card is inside `.dna-body`, so it is covered by the drawer's focus trap and scroll.
 ## R5. Counts
 `#badgeTests` is edited to the Vitest total. `#badgeSpecs` is overwritten from `/api/kiro-dna` at runtime; the static value is `40`.
+
+## Final Showcase Polish
+- lz-v28: a `running` flag is set on `lazarus:run-start` and cleared on `lazarus:result` / `lazarus:run-end`; `buildDiff` shows the running message while it is set. The existing result listener re-renders the diff.
+- Static edits only: #kiroCrewCard list items, #badgeTests, README, docs/hero-banner.svg. Tab 3 and #modernOut are untouched.

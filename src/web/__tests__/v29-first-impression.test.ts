@@ -227,7 +227,7 @@ describe("V29 R4: the Companion Kiro Crew card", () => {
     const i = html.indexOf('<section id="kiroCrewCard"');
     expect(html.slice(html.indexOf("</svg>", html.indexOf('id="kiroDnaArchSvg"')), i)).toMatch(/^<\/svg>\s*$/);
     expect(card()).toContain(`<a class="v29-repo" href="${CREW_URL}" target="_blank" rel="noopener noreferrer">`);
-    for (const t of ["237 tests", "10 specimens", "Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)", "Cross-Session Crew Memory", "Signed Audit Ledger", "2,120+ combined verified tests"]) expect(card()).toContain(`<li>${t}</li>`);
+    for (const t of ["276 tests", "10 specimens", "Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)", "Cross-Session Crew Memory", "Signed Audit Ledger", "2,179+ combined verified tests"]) expect(card()).toContain(`<li>${t}</li>`);
     expect(card()).toContain(`<code id="kiroCrewInstall">kirocrew app install ${CREW_URL}.git --ref main</code>`);
     expect(card()).toContain('id="kiroCrewCopy"');
     expect(card()).not.toMatch(/<img|<script|<link/);

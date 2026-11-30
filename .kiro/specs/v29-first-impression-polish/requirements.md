@@ -44,3 +44,9 @@ Constraints for every requirement:
 1. `#badgeSpecs` reads `40 Kiro Specs` (counted by `spec-count.ts`) and `#badgeTests` the exact passing Vitest count.
 2. `v29-first-impression.test.ts` and `studio-ui.test.ts` cover R1 to R4. `scripts/e2e-smoke.mjs` adds live checks that take the total past 500.
 3. `npx tsc --noEmit` has 0 errors, `npx vitest run` passes with no leaked processes, `npm run test:e2e` has 0 browser errors, and `README.md` headline counts match.
+
+## Final Showcase Polish (no new spec; still 40 specs)
+- While a run is in progress and Visual Diff is selected, the panel shows "Resurrecting… split diff will appear automatically once verified" and renders the split diff when the result arrives.
+- #kiroCrewCard shows "276 tests" and the exact combined total (lazarus Vitest count + 276).
+- docs/hero-banner.svg is a 1200x400 dependency-free dark SVG with zero external URLs, embedded at the top of README.md together with a 30-Second Judge Verification Guide and any docs/assets/*.png scorecards.
+- #badgeTests and README counts equal the exact final Vitest count.
