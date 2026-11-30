@@ -1352,6 +1352,95 @@ async function main() {
       check(locks.script === "3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633", `the Tab 3 script lock changed: ${locks.script}`);
       check(locks.tabs === 3 && locks.lz20Fetch === false, `tabs ${locks.tabs}, lz-v20 fetch( ${locks.lz20Fetch}`);
     });
+    // ---- 5h. V27: flagship visual craft ----
+    await step("V27: highlighted #modernOut keeps textContent byte-identical to the resurrected code, and the Delta Strip appears", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+      await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success) && !!document.querySelector("#modernOut .tok-keyword")`, "the highlighted code", 90_000);
+      const h = await evaluate(`(() => { const m = document.getElementById("modernOut"); const kinds = ["keyword", "type", "string", "number", "comment", "fn", "punct"].filter((k) => m.querySelector(".tok-" + k)); const st = document.getElementById("resurrectionDeltaStrip"); return { same: m.textContent === window.lastResurrectedCode, kinds: kinds.join(), len: m.textContent.length, strip: st.hidden ? "" : st.textContent, items: st.querySelectorAll(".it svg").length, oneLine: st.getBoundingClientRect().height < 40, color: getComputedStyle(m.querySelector(".tok-keyword")).color }; })()`);
+      check(h.same && h.len > 40, `#modernOut.textContent differs from the raw modernCode: ${JSON.stringify(h)}`);
+      check(h.kinds.includes("keyword") && h.kinds.includes("punct") && h.color !== "rgb(226, 232, 240)", `tokens are not colored: ${JSON.stringify(h)}`);
+      check(/ES5 CJS \u2192 Strict TS/.test(h.strip) && /\d+ any/.test(h.strip) && /Ed25519/.test(h.strip) && h.items === 5 && h.oneLine, `the Delta Strip: ${JSON.stringify(h)}`);
+    });
+    await step("V27: the Kiro DNA drawer shows the #kiroDnaArchSvg blueprint with its flow, hover tooltip and live spec count", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`document.getElementById("dnaBtn").click(); true`);
+      await waitFor(`!document.getElementById("dnaDrawer").hidden && document.getElementById("kiroDnaArchSvg").getBoundingClientRect().height > 100`, "the blueprint", 5_000);
+      await sleep(450);
+      const b = await evaluate(`(() => { const s = document.getElementById("kiroDnaArchSvg"); const n = s.querySelector(".v27-node.agent"); n.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); const tip = document.getElementById("kiroDnaArchTip"); return { text: s.textContent, nodes: s.querySelectorAll(".v27-node").length, flows: s.querySelectorAll(".v27-flow").length, w: Math.round(s.getBoundingClientRect().width), dash: getComputedStyle(s.querySelector(".v27-flow")).animationName, tip: tip.getAttribute("visibility"), specs: document.getElementById("v27ArchSpecs").textContent, badge: document.getElementById("badgeSpecs").textContent, sw: document.documentElement.scrollWidth, vw: window.innerWidth }; })()`);
+      check(["Legacy Input", "Archaeologist", "Architect", "Necromancer", "Exorcist", "lazarus-sandbox MCP", "4 Agent Hooks", "Strict TS / MJS / CTS", "Ed25519", "SARIF 2.1.0", "Kiro Power", "lazarus-kiro-crew"].every((t) => b.text.includes(t)), `blueprint text: ${b.text}`);
+      check(b.nodes === 13 && b.flows >= 15 && b.w > 400 && b.dash === "v27Dash" && b.tip === "visible", `blueprint structure: ${JSON.stringify(b)}`);
+      check(b.badge.startsWith(b.specs + " "), `the blueprint spec count ${b.specs} does not match the badge ${b.badge}`);
+      check(b.sw <= b.vw, `the DNA drawer overflows: ${b.sw}/${b.vw}`);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("dnaDrawer").hidden`, "the DNA drawer to close", 5_000);
+    });
+    for (const vp of VIEWPORTS) {
+      await step(`V27: the SARIF gauge and all four Shield cards are visible together at ${vp.width}x${vp.height}`, async () => {
+        await load(vp);
+        await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "legacyFrankensteinEngine"; s.dispatchEvent(new Event("change")); return true; })()`);
+        await evaluate(`document.getElementById("sarifBtn").click(); true`);
+        await waitFor(`!document.getElementById("sarifDrawer").hidden`, "the SARIF drawer", 5_000);
+        await evaluate(`(() => { const s = document.getElementById("sarifSource"); s.value = "code"; s.dispatchEvent(new Event("change")); document.getElementById("sarifRun").click(); return true; })()`);
+        await waitFor(`!document.getElementById("debtCard").hidden && document.getElementById("sarifRun").getAttribute("aria-busy") === null && /^\\d+$/.test(document.getElementById("v25GaugeScore").textContent)`, "the audit", 30_000);
+        await sleep(450);
+        const d = await evaluate(`(() => { const r = (el) => el.getBoundingClientRect(); const g = r(document.getElementById("v25Gauge")); const cards = ["memory", "proto", "redos", "bitwise"].map((k) => { const el = document.getElementById("v25Shield-" + k); const b = r(el); return { k, top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right), clipped: el.scrollWidth > el.clientWidth + 1 }; }); const drawer = r(document.getElementById("sarifDrawer")); return { gauge: Math.round(g.width), gTop: Math.round(g.top), vh: window.innerHeight, drawerRight: Math.round(drawer.right), cards, sw: document.documentElement.scrollWidth, vw: window.innerWidth }; })()`);
+        check(d.gauge >= 100 && d.gauge <= 116, `the gauge is ${d.gauge}px, expected about 108: ${JSON.stringify(d)}`);
+        check(d.cards.every((c) => c.top >= 0 && c.bottom <= d.vh && c.right <= d.drawerRight && !c.clipped && c.left > d.gauge), `a shield card is clipped or below the fold: ${JSON.stringify(d)}`);
+        check(new Set(d.cards.map((c) => c.top)).size === 2 && d.cards.every((c) => c.left > 0) && Math.abs(d.cards[0].top - d.gTop) < 140, `the shields are not a 2x2 beside the gauge: ${JSON.stringify(d)}`);
+        check(d.sw <= d.vw, `the SARIF drawer overflows the page: ${d.sw}/${d.vw}`);
+        await key("Escape", "Escape", 27);
+        await waitFor(`document.getElementById("sarifDrawer").hidden`, "the SARIF drawer to close", 5_000);
+      });
+    }
+    await step("V27: Tab 2 draws the dot-grid pattern, status dots, glow halos and the bottom legend", async () => {
+      await load(VIEWPORTS[1]);
+      await evaluate(`document.querySelector('[data-studio-tab="graph"]').click(); true`);
+      await waitFor(`!!document.querySelector("#graphSvg .node")`, "the graph nodes", 10_000);
+      const g = await evaluate(`(() => { const svg = document.getElementById("graphSvg"); const rect = svg.querySelector(".grid-bg"); const node = svg.querySelector(".node.dead rect"); const lg = document.getElementById("graphLegend"); const wrap = svg.parentElement.getBoundingClientRect(); const l = lg.getBoundingClientRect(); return { pattern: !!svg.querySelector("pattern#lzDotGrid"), fill: rect ? rect.getAttribute("fill") : "", dots: svg.querySelectorAll(".node .dot").length, nodes: svg.querySelectorAll(".node").length, glow: node ? getComputedStyle(node).filter : "", legend: lg.textContent, below: l.top >= wrap.bottom - 1, visible: l.height > 0 && l.width > 0 }; })()`);
+      check(g.pattern && g.fill === "url(#lzDotGrid)" && g.nodes > 0 && g.dots === g.nodes, `graph canvas: ${JSON.stringify(g)}`);
+      check(/drop-shadow/.test(g.glow), `dead nodes have no glow halo: ${JSON.stringify(g)}`);
+      check(["Dead CJS", "Circular SCC", "Resurrected ESM", "Click node for diff"].every((t) => g.legend.includes(t)) && g.below && g.visible, `graph legend: ${JSON.stringify(g)}`);
+    });
+    await step("V27: Verify Bundle shows a calm MULTI-FILE PROJECT ARCHIVE card for a Tab 2 .zip and still fails a tampered signed bundle", async () => {
+      await load(VIEWPORTS[1]);
+      const { createZip, readZip } = await import(pathToFileURL(nodePath.join(root, "src", "exporter", "zip.ts")).href);
+      const project = createZip([{ name: "MIGRATION_PLAN.md", data: "# plan" }, { name: "RESURRECTION_REPORT.html", data: "<html></html>" }, { name: "src/index.ts", data: "export const a = 1;\n" }, { name: "legacy/index.js", data: "exports.a = 1;\n" }]);
+      const api = await (await fetch(origin + "/api/verify-bundle", { method: "POST", headers: { "Content-Type": "application/zip" }, body: project })).json();
+      check(api.kind === "project-archive" && api.valid === undefined && api.sourceFiles.join() === "src/index.ts", `the API answer: ${JSON.stringify(api)}`);
+      await evaluate(`document.getElementById("verifyBtn").click(); true`);
+      await waitFor(`!document.getElementById("verifyDrawer").hidden`, "the verify drawer", 5_000);
+      const drop = (name, b64) => evaluate(`(() => { const bin = atob("${b64}"); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); window.LazarusVerifyBundle.verifyFiles([new File([bytes], "${name}", { type: "application/zip" })]); return true; })()`);
+      await drop("lazarus-project.zip", project.toString("base64"));
+      await waitFor(`/MULTI-FILE PROJECT ARCHIVE/.test(document.getElementById("verifyResult").textContent)`, "the project card", 10_000);
+      const card = await evaluate(`(() => { const r = document.getElementById("verifyResult"); return { text: r.textContent, cls: r.className, border: getComputedStyle(r).borderTopColor }; })()`);
+      check(!/TAMPER/i.test(card.text) && !/fail/.test(card.cls) && /src\/index\.ts/.test(card.text) && /MIGRATION_PLAN\.md present/.test(card.text) && /RESURRECTION_REPORT\.html present/.test(card.text) && /Tab 1/.test(card.text) && /Ed25519/.test(card.text), `the project card: ${JSON.stringify(card)}`);
+      const body = { specimenName: "half", legacyCode: "function half(n) { return (n / 2) | 0; }", modernCode: "Math.trunc(n / 2) || 0", schema: { n: "integer" }, fuzzRuns: 100 };
+      const signed = Buffer.from(await (await fetch(origin + "/api/export-zip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).arrayBuffer());
+      const good = await (await fetch(origin + "/api/verify-bundle", { method: "POST", headers: { "Content-Type": "application/zip" }, body: signed })).json();
+      check(good.valid === true && good.kind === undefined, `the untouched signed bundle: ${JSON.stringify(good).slice(0, 160)}`);
+      const bad = createZip(readZip(signed).map((e) => (e.name === "resurrected.ts" ? { name: e.name, data: e.data.toString("utf8") + "// tampered\n" } : { name: e.name, data: e.data })));
+      await drop("tampered.zip", bad.toString("base64"));
+      await waitFor(`/TAMPER DETECTED|CANNOT VERIFY/.test(document.getElementById("verifyResult").textContent)`, "the tamper verdict", 10_000);
+      const t = await evaluate(`document.getElementById("verifyResult").textContent`);
+      check(/TAMPER DETECTED/.test(t) && !/MULTI-FILE/.test(t), `the tampered bundle was not rejected: ${t.slice(0, 160)}`);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("verifyDrawer").hidden`, "the verify drawer to close", 5_000);
+    });
+    for (const vp of VIEWPORTS) {
+      await step(`V27: Tab 3 stays byte-identical and nothing overflows at ${vp.width}x${vp.height}`, async () => {
+        await load(vp);
+        const locks = await evaluate(`(async () => { const t = (await (await fetch("/")).text()).replace(/\\r\\n/g, "\\n"); const sha = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join(""); const c = t.indexOf("/* ---- Red-Team Lab"); const a = t.indexOf('<div class="studio-pane" id="pane-redteam"'); const scripts = Array.from(t.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)).map((m) => m[1]); const tab3 = scripts.find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")); return { css: await sha(t.slice(c, t.indexOf("\\n/* ----", c + 5))), markup: await sha(t.slice(a, t.indexOf('<div class="dna-scrim"', a))), script: await sha(tab3), tabs: (t.match(/role="tab"/g) || []).length, lz20Fetch: t.slice(t.indexOf("/* lz-v20:start */"), t.indexOf("/* lz-v20:end */")).includes("fetch("), lz27Fetch: t.slice(t.indexOf("/* lz-v27:start */"), t.indexOf("/* lz-v27:end */")).includes("fetch(") }; })()`);
+        check(locks.css === "e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f" && locks.markup === "31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1" && locks.script === "3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633", `a Tab 3 lock changed: ${JSON.stringify(locks)}`);
+        check(locks.tabs === 3 && locks.lz20Fetch === false && locks.lz27Fetch === false, `tabs ${locks.tabs}, fetch( in lz-v20 ${locks.lz20Fetch} / lz-v27 ${locks.lz27Fetch}`);
+        for (const tab of ["single", "graph", "redteam"]) {
+          await evaluate(`document.querySelector('[data-studio-tab="${tab}"]').click(); true`);
+          await sleep(150);
+          const l = await evaluate(LAYOUT);
+          check(l.scrollWidth <= l.vw && l.offenders.length === 0, `${tab} overflow at ${vp.width}x${vp.height}: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
+        }
+      });
+    }
     // ---- 6. Final layout sweep with the results on screen ----
     for (const vp of VIEWPORTS) {
       await step(`result layout ${vp.width}x${vp.height}: no overflow with a finished resurrection on screen`, async () => {

@@ -32,6 +32,7 @@ import { formatInputs, formatOutcome } from "../crew/exact-format.js";
 import { DifferentialFuzzer } from "../fuzzer/differential.js";
 import { inferSignature, parseSignature, renderSignature, widenReturn } from "../crew/type-alchemist.js";
 import { scanLegacyAst } from "../sandbox/ast-scanner.js";
+import { detectProjectArchive } from "../exporter/project-archive.js";
 import { buildCertificateJson, embedSignatureInSvg, SIGNED_SUBJECT_FILE, signCertificate, verifyCertificate, verifyBundleZip, CERTIFICATE_JSON_FILE, type SignatureBlock } from "../exporter/cert-crypto.js";
 import { generateCertificate, renderCertificateSvg, sanitizeProvenance, sha256Hex, type CertificateInput } from "../exporter/certificate.js";
 import { readKiroDna, resolveKiroDocument, SPEC_DOCUMENTS } from "./kiro-dna.js";
@@ -1592,8 +1593,10 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
         res.end(JSON.stringify({ error: "Send the .zip archive as the request body" }));
         return;
       }
+      // A Tab 2 multi-file project archive has no certificate.json by design: describe it instead of reporting a tamper. Archives with a certificate.json never match.
+      const project = detectProjectArchive(archive);
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ ...verifyBundleZip(archive, VERIFY_BUNDLE_LIMITS), bytes: archive.length }));
+      res.end(JSON.stringify(project !== null ? { ...project, bytes: archive.length } : { ...verifyBundleZip(archive, VERIFY_BUNDLE_LIMITS), bytes: archive.length }));
       return;
     }
     if (req.method === "POST" && routePath === "/api/emit-target") {

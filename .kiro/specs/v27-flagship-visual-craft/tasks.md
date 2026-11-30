@@ -1,0 +1,14 @@
+# Tasks: V27 Flagship Visual Craft
+- [x] 1. Spec: requirements, design and tasks for `v27-flagship-visual-craft` (the 38th spec).
+- [x] 2. Server: `src/exporter/project-archive.ts` and the `/api/verify-bundle` route branch; signed-bundle path unchanged.
+- [x] 3. Verify Bundle UI: calm `MULTI-FILE PROJECT ARCHIVE` card.
+- [x] 4. CSS: one `/* ---- V27 ...` section before `/* ---- Red-Team Lab`, with reduced-motion guards.
+- [x] 5. `lz-v27` script: `highlightCodeToHtml`, `highlightSpecToHtml`, observer on `#modernOut`, `#targetOut`, `#specOut`; Tab 2 diff rows.
+- [x] 6. Kiro DNA drawer: `#kiroDnaArchSvg` blueprint with animated dashes and tooltips.
+- [x] 7. Tab 2: dot-grid `<pattern>`, state halos, status dots, `#graphLegend`.
+- [x] 8. SARIF drawer: 108 px gauge beside the 2x2 shield matrix in one band.
+- [x] 9. `#resurrectionDeltaStrip` on Tab 1 with micro-SVG icons.
+- [x] 10. Sync badges: `#badgeSpecs` 38 Kiro Specs and `#badgeTests` to the exact Vitest count.
+- [x] 11. Tests: project-archive unit tests, route tests, `studio-ui.test.ts` V27 block.
+- [x] 12. E2E: `scripts/e2e-smoke.mjs` V27 checks.
+- [x] 13. Verify: `npx tsc --noEmit`, `npx vitest run`, `npm run test:e2e`, temp-file cleanup.

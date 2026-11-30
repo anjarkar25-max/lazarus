@@ -606,6 +606,64 @@ body .panel, body .verify-deck, body .debt-card, body .gate-box, body .agent-car
 @keyframes v26EdgeFlow { to { stroke-dashoffset: -14; } }
 @keyframes v26EdgeFlowCycle { to { stroke-dashoffset: -10; } }
 @media (prefers-reduced-motion: reduce) { #graphSvg .edge.stitched, #graphSvg .edge.cycle, #graphSvg .edge.cycle.stitched { animation: none; } }
+/* ---- V27: flagship visual craft (spec v27) ------------------------------------------------ */
+.tok-keyword { color: #bb9af7; font-weight: 600; }
+.tok-type { color: #7dcfff; }
+.tok-string { color: #9ece6a; }
+.tok-number { color: #ff9e64; }
+.tok-comment { color: #8791b8; font-style: italic; }
+.tok-fn { color: #7aa2f7; }
+.tok-punct { color: #89ddff; }
+#specOut .spec-h { color: #7dcfff; font-weight: 700; }
+#specOut .spec-key { color: #bb9af7; }
+#modernOut, #targetOut { tab-size: 2; }
+#kiroDnaArchSvg { display: block; width: 100%; height: auto; margin: 4px 0 6px; border: 1px solid #1e293b; border-radius: 10px; background: #070b14; background-image: radial-gradient(circle, #1e293b 1px, transparent 1.2px); background-size: 16px 16px; }
+#kiroDnaArchSvg .v27-node rect { fill: #111827; stroke: #334155; stroke-width: 1.4; transition: stroke .2s, fill .2s; }
+#kiroDnaArchSvg .v27-node.agent rect { stroke: #8b5cf6; }
+#kiroDnaArchSvg .v27-node.core rect { stroke: #38bdf8; }
+#kiroDnaArchSvg .v27-node.out rect { stroke: #10b981; }
+#kiroDnaArchSvg .v27-node.in rect { stroke: #f59e0b; }
+#kiroDnaArchSvg .v27-node:hover rect, #kiroDnaArchSvg .v27-node:focus rect { fill: #1e293b; stroke: #fff; }
+#kiroDnaArchSvg .v27-node:focus { outline: none; }
+#kiroDnaArchSvg .t { fill: #e2e8f0; font: 700 11.5px system-ui, sans-serif; }
+#kiroDnaArchSvg .s { fill: #94a3b8; font: 600 9.5px system-ui, sans-serif; }
+#kiroDnaArchSvg .v27-flow { fill: none; stroke: #8b5cf6; stroke-width: 1.5; stroke-dasharray: 4 5; animation: v27Dash 1.6s linear infinite; opacity: .85; }
+#kiroDnaArchSvg .v27-tip rect { fill: #0f172a; stroke: #8b5cf6; stroke-width: 1; }
+#kiroDnaArchSvg .v27-tip text { fill: #e2e8f0; font: 600 10.5px system-ui, sans-serif; }
+@keyframes v27Dash { to { stroke-dashoffset: -18; } }
+.graph-svg-wrap { background: #070b14; border-color: #243049; }
+#graphSvg .grid-bg { pointer-events: none; }
+#graphSvg .node.dead rect { stroke: #ef4444; fill: rgba(239, 68, 68, 0.07); filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.5)); }
+#graphSvg .node.probing rect { stroke: #f59e0b; fill: rgba(245, 158, 11, 0.1); animation: v27Pulse 1.3s ease-in-out infinite; }
+#graphSvg .node.healing rect { filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.55)); }
+#graphSvg .node.resurrected rect { stroke: #10b981; fill: rgba(16, 185, 129, 0.12); filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.65)); }
+#graphSvg .node.probing .state { fill: #fcd34d; }
+#graphSvg .node .dot { fill: #ef4444; stroke: rgba(2, 6, 23, 0.8); stroke-width: 1.5; }
+#graphSvg .node.probing .dot { fill: #f59e0b; }
+#graphSvg .node.resurrected .dot { fill: #10b981; }
+@keyframes v27Pulse { 0%, 100% { filter: drop-shadow(0 0 2px rgba(245, 158, 11, 0.35)); } 50% { filter: drop-shadow(0 0 9px rgba(245, 158, 11, 0.9)); } }
+.v27-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 6px; padding: 6px 10px; border: 1px solid #1e293b; border-radius: 8px; background: #0b1120; color: #94a3b8; font-size: 11px; font-weight: 600; }
+.v27-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.v27-legend svg { width: 14px; height: 14px; flex: none; }
+.v25-viz { grid-template-columns: 108px minmax(0, 1fr); gap: 12px; margin: 4px 0 8px; padding: 8px 10px; border: 1px solid #243049; border-radius: 10px; background: linear-gradient(180deg, rgba(19, 28, 49, 0.7), rgba(9, 13, 22, 0.7)); }
+@media (max-width: 560px) { .v25-viz { grid-template-columns: 1fr; justify-items: center; } }
+.v25-gauge { width: 108px; height: 108px; }
+.v25-gauge .gs { font-size: 25px; }
+.v25-shields { gap: 6px; }
+.v25-shield { gap: 8px; padding: 5px 8px; }
+.v25-shield svg { width: 22px; height: 26px; }
+.v27-delta { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 14px; padding: 6px 14px; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid #1e293b; background: linear-gradient(90deg, rgba(139, 92, 246, 0.1), rgba(16, 185, 129, 0.08)); font-size: 11px; font-weight: 700; }
+.v27-delta[hidden] { display: none; }
+.v27-delta .it { display: inline-flex; align-items: center; gap: 5px; flex: none; color: #cbd5e1; }
+.v27-delta .it svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.v27-delta .it[data-tone="ok"] { color: #6ee7b7; }
+.v27-delta .it[data-tone="warn"] { color: #fde68a; }
+.v27-delta .it[data-tone="bad"] { color: #fecaca; }
+.v27-delta .it[data-tone="info"] { color: #c4b5fd; }
+.v27-delta .it[data-tone="idle"] { color: #94a3b8; }
+.zt-result.neutral { border-color: #38bdf8; background: rgba(56, 189, 248, 0.07); }
+.zt-result.neutral .zt-verdict { color: #7dd3fc; }
+@media (prefers-reduced-motion: reduce) { #kiroDnaArchSvg .v27-flow, #graphSvg .node.probing rect { animation: none; } }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1146,8 +1204,8 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1834 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">37 Kiro Specs</span>
+      <span class="proof-badge" id="badgeTests">1855 Verified Tests</span>
+      <span class="proof-badge" id="badgeSpecs">38 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
@@ -1296,6 +1354,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
           <span>Synthesized Spec &amp; Modern Output</span>
           <span id="parityBadge" class="badge badge-idle">AWAITING RUN</span>
         </div>
+        <div class="v27-delta" id="resurrectionDeltaStrip" role="status" aria-label="Resurrection delta: before to after" hidden></div>
         <div class="panel-body">
           <div>
             <div class="spec-head"><label>Architect Generated Kiro Specification</label><button type="button" class="spec-toggle" id="specToggle" aria-controls="specBox">Hide Spec</button></div>
@@ -1533,6 +1592,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
           <span class="cycle-pill" id="graphCyclePill" role="status" hidden></span>
           <span class="api-pill" id="graphApiPill" role="status" hidden></span>
           <div class="graph-svg-wrap"><svg id="graphSvg" role="group" aria-label="Dependency graph: select a module to inspect it"></svg></div>
+          <div class="v27-legend" id="graphLegend" role="note" aria-label="Graph legend"><span><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="11" height="11" rx="3" fill="rgba(239,68,68,0.2)" stroke="#ef4444" stroke-width="1.5" /></svg>Dead CJS</span><span><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1 7 H13" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 2" fill="none"/></svg>Circular SCC</span><span><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="11" height="11" rx="3" fill="rgba(16,185,129,0.2)" stroke="#10b981" stroke-width="1.5" /></svg>Resurrected ESM</span><span><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 2 L3 11 L5.5 8.5 L8 12.5 L9.5 11.8 L7.2 8 L10.5 8 Z" fill="#cbd5e1"/></svg>Click node for diff</span></div>
           <div class="graph-verdict" id="graphVerdict" role="status"></div>
           <section class="module-inspector" id="moduleInspector" role="region" aria-label="Module Inspector" aria-live="polite" hidden>
             <div class="mi-head">
@@ -1699,6 +1759,24 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     <button type="button" class="hdr-btn" id="dnaClose" aria-label="Close Kiro DNA">Close</button>
   </div>
   <div class="dna-body">
+    <h3>Kiro Architecture Blueprint</h3>
+    <svg id="kiroDnaArchSvg" viewBox="0 0 720 270" role="group" aria-label="Kiro architecture blueprint: Legacy Input, four Kiro agents, the lazarus-sandbox MCP with four agent hooks and the live spec count, then the verified outputs">
+      <g aria-hidden="true"><path class="v27-flow" d="M120 137 C145 137 145 38 170 38"/><path class="v27-flow" d="M240 62 V80"/><path class="v27-flow" d="M240 128 V146"/><path class="v27-flow" d="M240 194 V212"/><path class="v27-flow" d="M310 38 H335"/><path class="v27-flow" d="M310 104 H335"/><path class="v27-flow" d="M310 170 H335"/><path class="v27-flow" d="M310 236 H335"/><path class="v27-flow" d="M335 38 V236"/><path class="v27-flow" d="M335 58 H360"/><path class="v27-flow" d="M335 143 H360"/><path class="v27-flow" d="M335 228 H360"/><path class="v27-flow" d="M510 58 H535"/><path class="v27-flow" d="M510 143 H535"/><path class="v27-flow" d="M510 228 H535"/><path class="v27-flow" d="M535 28 V236"/><path class="v27-flow" d="M535 28 H560"/><path class="v27-flow" d="M535 80 H560"/><path class="v27-flow" d="M535 132 H560"/><path class="v27-flow" d="M535 184 H560"/><path class="v27-flow" d="M535 236 H560"/></g>
+      <g class="v27-node in" tabindex="0" role="img" aria-label="Legacy Input: Untrusted legacy CommonJS code. It is parsed and run only inside the sandbox." data-box="10,107,110,60" data-tip="Untrusted legacy CommonJS code. It is parsed and run only inside the sandbox." transform="translate(10 107)"><rect width="110" height="60" rx="9"/><text class="t" x="10" y="29">Legacy Input</text><text class="s" x="10" y="42">ES5 CommonJS .js</text></g>
+      <g class="v27-node agent" tabindex="0" role="img" aria-label="Archaeologist: Agent 1: parses the legacy code and records its real behavior." data-box="170,14,140,48" data-tip="Agent 1: parses the legacy code and records its real behavior." transform="translate(170 14)"><rect width="140" height="48" rx="9"/><text class="t" x="10" y="23">Archaeologist</text><text class="s" x="10" y="36">Acorn AST + legacy probe</text></g>
+      <g class="v27-node agent" tabindex="0" role="img" aria-label="Architect: Agent 2: writes the formal behavioral spec the rewrite must meet." data-box="170,80,140,48" data-tip="Agent 2: writes the formal behavioral spec the rewrite must meet." transform="translate(170 80)"><rect width="140" height="48" rx="9"/><text class="t" x="10" y="23">Architect</text><text class="s" x="10" y="36">Kiro behavioral spec</text></g>
+      <g class="v27-node agent" tabindex="0" role="img" aria-label="Necromancer: Agent 3: rewrites the code to strict TypeScript." data-box="170,146,140,48" data-tip="Agent 3: rewrites the code to strict TypeScript." transform="translate(170 146)"><rect width="140" height="48" rx="9"/><text class="t" x="10" y="23">Necromancer</text><text class="s" x="10" y="36">ES2022 + strict TS</text></g>
+      <g class="v27-node agent" tabindex="0" role="img" aria-label="Exorcist: Agent 4: fuzzes legacy against modern and self-heals divergences." data-box="170,212,140,48" data-tip="Agent 4: fuzzes legacy against modern and self-heals divergences." transform="translate(170 212)"><rect width="140" height="48" rx="9"/><text class="t" x="10" y="23">Exorcist</text><text class="s" x="10" y="36">fast-check parity proof</text></g>
+      <g class="v27-node core" tabindex="0" role="img" aria-label="lazarus-sandbox MCP: Kiro MCP server: runs legacy code in an isolated sandbox over JSON-RPC 2.0." data-box="360,30,150,56" data-tip="Kiro MCP server: runs legacy code in an isolated sandbox over JSON-RPC 2.0." transform="translate(360 30)"><rect width="150" height="56" rx="9"/><text class="t" x="10" y="27">lazarus-sandbox MCP</text><text class="s" x="10" y="40">typed JSON-RPC 2.0</text></g>
+      <g class="v27-node core" tabindex="0" role="img" aria-label="4 Agent Hooks: Four Kiro Agent Hooks in .kiro/hooks keep the specs and the proof in step." data-box="360,115,150,56" data-tip="Four Kiro Agent Hooks in .kiro/hooks keep the specs and the proof in step." transform="translate(360 115)"><rect width="150" height="56" rx="9"/><text class="t" x="10" y="27">4 Agent Hooks</text><text class="s" x="10" y="40">run on save and on spec edits</text></g>
+      <g class="v27-node core" tabindex="0" role="img" aria-label="Dynamic Kiro Specs: counted live from .kiro/specs" data-box="360,200,150,56" data-tip="Counted live from .kiro/specs through /api/kiro-dna." transform="translate(360 200)"><rect width="150" height="56" rx="9"/><text class="t" x="10" y="27"><tspan id="v27ArchSpecs">38</tspan> Kiro Specs</text><text class="s" x="10" y="40">dynamic count</text></g>
+      <g class="v27-node out" tabindex="0" role="img" aria-label="Strict TS / MJS / CTS: Verified output in three targets: Strict TS, typed JSDoc .mjs and CJS-compat .cts." data-box="560,8,150,40" data-tip="Verified output in three targets: Strict TS, typed JSDoc .mjs and CJS-compat .cts." transform="translate(560 8)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">Strict TS / MJS / CTS</text><text class="s" x="10" y="32">three output targets</text></g>
+      <g class="v27-node out" tabindex="0" role="img" aria-label="Ed25519: Signed certificate. The signature is verified offline in the browser." data-box="560,60,150,40" data-tip="Signed certificate. The signature is verified offline in the browser." transform="translate(560 60)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">Ed25519</text><text class="s" x="10" y="32">offline-verifiable proof</text></g>
+      <g class="v27-node out" tabindex="0" role="img" aria-label="SARIF 2.1.0: SARIF 2.1.0 audit of the legacy code for GitHub code scanning." data-box="560,112,150,40" data-tip="SARIF 2.1.0 audit of the legacy code for GitHub code scanning." transform="translate(560 112)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">SARIF 2.1.0</text><text class="s" x="10" y="32">Legacy Debt audit</text></g>
+      <g class="v27-node out" tabindex="0" role="img" aria-label="Kiro Power: The power-lazarus Kiro Power bundles the MCP server, steering and hooks." data-box="560,164,150,40" data-tip="The power-lazarus Kiro Power bundles the MCP server, steering and hooks." transform="translate(560 164)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">Kiro Power</text><text class="s" x="10" y="32">power-lazarus</text></g>
+      <g class="v27-node out" tabindex="0" role="img" aria-label="lazarus-kiro-crew: The lazarus-kiro-crew app that runs the four agents as a crew." data-box="560,216,150,40" data-tip="The lazarus-kiro-crew app that runs the four agents as a crew." transform="translate(560 216)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">lazarus-kiro-crew</text><text class="s" x="10" y="32">Kiro Crew app</text></g>
+      <g id="kiroDnaArchTip" class="v27-tip" visibility="hidden" pointer-events="none"><rect x="0" y="0" width="10" height="20" rx="6"/><text x="8" y="14"></text></g>
+    </svg>
     <h3>Kiro Ecosystem Architecture Map</h3>
     <svg id="dnaMap" viewBox="0 0 700 214" role="img" aria-label="Kiro ecosystem: specs, crew agents, hooks, steering docs, the lazarus-sandbox MCP server, the power-lazarus Kiro Power and the lazarus-kiro-crew app">
       <defs><marker id="dmArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b5cf6"/></marker></defs>
@@ -3422,7 +3500,7 @@ function lzDecodeSpecimen(hash) {
   function rolesOf(f) { return lzRolesOf(f, lastGraph ? lastGraph.edges : clientEdges(), entry); }
   function blankRow(left, right, kind) {
     const row = document.createElement("div"); row.className = "mi-row"; row.setAttribute("role", "row");
-    const cell = (text, cls) => { const c = document.createElement("div"); c.className = "mi-cell " + cls; c.setAttribute("role", "cell"); c.textContent = text === null ? "" : text; return c; };
+    const cell = (text, cls) => { const c = document.createElement("div"); c.className = "mi-cell " + cls; c.setAttribute("role", "cell"); c.textContent = text === null ? "" : text; if (text !== null && window.LazarusV27) window.LazarusV27.paintLine(c); return c; };
     row.append(cell(left, kind.left), cell(right, kind.right));
     return row;
   }
@@ -3526,7 +3604,11 @@ function lzDecodeSpecimen(hash) {
     markerCycle.append(el("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#f59e0b" }));
     defs.append(marker, markerOk, markerCycle);
     const cycleKeys = lzCycleEdges(edges);
+    const grid = el("pattern", { id: "lzDotGrid", width: "16", height: "16", patternUnits: "userSpaceOnUse" });
+    grid.append(el("circle", { cx: "1", cy: "1", r: "1", fill: "#334155" }));
+    defs.append(grid);
     svg.append(defs);
+    svg.append(el("rect", { class: "grid-bg", x: "0", y: "0", width: "100%", height: "100%", fill: "url(#lzDotGrid)" }));
     const edgeEls = [];
     edges.forEach((e) => {
       const a = pos[e.from], b = pos[e.to];
@@ -3548,6 +3630,7 @@ function lzDecodeSpecimen(hash) {
     Object.keys(pos).forEach((f) => {
       const g = el("g", { class: nodeClass(f), transform: "translate(" + pos[f].x + "," + pos[f].y + ")", tabindex: "0", role: "button", "aria-pressed": f === selected ? "true" : "false", "aria-label": f + (f === entry ? ", entry module" : "") + ": inspect this module" });
       g.append(el("rect", { width: String(W), height: String(H), rx: "8" }));
+      g.append(el("circle", { class: "dot", cx: String(W - 14), cy: "14", r: "4" }));
       g.append(el("text", { class: "file", x: "12", y: "21" }, f + (f === entry ? "  \u2605" : "")));
       const state = el("text", { class: "state", x: "12", y: "38" }, STATE_LABEL.dead);
       g.append(state);
@@ -3994,6 +4077,8 @@ function lzDecodeSpecimen(hash) {
   if (typeof window !== "undefined") window.LazarusV21 = { branchesProvenText: lzBranchesProvenText, typesInferredText: lzTypesInferredText, coverageMarks: lzCoverageMarks, hitsText: lzHitsText };
   /* lz-v21:end */
   /** Renders a diff with line numbers; long unchanged runs collapse to 2 lines of context on each side. */
+  /** V27: syntax-color a diff cell. Only wraps tokens in spans, so the cell's textContent stays the raw line. */
+  function lzPaintLine(c) { if (typeof window !== "undefined" && window.LazarusV27) window.LazarusV27.paintLine(c); return c; }
   function renderDiff(container, oldText, newText, statsEl, expandAll) {
     const lines = lzDiffLines(oldText, newText);
     container.textContent = "";
@@ -4029,7 +4114,7 @@ function lzDecodeSpecimen(hash) {
         cell("d-no", l.oldLine === undefined ? "" : String(l.oldLine)),
         newNo,
         cell("d-sign", l.kind === "del" ? "-" : l.kind === "add" ? "+" : " "),
-        cell("d-text", l.text)
+        lzPaintLine(cell("d-text", l.text))
       );
       // V21 coverage gutter: only on the resurrected code the coverage was measured on (never on another stage of the Time-Travel Stepper).
       const mark = covOn && l.newLine !== undefined && l.kind !== "del" ? covState.marks.get(l.newLine) : undefined;
@@ -5686,6 +5771,22 @@ function lzHealthGuard(deps) {
       row("Archive", result.entries && result.entries.length ? result.entries.join(", ") : undefined);
       out.append(dl);
     }
+    /** A Tab 2 multi-file project export: described calmly, never reported as a tamper (it has no single-file certificate by design). */
+    function showProject(data, name) {
+      out.hidden = false; out.textContent = ""; out.className = "zt-result neutral";
+      out.append(el("div", "zt-verdict", "MULTI-FILE PROJECT ARCHIVE"));
+      out.append(el("div", "", "This is a Lazarus Tab 2 project export, not a signed single-file bundle, so there is no certificate.json to check."));
+      const dl = el("dl");
+      const row = (k, v) => { if (v === undefined || v === "") return; dl.append(el("dt", "", k), el("dd", "", v)); };
+      const src = Array.isArray(data.sourceFiles) ? data.sourceFiles : [];
+      row("Checked", name);
+      row("Project files", src.length + " resurrected source file" + (src.length === 1 ? "" : "s") + ": " + src.join(", "));
+      row("Migration plan", data.hasMigrationPlan ? "MIGRATION_PLAN.md present" : "MIGRATION_PLAN.md missing");
+      row("Report", data.hasReport ? "RESURRECTION_REPORT.html present" : "RESURRECTION_REPORT.html missing");
+      row("Archive", Array.isArray(data.entries) && data.entries.length ? data.entries.join(", ") : undefined);
+      row("Note", typeof data.note === "string" ? data.note : "Single-file Ed25519 signatures are verified on Tab 1 bundles (certificate.json + resurrected.ts).");
+      out.append(dl);
+    }
     function showError(text) { out.hidden = false; out.className = "zt-result fail"; out.textContent = ""; out.append(el("div", "zt-verdict", "CANNOT VERIFY"), el("div", "", text)); }
     async function verifyFiles(files) {
       const plan = lzClassifyBundleFiles(files);
@@ -5697,6 +5798,7 @@ function lzHealthGuard(deps) {
           const res = await fetch("/api/verify-bundle", { method: "POST", headers: { "Content-Type": "application/zip" }, body: await plan.zip.arrayBuffer() });
           const data = await res.json();
           if (!res.ok) { showError(data && data.error ? data.error : "HTTP " + res.status); return; }
+          if (data && data.kind === "project-archive") { showProject(data, plan.zip.name); return; }
           show({ valid: data.valid, reason: data.reason, checked: plan.zip.name + " \u2192 " + data.subjectFile, method: "Studio API: POST /api/verify-bundle (reads the archive)", expectedDigest: data.expectedDigest, actualDigest: data.actualDigest, keyId: data.keyId, trustedKey: data.trustedKey, entries: data.entries });
           return;
         }
@@ -6919,6 +7021,164 @@ function lzHealthGuard(deps) {
   window.LazarusV26 = { ruleCounts: lzV26RuleCounts, renderShields: paintShields, setSpecOpen: setSpecOpen };
 })();
 /* lz-v26:end */
+</script>
+<script>
+/* lz-v27:start */
+/* V27: flagship visual craft. Syntax coloring that never changes textContent, the Kiro DNA architecture blueprint tooltips, and the Resurrection Delta Strip.
+   Reads the DOM and the run result only. No network call. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const KEYWORDS = new Set(("abstract as async await break case catch class const continue debugger declare default delete do else enum export extends finally for function if " +
+    "implements import in instanceof interface let new override private protected public readonly return satisfies static super switch this throw try typeof var while with yield " +
+    "true false null undefined").split(" "));
+  const TYPES = new Set("string number boolean any unknown never void object symbol bigint Array Record Promise Map Set Date Error".split(" "));
+  // 1 block comment, 2 line comment, 3 string or template, 4 number, 5 identifier, 6 punctuation. Every match consumes at least one character.
+  const TOKEN_RE = /(\/\*[\s\S]*?(?:\*\/|$))|(\/\/[^\n]*)|("(?:[^"\\\n]|\\[\s\S])*"?|'(?:[^'\\\n]|\\[\s\S])*'?|\x60(?:[^\x60\\]|\\[\s\S])*\x60?)|(0[xX][\da-fA-F_]+n?|0[bB][01_]+n?|0[oO][0-7_]+n?|(?:\d[\d_]*\.?\d*|\.\d+)(?:[eE][+-]?\d+)?n?)|([A-Za-z_$][\w$]*)|([{}()[\];,.:?<>=!&|+\-*\/%^~@]+)/g;
+  const PLACEHOLDER = /^(?:\/\/ Modernized code will appear|Click "RESURRECT SPECIMEN")/;
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function classify(word, src, end) {
+    if (KEYWORDS.has(word)) return "keyword";
+    if (TYPES.has(word) || /^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/.test(word)) return "type";
+    let i = end;
+    while (i < src.length && (src[i] === " " || src[i] === "\t")) i++;
+    return src[i] === "(" ? "fn" : "";
+  }
+  /** The code as ordered segments { kind, text }. kind is "" for plain text. The texts always concatenate back to the input. */
+  function tokenize(code) {
+    const src = String(code), re = new RegExp(TOKEN_RE.source, "g"), out = [];
+    let last = 0, m;
+    while ((m = re.exec(src)) !== null) {
+      if (m[0] === "") { re.lastIndex++; continue; }
+      if (m.index > last) out.push({ kind: "", text: src.slice(last, m.index) });
+      const kind = m[1] !== undefined || m[2] !== undefined ? "comment" : m[3] !== undefined ? "string" : m[4] !== undefined ? "number" : m[5] !== undefined ? classify(m[5], src, re.lastIndex) : "punct";
+      out.push({ kind: kind, text: m[0] });
+      last = re.lastIndex;
+    }
+    if (last < src.length) out.push({ kind: "", text: src.slice(last) });
+    return out;
+  }
+  /** JS/TS/JSDoc code as HTML. Only tokens are wrapped; the text content of the result equals the input exactly. */
+  function highlightCodeToHtml(code) {
+    return tokenize(code).map((t) => (t.kind === "" ? esc(t.text) : '<span class="tok-' + t.kind + '">' + esc(t.text) + "</span>")).join("");
+  }
+  const SPEC_TYPES = /\b(string|number|boolean|unknown|void|null|undefined|bigint|never|any|object|symbol|Array|Promise|Record)\b/g;
+  function typeWords(text) {
+    let out = "", last = 0, m;
+    const re = new RegExp(SPEC_TYPES.source, "g");
+    while ((m = re.exec(text)) !== null) { out += esc(text.slice(last, m.index)) + '<span class="tok-type">' + esc(m[0]) + "</span>"; last = re.lastIndex; }
+    return out + esc(text.slice(last));
+  }
+  /** Spec markdown with heading lines and "key:" prefixes colored and type words marked. textContent equals the input. */
+  function highlightSpecToHtml(text) {
+    return String(text).split("\n").map((line) => {
+      const h = /^#{1,6}[ \t].*/.exec(line);
+      if (h) return '<span class="spec-h">' + esc(h[0]) + "</span>" + esc(line.slice(h[0].length));
+      const k = /^(\s*(?:[-*]\s+)?)([A-Za-z_][\w .\/-]{0,40}?:)(?=\s|$)/.exec(line);
+      if (k) return esc(k[1]) + '<span class="spec-key">' + esc(k[2]) + "</span>" + typeWords(line.slice(k[0].length));
+      return typeWords(line);
+    }).join("\n");
+  }
+  function isPainted(el) {
+    const c = el.firstElementChild;
+    return !!c && el.childNodes.length === 1 && c.className === "tok-root";
+  }
+  /** Color the text of a <pre>. The element's textContent is identical before and after; placeholders and empty text are left alone. */
+  function paint(el, spec) {
+    if (!el || isPainted(el)) return;
+    const raw = el.textContent || "";
+    if (raw === "" || PLACEHOLDER.test(raw)) return;
+    el.innerHTML = '<span class="tok-root">' + (spec ? highlightSpecToHtml(raw) : highlightCodeToHtml(raw)) + "</span>";
+    if (el.textContent !== raw) el.textContent = raw;
+  }
+  /** Color one diff line (a cell that holds a single line). A line that starts with * is a JSDoc or block-comment continuation. */
+  function paintLine(cell) {
+    const raw = cell && cell.textContent ? cell.textContent : "";
+    if (raw === "") return;
+    cell.innerHTML = /^\s*\*/.test(raw) ? '<span class="tok-comment">' + esc(raw) + "</span>" : highlightCodeToHtml(raw);
+    if (cell.textContent !== raw) cell.textContent = raw;
+  }
+  /** The number of "any" types in the code, ignoring comments and strings. */
+  function countAny(code) { return tokenize(code).filter((t) => t.kind === "type" && t.text === "any").length; }
+  if (typeof MutationObserver === "function") {
+    [["modernOut", false], ["targetOut", false], ["specOut", true]].forEach((p) => {
+      const el = $(p[0]);
+      if (!el) return;
+      paint(el, p[1]);
+      new MutationObserver(() => paint(el, p[1])).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  }
+  // ---- Kiro DNA architecture blueprint: hover and focus tooltips, live spec count ----
+  const NS = "http://www.w3.org/2000/svg";
+  const arch = $("kiroDnaArchSvg"), tip = $("kiroDnaArchTip");
+  function showTip(node) {
+    if (!tip || !node) return;
+    const box = (node.getAttribute("data-box") || "0,0,0,0").split(",").map(Number), text = node.getAttribute("data-tip") || "";
+    const label = tip.querySelector("text"), bg = tip.querySelector("rect");
+    label.textContent = text;
+    const w = Math.min(330, Math.round(text.length * 5.3) + 18);
+    const x = Math.max(4, Math.min(720 - w - 4, box[0] + box[2] / 2 - w / 2)), below = box[1] + box[3] + 6, y = below + 24 > 270 ? box[1] - 28 : below;
+    bg.setAttribute("x", String(x)); bg.setAttribute("y", String(y)); bg.setAttribute("width", String(w)); bg.setAttribute("height", "22");
+    label.setAttribute("x", String(x + 9)); label.setAttribute("y", String(y + 15));
+    tip.setAttribute("visibility", "visible");
+  }
+  function hideTip() { if (tip) tip.setAttribute("visibility", "hidden"); }
+  if (arch && tip) {
+    const nodeOf = (t) => (t && t.closest ? t.closest(".v27-node") : null);
+    arch.addEventListener("mouseover", (e) => { const n = nodeOf(e.target); if (n) showTip(n); });
+    arch.addEventListener("mouseleave", hideTip);
+    arch.addEventListener("focusin", (e) => { const n = nodeOf(e.target); if (n) showTip(n); });
+    arch.addEventListener("focusout", hideTip);
+    arch.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
+  }
+  const badge = $("badgeSpecs"), archSpecs = $("v27ArchSpecs");
+  function syncSpecs() { const m = /^(\d+)/.exec(badge ? badge.textContent || "" : ""); if (m && archSpecs) archSpecs.textContent = m[1]; }
+  syncSpecs();
+  if (badge && typeof MutationObserver === "function") new MutationObserver(syncSpecs).observe(badge, { childList: true, characterData: true, subtree: true });
+  // ---- Resurrection Delta Strip (Tab 1) ----
+  const ICONS = {
+    flow: '<path d="M2 8h10M9 4l4 4-4 4"/>',
+    types: '<path d="M3 4h10M8 4v9"/>',
+    branches: '<path d="M4 2v6a3 3 0 0 0 3 3h5M4 2v12M12 8l0 6"/>',
+    purity: '<path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/>',
+    sig: '<path d="M3 13l3-1 7-7-2-2-7 7zM9 4l2 2"/>'
+  };
+  /** The strip items for a finished run. Every number comes from the run result; a missing source shows n/a. */
+  function deltaItems(r) {
+    const items = [{ k: "flow", tone: "info", text: "ES5 CJS \u2192 Strict TS", title: "Legacy CommonJS in, strict TypeScript out" }];
+    if (typeof r.modernCode === "string") { const n = countAny(r.modernCode); items.push({ k: "types", tone: n === 0 ? "ok" : "warn", text: n + " any", title: "Inferred types: " + n + " any in the resurrected code" }); }
+    else items.push({ k: "types", tone: "idle", text: "any n/a", title: "No resurrected code" });
+    const bc = r.branchCoverage;
+    if (bc && Number.isFinite(bc.hitBranches) && Number.isFinite(bc.totalBranches)) items.push({ k: "branches", tone: bc.hitBranches === bc.totalBranches ? "ok" : "warn", text: bc.hitBranches + "/" + bc.totalBranches + " branches proven", title: "Branch coverage of the parity proof" });
+    else items.push({ k: "branches", tone: "idle", text: "branches n/a", title: "No branch coverage for this run" });
+    const p = r.purityProof;
+    if (p) items.push({ k: "purity", tone: p.proven ? "ok" : "bad", text: p.proven ? "Pure \u00b7 no leaks" : "Purity not proven", title: "Security and purity proof: global leaks, prototypes and input mutation" });
+    else items.push({ k: "purity", tone: "idle", text: "purity n/a", title: "No purity proof for this run" });
+    const signed = !!(r.certificate && r.certificate.signature);
+    items.push({ k: "sig", tone: signed ? "ok" : "idle", text: signed ? "Ed25519 signed" : "unsigned", title: signed ? "Signed certificate (verify it in the Verification Deck)" : "No signature for this run" });
+    return items;
+  }
+  const strip = $("resurrectionDeltaStrip");
+  function renderDelta(r) {
+    if (!strip) return;
+    strip.textContent = "";
+    if (!r || r.success !== true) { strip.hidden = true; return; }
+    deltaItems(r).forEach((it) => {
+      const span = document.createElement("span");
+      span.className = "it"; span.setAttribute("data-k", it.k); span.setAttribute("data-tone", it.tone); span.title = it.title;
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+      svg.innerHTML = ICONS[it.k];
+      span.append(svg, it.text);
+      strip.append(span);
+    });
+    strip.hidden = false;
+  }
+  document.addEventListener("lazarus:result", (e) => renderDelta(e.detail));
+  document.addEventListener("lazarus:run-start", () => { if (strip) { strip.hidden = true; strip.textContent = ""; } });
+  window.LazarusV27 = { tokenize: tokenize, highlightCodeToHtml: highlightCodeToHtml, highlightSpecToHtml: highlightSpecToHtml, paint: paint, paintLine: paintLine, countAny: countAny, deltaItems: deltaItems, renderDelta: renderDelta };
+})();
+/* lz-v27:end */
 </script>
 <script>
 /* lz-stale:start */
