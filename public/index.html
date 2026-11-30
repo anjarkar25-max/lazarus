@@ -456,6 +456,92 @@ pre { max-width: 100%; }
 .arena-badge.fail { border-color: var(--crimson); color: #fecaca; background: rgba(239, 68, 68, 0.12); }
 .arena-badge.run { border-color: var(--violet); color: #ddd6fe; background: rgba(139, 92, 246, 0.14); }
 .arena-status { color: #94a3b8; font-size: 12px; }
+/* ---- V25: Studio visual design and polish (spec v25) --------------------------------------- */
+.arena-table { table-layout: fixed; width: 100%; }
+.arena-table th, .arena-table td { min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+.arena-table th { font-size: 11px; line-height: 1.3; }
+.arena-table td .arena-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.35; }
+.v25-crest { width: 38px; height: 38px; flex: none; filter: drop-shadow(0 0 5px rgba(139, 92, 246, 0.5)); animation: v25Glow 4.5s ease-in-out infinite; }
+@keyframes v25Glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.35)); } 50% { filter: drop-shadow(0 0 9px rgba(16, 185, 129, 0.55)); } }
+.v25-pipeline-wrap { position: relative; padding: 8px 24px 0; background: #0a101f; }
+.v25-pipeline { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; overflow: visible; }
+.v25-node { cursor: pointer; outline: none; }
+.v25-node .ring { fill: #111827; stroke: #334155; stroke-width: 3; transition: stroke .3s ease; }
+.v25-node .halo { fill: none; stroke: transparent; stroke-width: 2; }
+.v25-node[data-state="active"] .ring { stroke: var(--amber); }
+.v25-node[data-state="active"] .halo { stroke: var(--amber); animation: v25Halo 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.v25-node[data-state="healed"] .ring { stroke: var(--violet); }
+.v25-node[data-state="verified"] .ring { stroke: var(--emerald); }
+.v25-node:focus-visible .ring { stroke: #fff; stroke-width: 4; }
+.v25-node:hover .ring { fill: #162033; }
+.v25-node .num { fill: #e2e8f0; font: 800 13px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.v25-node .lbl { fill: #cbd5e1; font: 700 11px system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
+.v25-node .st { fill: var(--muted); font: 600 9px system-ui, sans-serif; letter-spacing: 1px; text-transform: uppercase; text-anchor: middle; pointer-events: none; }
+.v25-node[data-state="active"] .st { fill: #fde68a; }
+.v25-node[data-state="healed"] .st { fill: #c4b5fd; }
+.v25-node[data-state="verified"] .st { fill: #6ee7b7; }
+@keyframes v25Halo { 0%, 100% { opacity: .9; transform: scale(1); } 50% { opacity: .15; transform: scale(1.22); } }
+.v25-flow { fill: none; stroke: #334155; stroke-width: 2.5; stroke-dasharray: 5 5; }
+.v25-flow[data-flow="on"] { stroke: var(--emerald); animation: v25Flow 1s linear infinite; }
+@keyframes v25Flow { to { stroke-dashoffset: -20; } }
+.v25-tip { max-width: 560px; margin: 4px auto 0; padding: 6px 10px; border: 1px solid #334155; border-radius: 8px; background: #111827; color: #cbd5e1; font-size: 11px; line-height: 1.4; }
+.v25-viz { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; margin: 6px 0 10px; }
+@media (max-width: 560px) { .v25-viz { grid-template-columns: 1fr; justify-items: center; } }
+.v25-gauge { width: 150px; height: 150px; display: block; }
+.v25-gauge circle { fill: none; stroke-width: 9; stroke-linecap: round; transform: rotate(135deg); transform-origin: 60px 60px; }
+.v25-gauge .track { stroke: #1e293b; stroke-dasharray: 75 100; }
+.v25-gauge .val { stroke: var(--muted); stroke-dasharray: 0 100; transition: stroke-dasharray .9s ease, stroke .3s ease; }
+.v25-gauge[data-tone="good"] .val { stroke: var(--emerald); }
+.v25-gauge[data-tone="warn"] .val { stroke: var(--amber); }
+.v25-gauge[data-tone="bad"] .val { stroke: var(--crimson); }
+.v25-gauge .gs { fill: #fff; font: 800 26px ui-monospace, Consolas, monospace; text-anchor: middle; dominant-baseline: central; }
+.v25-gauge .gg { fill: var(--muted); font: 700 10px system-ui, sans-serif; letter-spacing: 1px; text-anchor: middle; text-transform: uppercase; }
+.v25-shields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.v25-shield { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border: 1px solid #1f2937; border-radius: 10px; background: #111827; }
+.v25-shield svg { width: 28px; height: 32px; flex: none; }
+.v25-shield .sh { fill: rgba(148, 163, 184, 0.12); stroke: #64748b; stroke-width: 1.6; stroke-linejoin: round; }
+.v25-shield .g { fill: none; stroke: #94a3b8; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.v25-shield text.g { fill: #94a3b8; stroke: none; font: 800 8px ui-monospace, Consolas, monospace; text-anchor: middle; }
+.v25-shield div { min-width: 0; }
+.v25-shield b { display: block; font-size: 11px; color: #e2e8f0; overflow-wrap: anywhere; }
+.v25-shield span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+.v25-shield small { display: block; font-size: 9px; color: #64748b; overflow-wrap: anywhere; }
+.v25-shield[data-tone="clear"] { border-color: rgba(16, 185, 129, 0.5); }
+.v25-shield[data-tone="clear"] .sh { stroke: var(--emerald); fill: rgba(16, 185, 129, 0.14); }
+.v25-shield[data-tone="clear"] .g { stroke: #6ee7b7; }
+.v25-shield[data-tone="clear"] span { color: #6ee7b7; }
+.v25-shield[data-tone="warn"] { border-color: rgba(245, 158, 11, 0.55); }
+.v25-shield[data-tone="warn"] .sh { stroke: var(--amber); fill: rgba(245, 158, 11, 0.14); }
+.v25-shield[data-tone="warn"] span { color: #fde68a; }
+.v25-shield[data-tone="bad"] { border-color: rgba(239, 68, 68, 0.6); }
+.v25-shield[data-tone="bad"] .sh { stroke: var(--crimson); fill: rgba(239, 68, 68, 0.16); }
+.v25-shield[data-tone="bad"] span { color: #fecaca; }
+.panel { border-color: #243049; background: linear-gradient(180deg, #131c31 0, var(--panel) 44px); box-shadow: inset 0 1px 0 rgba(148, 163, 184, 0.06), 0 8px 22px rgba(0, 0, 0, 0.28); }
+.panel-header { background: rgba(9, 13, 22, 0.55); }
+.agent-card { background: linear-gradient(180deg, #131c31, var(--panel)); }
+.verify-deck, .debt-card { border-color: #243049; box-shadow: inset 0 1px 0 rgba(148, 163, 184, 0.06); }
+.proof-strip { gap: 10px; align-items: stretch; }
+.proof-pill { gap: 3px; padding: 9px 12px; }
+.matrix-head { align-items: center; row-gap: 6px; }
+.matrix-grid { align-items: stretch; }
+.target-switch { gap: 6px; }
+.target-switch button { display: inline-flex; align-items: center; gap: 6px; }
+.target-switch button::before { padding: 1px 5px; border-radius: 4px; border: 1px solid #475569; font: 800 9px ui-monospace, Consolas, monospace; letter-spacing: .5px; }
+.target-switch button[data-target="ts"]::before { content: "TS"; color: #c4b5fd; border-color: var(--violet); background: rgba(139, 92, 246, 0.16); }
+.target-switch button[data-target="mjs"]::before { content: "MJS"; color: #fde68a; border-color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+.target-switch button[data-target="cts"]::before { content: "CTS"; color: #a5f3fc; border-color: var(--cyan); background: rgba(6, 182, 212, 0.14); }
+.target-switch button[aria-checked="true"]::after { content: "ACTIVE"; padding: 1px 6px; border-radius: 999px; background: var(--emerald); color: #03150e; font: 800 8px system-ui, sans-serif; letter-spacing: .8px; }
+.v25-rail { display: block; width: 100%; max-width: 280px; height: 28px; margin: 6px 0 0; overflow: visible; }
+.v25-rail-line { stroke: #334155; stroke-width: 2; }
+.v25-rail-line[data-on="true"] { stroke: var(--emerald); }
+.v25-rail-node circle { fill: #111827; stroke: #334155; stroke-width: 2; }
+.v25-rail-node text { fill: #64748b; font: 800 10px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.v25-rail-node[data-state="completed"] circle { fill: var(--emerald); stroke: var(--emerald); }
+.v25-rail-node[data-state="completed"] text { fill: #03150e; }
+.v25-rail-node[data-state="active"] circle { stroke: var(--violet); fill: rgba(139, 92, 246, 0.2); animation: v25RailPulse 1.4s ease-in-out infinite; }
+.v25-rail-node[data-state="active"] text { fill: #ddd6fe; }
+@keyframes v25RailPulse { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 4; } }
+@media (prefers-reduced-motion: reduce) { .v25-crest, .v25-flow[data-flow="on"], .v25-node[data-state="active"] .halo, .v25-rail-node[data-state="active"] circle { animation: none; } .v25-gauge .val, .v25-node .ring { transition: none; } }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -982,14 +1068,22 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
   <header class="studio-header">
     <div class="brand">
       <div class="pulse"></div>
+      <svg class="v25-crest" id="v25Crest" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="v25CrestGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>
+        <circle cx="24" cy="24" r="22" fill="#090d16" stroke="url(#v25CrestGrad)" stroke-width="1.5"/>
+        <path d="M24 21 L21 14 L24 7 L27 14 Z" fill="url(#v25CrestGrad)"/>
+        <path d="M24 22 C18 22 12 18 8 10 C14 12 18 13 22 15 M24 22 C30 22 36 18 40 10 C34 12 30 13 26 15" fill="none" stroke="url(#v25CrestGrad)" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M24 22 V38 M24 38 C21 41 19 43 16 44 M24 38 C27 41 29 43 32 44 M24 38 V44 M8 10 H5 M40 10 H43" fill="none" stroke="url(#v25CrestGrad)" stroke-width="1.5" stroke-linecap="round"/>
+        <g fill="#10b981"><circle cx="8" cy="10" r="2"/><circle cx="40" cy="10" r="2"/><circle cx="16" cy="44" r="1.8"/><circle cx="24" cy="44" r="1.8"/><circle cx="32" cy="44" r="1.8"/></g>
+      </svg>
       <div>
         <h1>LAZARUS STUDIO</h1>
         <span>Autonomous Legacy Resurrection &amp; Differential Fuzzing Engine</span>
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1816 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">35 Kiro Specs</span>
+      <span class="proof-badge" id="badgeTests">1825 Verified Tests</span>
+      <span class="proof-badge" id="badgeSpecs">36 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
@@ -1010,6 +1104,17 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
   </nav>
   <div class="tour-hud" id="tourHud" role="status" aria-live="polite" hidden>
     <div class="tour-step" id="tourStep"></div>
+    <svg class="v25-rail" id="v25TourRail" viewBox="0 0 260 28" role="img" aria-label="Tour progress: not started">
+      <line class="v25-rail-line" id="v25RailLine-1" x1="32" y1="14" x2="63" y2="14" data-on="false"/>
+      <line class="v25-rail-line" id="v25RailLine-2" x1="87" y1="14" x2="118" y2="14" data-on="false"/>
+      <line class="v25-rail-line" id="v25RailLine-3" x1="142" y1="14" x2="173" y2="14" data-on="false"/>
+      <line class="v25-rail-line" id="v25RailLine-4" x1="197" y1="14" x2="228" y2="14" data-on="false"/>
+      <g class="v25-rail-node" id="v25Rail-1" data-state="upcoming"><circle cx="20" cy="14" r="10"/><text x="20" y="14">1</text></g>
+      <g class="v25-rail-node" id="v25Rail-2" data-state="upcoming"><circle cx="75" cy="14" r="10"/><text x="75" y="14">2</text></g>
+      <g class="v25-rail-node" id="v25Rail-3" data-state="upcoming"><circle cx="130" cy="14" r="10"/><text x="130" y="14">3</text></g>
+      <g class="v25-rail-node" id="v25Rail-4" data-state="upcoming"><circle cx="185" cy="14" r="10"/><text x="185" y="14">4</text></g>
+      <g class="v25-rail-node" id="v25Rail-5" data-state="upcoming"><circle cx="240" cy="14" r="10"/><text x="240" y="14">5</text></g>
+    </svg>
     <div class="tour-text" id="tourText"></div>
     <div class="tour-progress"><i id="tourBar"></i></div>
     <div class="tour-actions" id="tourActions"></div>
@@ -1033,6 +1138,30 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         <span id="staleHint" class="stale-hint" role="status" hidden>Code changed — click Resurrect Specimen to refresh proof</span>
       </div>
       </div>
+<section class="v25-pipeline-wrap" aria-label="4-Agent Resurrection Pipeline">
+      <svg class="v25-pipeline" id="v25Pipeline" viewBox="0 0 640 82" role="group" aria-label="4-agent resurrection pipeline: Archaeologist, Architect, Necromancer, Exorcist" aria-describedby="v25PipeTip">
+        <line class="v25-flow" id="v25Flow-0" x1="106" y1="30" x2="214" y2="30" data-flow="off"/>
+        <line class="v25-flow" id="v25Flow-1" x1="266" y1="30" x2="374" y2="30" data-flow="off"/>
+        <line class="v25-flow" id="v25Flow-2" x1="426" y1="30" x2="534" y2="30" data-flow="off"/>
+        <g class="v25-node" id="v25Node-archaeologist" data-agent="archaeologist" data-state="idle" role="button" tabindex="0" aria-label="Archaeologist: idle" aria-controls="v25PipeTip">
+          <circle class="halo" cx="80" cy="30" r="24"/><circle class="ring" cx="80" cy="30" r="20"/><text class="num" x="80" y="30">1</text>
+          <text class="lbl" x="80" y="66">Archaeologist</text><text class="st" id="v25NodeSt-archaeologist" x="80" y="78">idle</text>
+        </g>
+        <g class="v25-node" id="v25Node-architect" data-agent="architect" data-state="idle" role="button" tabindex="0" aria-label="Architect: idle" aria-controls="v25PipeTip">
+          <circle class="halo" cx="240" cy="30" r="24"/><circle class="ring" cx="240" cy="30" r="20"/><text class="num" x="240" y="30">2</text>
+          <text class="lbl" x="240" y="66">Architect</text><text class="st" id="v25NodeSt-architect" x="240" y="78">idle</text>
+        </g>
+        <g class="v25-node" id="v25Node-necromancer" data-agent="necromancer" data-state="idle" role="button" tabindex="0" aria-label="Necromancer: idle" aria-controls="v25PipeTip">
+          <circle class="halo" cx="400" cy="30" r="24"/><circle class="ring" cx="400" cy="30" r="20"/><text class="num" x="400" y="30">3</text>
+          <text class="lbl" x="400" y="66">Necromancer</text><text class="st" id="v25NodeSt-necromancer" x="400" y="78">idle</text>
+        </g>
+        <g class="v25-node" id="v25Node-exorcist" data-agent="exorcist" data-state="idle" role="button" tabindex="0" aria-label="Exorcist: idle" aria-controls="v25PipeTip">
+          <circle class="halo" cx="560" cy="30" r="24"/><circle class="ring" cx="560" cy="30" r="20"/><text class="num" x="560" y="30">4</text>
+          <text class="lbl" x="560" y="66">Exorcist</text><text class="st" id="v25NodeSt-exorcist" x="560" y="78">idle</text>
+        </g>
+      </svg>
+      <div class="v25-tip" id="v25PipeTip" role="status" aria-live="polite" hidden></div>
+    </section>
     <section class="crew-bar">
       <div class="agent-card" id="card-archaeologist">
         <div class="agent-title"><span>1. Archaeologist</span><span id="status-archaeologist">IDLE</span></div>
@@ -1437,7 +1566,19 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         <span class="debt-grade" id="debtGrade"></span>
         <span class="debt-hint" id="debtHint"></span>
       </div>
-      <div class="debt-bars" id="debtBars"></div>
+      <div class="v25-viz" id="v25Viz">
+      <svg class="v25-gauge" id="v25Gauge" viewBox="0 0 120 120" data-tone="idle" data-score="" role="img" aria-label="Legacy Debt Score gauge: run the audit">
+        <circle class="track" cx="60" cy="60" r="44" pathLength="100"/><circle class="val" id="v25GaugeArc" cx="60" cy="60" r="44" pathLength="100"/>
+        <text class="gs" id="v25GaugeScore" x="60" y="58">-</text><text class="gg" id="v25GaugeGrade" x="60" y="80">Grade -</text>
+      </svg>
+      <div class="v25-shields" id="v25Shields" role="group" aria-label="Security Shield Matrix">
+        <div class="v25-shield" id="v25Shield-memory" data-tone="idle"><svg viewBox="0 0 24 28" aria-hidden="true" focusable="false"><path class="sh" d="M12 2 L21 5.5 V13 C21 19 17 23.5 12 26 C7 23.5 3 19 3 13 V5.5 Z"/><path class="g" d="M8 11h8M8 14h8M8 17h8"/></svg><div><b>Memory &amp; Buffer</b><span id="v25ShieldCount-memory">-</span><small>LAZ011</small></div></div>
+        <div class="v25-shield" id="v25Shield-proto" data-tone="idle"><svg viewBox="0 0 24 28" aria-hidden="true" focusable="false"><path class="sh" d="M12 2 L21 5.5 V13 C21 19 17 23.5 12 26 C7 23.5 3 19 3 13 V5.5 Z"/><path class="g" d="M9 10 L12 14 L15 10 M12 14 V19"/></svg><div><b>Prototype &amp; Leaks</b><span id="v25ShieldCount-proto">-</span><small>LAZ003 &middot; LAZ008 &middot; LAZ009</small></div></div>
+        <div class="v25-shield" id="v25Shield-redos" data-tone="idle"><svg viewBox="0 0 24 28" aria-hidden="true" focusable="false"><path class="sh" d="M12 2 L21 5.5 V13 C21 19 17 23.5 12 26 C7 23.5 3 19 3 13 V5.5 Z"/><path class="g" d="M15.5 11.5 A4 4 0 1 0 16 15.5 M15.5 8.5 V11.5 H12.5"/></svg><div><b>ReDoS &amp; Eval</b><span id="v25ShieldCount-redos">-</span><small>LAZ012 &middot; LAZ013</small></div></div>
+        <div class="v25-shield" id="v25Shield-bitwise" data-tone="idle"><svg viewBox="0 0 24 28" aria-hidden="true" focusable="false"><path class="sh" d="M12 2 L21 5.5 V13 C21 19 17 23.5 12 26 C7 23.5 3 19 3 13 V5.5 Z"/><text class="g" x="12" y="17">01</text></svg><div><b>Bitwise &amp; Types</b><span id="v25ShieldCount-bitwise">-</span><small>LAZ001 &middot; LAZ010</small></div></div>
+      </div>
+    </div>
+    <div class="debt-bars" id="debtBars"></div>
       <button type="button" class="hdr-btn debt-ci-btn" id="ciToggle" aria-expanded="false" aria-controls="ciLog">Simulate GitHub CI Gate</button>
       <div class="ci-gate" id="ciLog" role="region" aria-label="GitHub Actions CI gate, before and after the resurrection" hidden></div>
       <div class="gate-box" id="gateBox" hidden>
@@ -1478,6 +1619,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     </div>
     <div class="arena-progress" id="arenaProgress" role="progressbar" aria-label="Benchmark Arena progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" hidden><span class="arena-track"><i id="arenaProgressFill"></i></span><span class="arena-count" id="arenaProgressText">0 / 6</span></div>
     <table class="arena-table" id="arenaTable" aria-label="Live benchmark scorecard">
+      <colgroup><col style="width: 23%"><col style="width: 15%"><col style="width: 11%"><col style="width: 29%"><col style="width: 10%"><col style="width: 12%"></colgroup>
       <thead><tr><th>Specimen</th><th>Parity</th><th>Branches</th><th>Security / Purity</th><th>tsc --strict</th><th>Ed25519</th></tr></thead>
       <tbody id="arenaRows"></tbody>
     </table>
@@ -4168,6 +4310,7 @@ function lzDecodeSpecimen(hash) {
     textEl.textContent = text;
     textEl.className = "tour-text" + (isError ? " error" : "");
     bar.style.width = Math.round((Math.max(0, step) / STEPS) * 100) + "%";
+    if (window.LazarusV25 && typeof window.LazarusV25.tourRail === "function") window.LazarusV25.tourRail(step);
   }
   function focusOn(el) {
     document.querySelectorAll(".tour-focus").forEach((x) => x.classList.remove("tour-focus"));
@@ -6509,6 +6652,143 @@ function lzHealthGuard(deps) {
     });
   }
 })();
+</script>
+<script>
+/* lz-v25:start */
+/* V25: Studio visual design and polish. Pure helpers, the 4-agent pipeline graphic, the SARIF debt gauge and shield matrix, and the tour rail.
+   Reads the DOM and sets attributes and textContent only. No network call. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const AGENTS = ["archaeologist", "architect", "necromancer", "exorcist"];
+  const NAMES = { archaeologist: "Archaeologist", architect: "Architect", necromancer: "Necromancer", exorcist: "Exorcist" };
+  const STAGE_INFO = {
+    archaeologist: "Probes the legacy code inside the sandbox boundary and records how it really behaves.",
+    architect: "Synthesizes the Kiro spec: the requirements and design the rewrite must satisfy.",
+    necromancer: "Resurrects the code as ES2022 and rolls back any rule the Exorcist proves wrong.",
+    exorcist: "Fuzzes legacy and modern code on the same inputs with fast-check and demands exact Object.is parity.",
+  };
+  const PILLARS = { memory: ["LAZ011"], proto: ["LAZ003", "LAZ008", "LAZ009"], redos: ["LAZ012", "LAZ013"], bitwise: ["LAZ001", "LAZ010"] };
+  function clamp(n, lo, hi) { const x = Number(n); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo; }
+  /** The visible length (of 100) of the 270 degree arc for a Legacy Debt Score; the input is clamped to 0-100. */
+  function lzV25GaugeOffset(score) { return Math.round(clamp(score, 0, 100) * 0.75 * 100) / 100; }
+  function lzV25GradeTone(grade) { return grade === "A" || grade === "B" ? "good" : grade === "C" || grade === "D" ? "warn" : grade === "F" ? "bad" : "idle"; }
+  /** Finding counts per security pillar from the audit's byRule list: { count, high } where high counts rules of level `error`. */
+  function lzV25ShieldCounts(byRule) {
+    const out = {};
+    Object.keys(PILLARS).forEach((key) => {
+      let count = 0, high = 0;
+      (Array.isArray(byRule) ? byRule : []).forEach((r) => {
+        if (!r || PILLARS[key].indexOf(r.id) < 0) return;
+        const n = Number.isFinite(r.count) && r.count > 0 ? Math.floor(r.count) : 0;
+        count += n;
+        if (r.level === "error") high += n;
+      });
+      out[key] = { count: count, high: high, tone: count === 0 ? "clear" : high > 0 ? "bad" : "warn" };
+    });
+    return out;
+  }
+  /** idle | active | healed | verified for one agent card className. */
+  function lzV25StageState(cardClass, agent, healed) {
+    const cls = String(cardClass || "").split(/\s+/);
+    if (cls.indexOf("active") >= 0) return "active";
+    if (cls.indexOf("done") >= 0) return agent === "necromancer" && healed ? "healed" : "verified";
+    return "idle";
+  }
+  /** Five tour-rail states for a step (0 = not started, cancelled or stopped). */
+  function lzV25RailStates(step) {
+    const s = Math.floor(clamp(step, 0, 5));
+    return [1, 2, 3, 4, 5].map((n) => (s === 0 ? "upcoming" : n < s ? "completed" : n === s ? "active" : "upcoming"));
+  }
+
+  // ---- 4-agent pipeline ----
+  const states = {};
+  let tipAgent = null;
+  function paintPipeline() {
+    const hm = $("healingMatrix");
+    const healed = !!(hm && !hm.hidden);
+    AGENTS.forEach((a) => {
+      const card = $("card-" + a), node = $("v25Node-" + a);
+      if (!card || !node) return;
+      states[a] = lzV25StageState(card.className, a, healed);
+      node.setAttribute("data-state", states[a]);
+      node.setAttribute("aria-label", NAMES[a] + ": " + states[a]);
+      const st = $("v25NodeSt-" + a);
+      if (st) st.textContent = states[a];
+    });
+    [0, 1, 2].forEach((i) => { const f = $("v25Flow-" + i); if (f) f.setAttribute("data-flow", states[AGENTS[i]] && states[AGENTS[i]] !== "idle" ? "on" : "off"); });
+    const tip = $("v25PipeTip");
+    if (tip && tipAgent && !tip.hidden) tip.textContent = NAMES[tipAgent] + " \u00b7 " + states[tipAgent] + ". " + STAGE_INFO[tipAgent];
+  }
+  function toggleTip(agent) {
+    const tip = $("v25PipeTip");
+    if (!tip) return;
+    if (tipAgent === agent && !tip.hidden) { tip.hidden = true; tipAgent = null; return; }
+    tipAgent = agent;
+    tip.textContent = NAMES[agent] + " \u00b7 " + (states[agent] || "idle") + ". " + STAGE_INFO[agent];
+    tip.hidden = false;
+  }
+  AGENTS.forEach((a) => {
+    const node = $("v25Node-" + a);
+    if (!node) return;
+    node.addEventListener("click", () => toggleTip(a));
+    node.addEventListener("keydown", (e) => { if (e && (e.key === "Enter" || e.key === " " || e.key === "Spacebar")) { if (e.preventDefault) e.preventDefault(); toggleTip(a); } });
+  });
+  if (typeof MutationObserver === "function") {
+    const mo = new MutationObserver(paintPipeline);
+    AGENTS.forEach((a) => { const c = $("card-" + a); if (c) mo.observe(c, { attributes: true, attributeFilter: ["class"] }); });
+    const hm = $("healingMatrix");
+    if (hm) mo.observe(hm, { attributes: true, attributeFilter: ["hidden", "class"] });
+  }
+  paintPipeline();
+
+  // ---- SARIF drawer: radial debt gauge and shield matrix ----
+  function renderDebtViz(data) {
+    if (!data || !data.debtScore) return;
+    const d = data.debtScore;
+    const score = clamp(d.score, 0, 100);
+    const g = $("v25Gauge"), arc = $("v25GaugeArc");
+    if (g) {
+      g.setAttribute("data-tone", lzV25GradeTone(d.grade));
+      g.setAttribute("data-score", String(Math.round(score)));
+      g.setAttribute("aria-label", "Legacy Debt Score " + Math.round(score) + " of 100, grade " + d.grade);
+    }
+    if ($("v25GaugeScore")) $("v25GaugeScore").textContent = String(Math.round(score));
+    if ($("v25GaugeGrade")) $("v25GaugeGrade").textContent = "Grade " + d.grade;
+    if (arc) {
+      const target = lzV25GaugeOffset(score) + " 100";
+      arc.style.strokeDasharray = "0 100";
+      const later = typeof requestAnimationFrame === "function" ? (fn) => requestAnimationFrame(() => requestAnimationFrame(fn)) : (fn) => fn();
+      later(() => { arc.style.strokeDasharray = target; });
+    }
+    const counts = lzV25ShieldCounts(data.byRule);
+    Object.keys(counts).forEach((key) => {
+      const card = $("v25Shield-" + key), num = $("v25ShieldCount-" + key);
+      if (card) card.setAttribute("data-tone", counts[key].tone);
+      if (num) num.textContent = counts[key].count === 0 ? "clear" : counts[key].count + " finding" + (counts[key].count === 1 ? "" : "s");
+    });
+  }
+  if (window.LazarusDebt && typeof window.LazarusDebt.render === "function") {
+    const base = window.LazarusDebt.render;
+    window.LazarusDebt.render = function (data) { base(data); renderDebtViz(data); };
+  }
+
+  // ---- Flagship Tour rail ----
+  function tourRail(step) {
+    const st = lzV25RailStates(step);
+    st.forEach((s, i) => {
+      const node = $("v25Rail-" + (i + 1));
+      if (node) node.setAttribute("data-state", s);
+      const line = $("v25RailLine-" + (i + 1));
+      if (line) line.setAttribute("data-on", s === "completed" ? "true" : "false");
+    });
+    const rail = $("v25TourRail");
+    if (rail) rail.setAttribute("aria-label", Math.floor(clamp(step, 0, 5)) > 0 ? "Tour progress: step " + Math.floor(clamp(step, 0, 5)) + " of 5" : "Tour progress: not started");
+  }
+
+  window.LazarusV25 = { tourRail: tourRail, paintPipeline: paintPipeline, renderDebt: renderDebtViz, helpers: { lzV25GaugeOffset: lzV25GaugeOffset, lzV25GradeTone: lzV25GradeTone, lzV25ShieldCounts: lzV25ShieldCounts, lzV25StageState: lzV25StageState, lzV25RailStates: lzV25RailStates } };
+})();
+/* lz-v25:end */
 </script>
 <script>
 /* lz-stale:start */

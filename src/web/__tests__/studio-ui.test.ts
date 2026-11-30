@@ -5365,3 +5365,214 @@ describe("V24 live-recording polish, ReDoS Exorcised readout and the Rule-Blame 
     });
   });
 });
+
+describe("V25 Studio visual design and polish (spec v25)", () => {
+  const html = fs.readFileSync(nodePath.join(root, "public", "index.html"), "utf8").replace(/\r\n/g, "\n"); // the server serves LF
+  const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
+  const between = (a: string, b: string): string => {
+    const s = html.indexOf(a);
+    const e = html.indexOf(b, s + a.length);
+    expect(s).toBeGreaterThan(0);
+    expect(e).toBeGreaterThan(s);
+    return html.slice(s, e);
+  };
+  const v25Script = (): string => {
+    const s = html.indexOf("/* lz-v25:start */");
+    const e = html.indexOf("/* lz-v25:end */");
+    expect(s).toBeGreaterThan(0);
+    expect(e).toBeGreaterThan(s);
+    return html.slice(s, e);
+  };
+  const v25Css = (): string => between("/* ---- V25:", "/* ---- Red-Team Lab");
+  const plain = <T = unknown>(v: unknown): T => JSON.parse(JSON.stringify(v)) as T;
+  interface Rig {
+    doc: FakeDocument;
+    win: Record<string, unknown>;
+    el: (id: string) => FakeElement;
+    v25: { tourRail(step: number): void; paintPipeline(): void; renderDebt(data: unknown): void; helpers: Record<string, (...a: unknown[]) => unknown> };
+    debtCalls: unknown[];
+  }
+  function rig(): Rig {
+    const doc = new FakeDocument();
+    const win: Record<string, unknown> = {};
+    for (const a of ["archaeologist", "architect", "necromancer", "exorcist"]) {
+      const card = doc.element("div", `card-${a}`);
+      card.className = "agent-card";
+      doc.element("g", `v25Node-${a}`);
+      doc.element("text", `v25NodeSt-${a}`);
+    }
+    for (const i of [0, 1, 2]) doc.element("line", `v25Flow-${i}`);
+    doc.element("div", "healingMatrix").hidden = true;
+    doc.element("div", "v25PipeTip").hidden = true;
+    for (const id of ["v25Gauge", "v25GaugeArc", "v25GaugeScore", "v25GaugeGrade", "v25TourRail"]) doc.element("svg", id);
+    for (const k of ["memory", "proto", "redos", "bitwise"]) { doc.element("div", `v25Shield-${k}`); doc.element("span", `v25ShieldCount-${k}`); }
+    for (const n of [1, 2, 3, 4, 5]) { doc.element("g", `v25Rail-${n}`); if (n < 5) doc.element("line", `v25RailLine-${n}`); }
+    const debtCalls: unknown[] = [];
+    win["LazarusDebt"] = { render: (d: unknown) => { debtCalls.push(d); } };
+    runInlineScript(v25Script(), { document: doc, window: win });
+    const el = (id: string): FakeElement => {
+      const e = doc.getElementById(id);
+      if (e === null) throw new Error(`missing ${id}`);
+      return e;
+    };
+    return { doc, win, el, v25: win["LazarusV25"] as Rig["v25"], debtCalls };
+  }
+
+  it("fixes the Benchmark Arena table: fixed layout, the six column widths and wrapping cells", () => {
+    expect(v25Css()).toMatch(/\.arena-table \{ table-layout: fixed; width: 100%; \}/);
+    expect(v25Css()).toMatch(/\.arena-table th, \.arena-table td \{[^}]*overflow-wrap: anywhere; word-break: normal;/);
+    const table = between('<table class="arena-table" id="arenaTable"', "</table>");
+    const widths = [...table.matchAll(/<col style="width: (\d+)%">/g)].map((m) => Number(m[1]));
+    expect(widths).toEqual([23, 15, 11, 29, 10, 12]);
+    expect(widths.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(table.indexOf("<colgroup>")).toBeLessThan(table.indexOf("<thead>"));
+    expect(table).toContain("<th>Specimen</th><th>Parity</th><th>Branches</th><th>Security / Purity</th><th>tsc --strict</th><th>Ed25519</th>");
+  });
+
+  it("adds the brand crest, the 4-agent pipeline, the radial gauge with four shields and the 5-node tour rail", () => {
+    expect(between('<div class="brand">', "</header>")).toContain('<svg class="v25-crest" id="v25Crest" viewBox="0 0 48 48" aria-hidden="true" focusable="false">');
+    expect(html.indexOf('id="v25Crest"')).toBeLessThan(html.indexOf("<h1>LAZARUS STUDIO</h1>"));
+    const pipe = between('<section class="v25-pipeline-wrap"', '<section class="crew-bar">');
+    expect([...pipe.matchAll(/<g class="v25-node" id="v25Node-(\w+)"/g)].map((m) => m[1])).toEqual(["archaeologist", "architect", "necromancer", "exorcist"]);
+    expect(pipe.match(/class="v25-flow"/g)).toHaveLength(3);
+    expect(pipe.match(/role="button" tabindex="0"/g)).toHaveLength(4);
+    expect(pipe).toContain('id="v25PipeTip" role="status"');
+    const debt = between('<section class="debt-card" id="debtCard"', '<div class="sarif-chips" id="sarifChips">');
+    expect(debt).toContain('id="v25Gauge"');
+    expect(debt).toContain('pathLength="100"');
+    expect(debt.match(/class="v25-shield" id="v25Shield-(memory|proto|redos|bitwise)"/g)).toHaveLength(4);
+    for (const title of ["Memory &amp; Buffer", "Prototype &amp; Leaks", "ReDoS &amp; Eval", "Bitwise &amp; Types"]) expect(debt).toContain(`<b>${title}</b>`);
+    expect(debt.match(/<svg viewBox="0 0 24 28"/g)).toHaveLength(4);
+    expect(debt.indexOf('id="v25Viz"')).toBeLessThan(debt.indexOf('id="debtBars"'));
+    const hud = between('<div class="tour-hud" id="tourHud"', '<div class="tour-text" id="tourText">');
+    expect(hud.match(/<g class="v25-rail-node" id="v25Rail-\d" data-state="upcoming">/g)).toHaveLength(5);
+    expect(hud.match(/class="v25-rail-line"/g)).toHaveLength(4);
+    expect(html).toContain('window.LazarusV25.tourRail(step);');
+  });
+
+  it("keeps the target switcher labels and adds color-coded TS / MJS / CTS badges with an active pill in CSS only", () => {
+    const group = between('<div class="target-switch" id="targetSwitch"', "</div>");
+    expect(group).toContain('data-target="ts">Strict TS</button>');
+    expect(group).toContain('data-target="mjs">Typed JSDoc .mjs</button>');
+    expect(group).toContain('data-target="cts">CJS-Compat .cts</button>');
+    const css = v25Css();
+    for (const [t, label] of [["ts", "TS"], ["mjs", "MJS"], ["cts", "CTS"]] as const) expect(css).toContain(`.target-switch button[data-target="${t}"]::before { content: "${label}";`);
+    expect(css).toContain('.target-switch button[aria-checked="true"]::after { content: "ACTIVE";');
+  });
+
+  it("derives the gauge arc, the grade tone, the shield counts, the stage state and the rail states purely and clamps them", () => {
+    const h = rig().v25.helpers as Record<string, (...a: unknown[]) => unknown>;
+    expect([0, 50, 100, -20, 400, Number.NaN].map((s) => h["lzV25GaugeOffset"]?.(s))).toEqual([0, 37.5, 75, 0, 75, 0]);
+    expect(["A", "B", "C", "D", "F", "?"].map((g) => h["lzV25GradeTone"]?.(g))).toEqual(["good", "good", "warn", "warn", "bad", "idle"]);
+    const counts = plain<Record<string, unknown>>(h["lzV25ShieldCounts"]?.([
+      { id: "LAZ011", count: 2, level: "error" }, { id: "LAZ003", count: 1, level: "warning" }, { id: "LAZ009", count: 1, level: "error" },
+      { id: "LAZ013", count: Number.NaN, level: "error" }, { id: "LAZ001", count: 3, level: "warning" }, { id: "LAZ010", count: 1, level: "warning" }, { id: "LAZ002", count: 9, level: "warning" },
+    ]));
+    expect(counts).toEqual({ memory: { count: 2, high: 2, tone: "bad" }, proto: { count: 2, high: 1, tone: "bad" }, redos: { count: 0, high: 0, tone: "clear" }, bitwise: { count: 4, high: 0, tone: "warn" } });
+    expect(plain<Record<string, unknown>>(h["lzV25ShieldCounts"]?.(undefined))["memory"]).toEqual({ count: 0, high: 0, tone: "clear" });
+    expect(["agent-card", "agent-card active", "agent-card done"].map((c) => h["lzV25StageState"]?.(c, "exorcist", true))).toEqual(["idle", "active", "verified"]);
+    expect([h["lzV25StageState"]?.("agent-card done", "necromancer", true), h["lzV25StageState"]?.("agent-card done", "necromancer", false)]).toEqual(["healed", "verified"]);
+    expect([0, 1, 3, 5, 9].map((s) => h["lzV25RailStates"]?.(s))).toEqual([
+      ["upcoming", "upcoming", "upcoming", "upcoming", "upcoming"],
+      ["active", "upcoming", "upcoming", "upcoming", "upcoming"],
+      ["completed", "completed", "active", "upcoming", "upcoming"],
+      ["completed", "completed", "completed", "completed", "active"],
+      ["completed", "completed", "completed", "completed", "active"],
+    ]);
+  });
+
+  it("paints the pipeline from the real cards, animates connectors, and toggles stage tooltips by click and keyboard", () => {
+    const r = rig();
+    r.v25.paintPipeline();
+    expect(["archaeologist", "architect", "necromancer", "exorcist"].map((a) => r.el(`v25Node-${a}`).getAttribute("data-state"))).toEqual(["idle", "idle", "idle", "idle"]);
+    r.el("card-archaeologist").className = "agent-card done";
+    r.el("card-architect").className = "agent-card active";
+    r.v25.paintPipeline();
+    expect(r.el("v25Node-archaeologist").getAttribute("data-state")).toBe("verified");
+    expect(r.el("v25Node-architect").getAttribute("data-state")).toBe("active");
+    expect(r.el("v25NodeSt-architect").textContent).toBe("active");
+    expect([0, 1, 2].map((i) => r.el(`v25Flow-${i}`).getAttribute("data-flow"))).toEqual(["on", "on", "off"]);
+    r.el("card-necromancer").className = "agent-card done";
+    r.el("healingMatrix").hidden = false;
+    r.v25.paintPipeline();
+    expect(r.el("v25Node-necromancer").getAttribute("data-state")).toBe("healed");
+    const tip = r.el("v25PipeTip");
+    r.el("v25Node-necromancer").click();
+    expect(tip.hidden).toBe(false);
+    expect(tip.textContent).toContain("Necromancer \u00b7 healed.");
+    r.el("v25Node-necromancer").click();
+    expect(tip.hidden).toBe(true);
+    const key = (k: string): void => { r.el("v25Node-exorcist").dispatchEvent({ type: "keydown", key: k }); };
+    key("Enter");
+    expect(tip.hidden).toBe(false);
+    expect(tip.textContent).toContain("Exorcist \u00b7 idle.");
+    key("x");
+    expect(tip.hidden).toBe(false);
+    key(" ");
+    expect(tip.hidden).toBe(true);
+  });
+
+  it("renders the radial gauge and the shield matrix through the Debt render wrapper, and ignores a report without a score", () => {
+    const r = rig();
+    const render = (r.win["LazarusDebt"] as { render(d: unknown): void }).render;
+    render({ debtScore: { score: 63, grade: "C" }, byRule: [{ id: "LAZ012", count: 2, level: "error" }, { id: "LAZ001", count: 1, level: "warning" }] });
+    expect(r.debtCalls).toHaveLength(1);
+    expect(r.el("v25Gauge").getAttribute("data-tone")).toBe("warn");
+    expect(r.el("v25Gauge").getAttribute("data-score")).toBe("63");
+    expect(r.el("v25GaugeScore").textContent).toBe("63");
+    expect(r.el("v25GaugeGrade").textContent).toBe("Grade C");
+    expect(r.el("v25GaugeArc").style["strokeDasharray"]).toBe("47.25 100");
+    expect(["memory", "proto", "redos", "bitwise"].map((k) => r.el(`v25Shield-${k}`).getAttribute("data-tone"))).toEqual(["clear", "clear", "bad", "warn"]);
+    expect(["memory", "proto", "redos", "bitwise"].map((k) => r.el(`v25ShieldCount-${k}`).textContent)).toEqual(["clear", "clear", "2 findings", "1 finding"]);
+    render({ debtScore: { score: 250, grade: "F" }, byRule: [] });
+    expect(r.el("v25GaugeArc").style["strokeDasharray"]).toBe("75 100");
+    expect(r.el("v25Gauge").getAttribute("data-tone")).toBe("bad");
+    render({ byRule: [{ id: "LAZ011", count: 5, level: "error" }] });
+    expect(r.el("v25Gauge").getAttribute("data-tone")).toBe("bad");
+    expect(r.el("v25Shield-memory").getAttribute("data-tone")).toBe("clear");
+  });
+
+  it("moves the tour rail with the step: completed, active, upcoming, and a reset on step 0", () => {
+    const r = rig();
+    const states = (): Array<string | null> => [1, 2, 3, 4, 5].map((n) => r.el(`v25Rail-${n}`).getAttribute("data-state"));
+    r.v25.tourRail(3);
+    expect(states()).toEqual(["completed", "completed", "active", "upcoming", "upcoming"]);
+    expect([1, 2, 3, 4].map((n) => r.el(`v25RailLine-${n}`).getAttribute("data-on"))).toEqual(["true", "true", "false", "false"]);
+    expect(r.el("v25TourRail").getAttribute("aria-label")).toBe("Tour progress: step 3 of 5");
+    r.v25.tourRail(0);
+    expect(states()).toEqual(["upcoming", "upcoming", "upcoming", "upcoming", "upcoming"]);
+    expect(r.el("v25TourRail").getAttribute("aria-label")).toBe("Tour progress: not started");
+  });
+
+  it("adds no tab, no external URL, no network call and no dependency, keeps lz-v20 free of fetch( and ids unique", () => {
+    expect([...html.matchAll(/role="tab"/g)]).toHaveLength(3);
+    expect(html.match(/data-studio-tab="/g)).toHaveLength(3);
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    expect(v25Script()).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|EventSource/);
+    const lz20 = html.slice(html.indexOf("/* lz-v20:start */"), html.indexOf("/* lz-v20:end */"));
+    expect(lz20).not.toContain("fetch(");
+    const added = [v25Css(), v25Script(), between('<section class="v25-pipeline-wrap"', '<section class="crew-bar">'), between('<div class="v25-viz"', '<div class="debt-bars"'), between('<svg class="v25-rail"', '<div class="tour-text"'), between('<svg class="v25-crest"', "<h1>")].join("\n");
+    expect(added).not.toMatch(/https?:\/\/|url\((?!#)|@import|<image|<img|\.woff|\.ttf|@font-face/i);
+    const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
+    expect(html.indexOf("/* lz-v25:start */")).toBeGreaterThan(html.indexOf("/* lz-v24:end */"));
+    expect(html.indexOf("/* lz-v25:end */")).toBeLessThan(html.indexOf("/* lz-stale:start */"));
+    expect(html.lastIndexOf("<script>")).toBeLessThan(html.indexOf("/* lz-stale:start */"));
+  });
+
+  it("keeps Tab 3 Red-Team byte-identical (the three SHA-256 locks), adds nothing in it, and shows 36 specs", () => {
+    expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
+    const tab3 = between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"');
+    expect(sha(tab3)).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
+    expect(tab3).not.toMatch(/v25|LazarusV25/i);
+    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+    expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
+    expect(script).not.toMatch(/v25|LazarusV25/i);
+    expect(between("/* ---- Red-Team Lab", "\n/* ----")).not.toMatch(/v25/i);
+    expect(html.indexOf("/* ---- V25:")).toBeLessThan(html.indexOf("/* ---- Red-Team Lab"));
+    expect(SPEC_COUNT).toBeGreaterThanOrEqual(36);
+    expect(html).toContain(SPEC_BADGE);
+    expect(html).toMatch(/<span class="proof-badge" id="badgeTests">\d+ Verified Tests<\/span>/);
+  });
+});

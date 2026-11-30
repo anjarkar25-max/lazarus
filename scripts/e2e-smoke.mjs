@@ -389,6 +389,11 @@ async function main() {
       check(/Rollback/.test(state.ttOn), `the Time-Travel Stepper is not on the Rollback stage: ${state.ttOn}`);
       check(state.gauntlet === "Lazarus: 12/12 Exact Parity", `gauntlet: ${state.gauntlet}`);
       check(/step 5 of 5/.test(state.tourStep), `tour step label: ${state.tourStep}`);
+      // V25: the 5-node tour rail and the 4-agent pipeline graphic follow the real run.
+      const v25 = await evaluate(`({ rail: Array.from(document.querySelectorAll("#v25TourRail .v25-rail-node")).map((n) => n.getAttribute("data-state")), pipe: ["archaeologist", "architect", "necromancer", "exorcist"].map((a) => document.getElementById("v25Node-" + a).getAttribute("data-state")), flows: [0, 1, 2].map((i) => document.getElementById("v25Flow-" + i).getAttribute("data-flow")) })`);
+      check(v25.rail.join() === "completed,completed,completed,completed,active", `the tour rail after step 5: ${v25.rail.join()}`);
+      check(v25.pipe.join() === "verified,verified,healed,verified", `the pipeline stage rings after the self-healed boss run: ${v25.pipe.join()}`);
+      check(v25.flows.join() === "on,on,on", `the pipeline flow lines: ${v25.flows.join()}`);
       // Resume Tour brings the full banner back, with Open Benchmark Arena next to Open Tab 2 and Open Tab 3.
       await evaluate(`document.getElementById("tourResume").click(); true`);
       const actions = await evaluate(`Array.from(document.querySelectorAll("#tourActions button")).map((b) => b.textContent)`);
@@ -1208,7 +1213,69 @@ async function main() {
       const titles = await evaluate(`Array.from(document.querySelectorAll("#waveStrip .wave-card h4")).map((h) => h.textContent)`);
       check(titles.length === 3 && /Pure Leaves/.test(titles[0]) && /Mid-Tier/.test(titles[1]) && /Entrypoints/.test(titles[2]) && !/Circular/.test(titles[2]), `wave titles: ${JSON.stringify(titles)}`);
     });
-    // ---- 6. Final layout sweep with the results on screen ----
+    // ---- 5f. V25: visual design and polish at 1920x1080 ----
+    await step("V25: brand crest, 4-agent pipeline graphic and its keyboard-accessible stage tooltips", async () => {
+      await load(VIEWPORTS[1]);
+      const g = await evaluate(`(() => { const r = (id) => { const e = document.getElementById(id); const b = e && e.getBoundingClientRect(); return e ? { w: Math.round(b.width), h: Math.round(b.height) } : null; }; return { crest: r("v25Crest"), brand: !!document.querySelector(".brand #v25Crest"), pipe: r("v25Pipeline"), nodes: document.querySelectorAll("#v25Pipeline .v25-node").length, flows: document.querySelectorAll("#v25Pipeline .v25-flow").length, states: Array.from(document.querySelectorAll("#v25Pipeline .v25-node")).map((n) => n.getAttribute("data-state")), above: document.getElementById("v25Pipeline").getBoundingClientRect().bottom <= document.querySelector(".crew-bar").getBoundingClientRect().top + 1, tabs: document.querySelectorAll("[data-studio-tab]").length }; })()`);
+      check(g.crest && g.crest.w >= 24 && g.crest.h >= 24 && g.brand, `the brand crest: ${JSON.stringify(g)}`);
+      check(g.nodes === 4 && g.flows === 3 && g.states.every((s) => s === "idle") && g.above && g.pipe.w >= 300, `the pipeline graphic: ${JSON.stringify(g)}`);
+      check(g.tabs === 3, "V25 must not add a tab");
+      await evaluate(`document.getElementById("v25Node-necromancer").dispatchEvent(new MouseEvent("click", { bubbles: true })); true`);
+      let tip = await evaluate(`({ hidden: document.getElementById("v25PipeTip").hidden, text: document.getElementById("v25PipeTip").textContent })`);
+      check(!tip.hidden && /^Necromancer \u00b7 idle\./.test(tip.text), `the stage tooltip: ${JSON.stringify(tip)}`);
+      await evaluate(`document.getElementById("v25Node-necromancer").focus(); true`);
+      await key("Enter", "Enter", 13);
+      tip = await evaluate(`({ hidden: document.getElementById("v25PipeTip").hidden })`);
+      check(tip.hidden, "Enter on a focused stage did not close its tooltip");
+      const rail = await evaluate(`(() => { window.LazarusV25.tourRail(2); const s = Array.from(document.querySelectorAll("#v25TourRail .v25-rail-node")).map((n) => n.getAttribute("data-state")).join(); window.LazarusV25.tourRail(0); return s; })()`);
+      check(rail === "completed,active,upcoming,upcoming,upcoming", `the tour rail at step 2: ${rail}`);
+    });
+    await step("V25: Benchmark Arena table keeps fixed columns, and the Specimen column is at least 120 px at 1920x1080", async () => {
+      await load(VIEWPORTS[1]);
+      await evaluate(`document.getElementById("arenaBtn").click(); true`);
+      await waitFor(`!document.getElementById("arenaDrawer").hidden`, "the Arena drawer", 5_000);
+      await sleep(450);
+      const t = await evaluate(`(() => { const tb = document.getElementById("arenaTable"), ths = Array.from(tb.querySelectorAll("thead th")), tw = tb.getBoundingClientRect().width; return { layout: getComputedStyle(tb).tableLayout, width: Math.round(tw), cols: ths.map((h) => h.textContent), px: ths.map((h) => Math.round(h.getBoundingClientRect().width)), pct: ths.map((h) => Math.round(h.getBoundingClientRect().width / tw * 100)), wrap: getComputedStyle(tb.querySelector("td, th")).overflowWrap, brk: getComputedStyle(tb.querySelector("th")).wordBreak, over: tb.scrollWidth > tb.clientWidth + 1 }; })()`);
+      check(t.layout === "fixed", `Arena table-layout: ${t.layout}`);
+      check(t.cols.join("|") === "Specimen|Parity|Branches|Security / Purity|tsc --strict|Ed25519", `Arena columns: ${t.cols.join("|")}`);
+      check(t.px[0] >= 120, `the Specimen column is ${t.px[0]} px (< 120)`);
+      check(t.pct.join() === "23,15,11,29,10,12", `Arena column shares: ${t.pct.join()} of ${t.width}px`);
+      check(t.wrap === "anywhere" && t.brk === "normal" && !t.over, `Arena cell wrapping: ${JSON.stringify(t)}`);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("arenaDrawer").hidden`, "the Arena drawer to close", 5_000);
+    });
+    await step("V25: SARIF radial Legacy Debt Gauge and the 4-card Security Shield Matrix, and the target-switcher badges", async () => {
+      await load(VIEWPORTS[1]);
+      await evaluate(`document.getElementById("sarifBtn").click(); true`);
+      await waitFor(`!document.getElementById("sarifDrawer").hidden`, "the SARIF drawer", 5_000);
+      await evaluate(`(() => { const s = document.getElementById("sarifSource"); s.value = "example:legacy-text-pipeline"; s.dispatchEvent(new Event("change")); document.getElementById("sarifRun").click(); return true; })()`);
+      await waitFor(`!document.getElementById("debtCard").hidden && document.getElementById("sarifRun").getAttribute("aria-busy") === null && /^\\d+$/.test(document.getElementById("v25GaugeScore").textContent)`, "the radial gauge", 30_000);
+      await sleep(1200);
+      const d = await evaluate(`(() => { const arc = document.getElementById("v25GaugeArc"), g = document.getElementById("v25Gauge"), b = g.getBoundingClientRect(), box = document.getElementById("sarifDrawer").getBoundingClientRect(); return { score: Number(document.getElementById("v25GaugeScore").textContent), grade: document.getElementById("v25GaugeGrade").textContent, dash: getComputedStyle(arc).strokeDasharray, tone: g.getAttribute("data-tone"), w: Math.round(b.width), inside: b.left >= box.left && b.right <= box.right, text: document.getElementById("debtScoreVal").textContent, shields: Array.from(document.querySelectorAll("#v25Shields .v25-shield")).map((s) => ({ tone: s.getAttribute("data-tone"), title: s.querySelector("b").textContent, count: s.querySelector("span").textContent, svg: !!s.querySelector("svg") })) }; })()`);
+      check(d.score >= 0 && d.score <= 100 && /^Grade [A-F]$/.test(d.grade) && d.text === d.score + "/100", `the gauge: ${JSON.stringify(d)}`);
+      const drawn = Number.parseFloat(d.dash);
+      check(Math.abs(drawn - d.score * 0.75) < 0.6 && d.w >= 100 && d.inside && ["good", "warn", "bad"].includes(d.tone), `the gauge arc: ${JSON.stringify(d)}`);
+      check(d.shields.length === 4 && d.shields.map((s) => s.title).join("|") === "Memory & Buffer|Prototype & Leaks|ReDoS & Eval|Bitwise & Types" && d.shields.every((s) => s.svg && ["clear", "warn", "bad"].includes(s.tone) && /^(clear|\d+ findings?)$/.test(s.count)), `the shield matrix: ${JSON.stringify(d.shields)}`);
+      const l = await evaluate(LAYOUT);
+      check(l.scrollWidth <= l.vw && l.offenders.length === 0, `the SARIF drawer overflows: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("sarifDrawer").hidden`, "the SARIF drawer to close", 5_000);
+      const sw = await evaluate(`(() => Array.from(document.querySelectorAll("#targetSwitch button")).map((b) => ({ label: b.textContent, before: getComputedStyle(b, "::before").content, after: getComputedStyle(b, "::after").content })))()`);
+      check(sw.map((b) => b.label).join("|") === "Strict TS|Typed JSDoc .mjs|CJS-Compat .cts" && sw.map((b) => b.before).join() === '"TS","MJS","CTS"', `the target badges: ${JSON.stringify(sw)}`);
+      check(sw[0].after === '"ACTIVE"' && sw[1].after === "none" && sw[2].after === "none", `the active target pill: ${JSON.stringify(sw)}`);
+    });
+    await step("V25: layout holds at 1366x768 with the crest, the pipeline and the Arena table", async () => {
+      await load(VIEWPORTS[0]);
+      const l = await evaluate(LAYOUT);
+      check(l.scrollWidth <= l.vw && l.offenders.length === 0, `1366x768 overflow: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
+      await evaluate(`document.getElementById("arenaBtn").click(); true`);
+      await waitFor(`!document.getElementById("arenaDrawer").hidden`, "the Arena drawer", 5_000);
+      await sleep(450);
+      const px = await evaluate(`Math.round(document.querySelector("#arenaTable thead th").getBoundingClientRect().width)`);
+      check(px >= 120, `the Specimen column is ${px} px at 1366x768`);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("arenaDrawer").hidden`, "the Arena drawer to close", 5_000);
+    });    // ---- 6. Final layout sweep with the results on screen ----
     for (const vp of VIEWPORTS) {
       await step(`result layout ${vp.width}x${vp.height}: no overflow with a finished resurrection on screen`, async () => {
         await load(vp);
