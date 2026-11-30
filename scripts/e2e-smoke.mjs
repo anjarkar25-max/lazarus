@@ -976,6 +976,11 @@ async function main() {
       check(/CVE cleared/.test(rows[5].cells[2]) && /Purity proven/.test(rows[4].cells[2]), `security badges: ${rows[4].cells[2]} / ${rows[5].cells[2]}`);
       const done = await evaluate(`({ status: document.getElementById("arenaStatus").textContent, json: document.getElementById("arenaJson").disabled, csv: document.getElementById("arenaCsv").disabled, measured: window.LazarusV22.rows().length })`);
       check(/^Done: 6 of 6 specimens fully verified/.test(done.status) && !done.json && !done.csv && done.measured === 6, `arena summary: ${JSON.stringify(done)}`);
+      const pills = await evaluate(`Array.from(document.querySelectorAll("#arenaRows tr")).flatMap((tr) => { const td = tr.querySelector("td.spec"); const rg = document.createRange(); rg.selectNodeContents(td.firstChild); return [{ row: tr.dataset.specimen, col: -1, lines: rg.getClientRects().length }].concat(Array.from(tr.querySelectorAll(".arena-badge")).map((b) => { const cs = getComputedStyle(b); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.35; return { row: tr.dataset.specimen, col: b.closest("td").cellIndex, text: b.textContent, ws: cs.whiteSpace, oneLine: b.getBoundingClientRect().height <= lh + 8, clipped: b.scrollWidth > b.clientWidth + 1, sw: b.scrollWidth, cw: b.clientWidth, w: Math.round(b.getBoundingClientRect().width), cell: Math.round(b.closest("td").getBoundingClientRect().width) }; })); })`);
+      check(pills.filter((p) => p.col === -1).every((p) => p.lines === 1), `a Specimen name wraps: ${JSON.stringify(pills.filter((p) => p.col === -1))}`);
+      const bad = pills.filter((p) => p.col >= 1 && p.col !== 3 && (p.ws !== "nowrap" || !p.oneLine || p.clipped));
+      check(bad.length === 0, `result pills split or clip: ${JSON.stringify(bad)}`);
+
       await evaluate(`document.getElementById("arenaJson").click(); document.getElementById("arenaCsv").click(); true`);
       const l = await evaluate(LAYOUT);
       check(l.scrollWidth <= l.vw && l.offenders.length === 0, `arena overflow: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
@@ -1239,7 +1244,7 @@ async function main() {
       check(t.layout === "fixed", `Arena table-layout: ${t.layout}`);
       check(t.cols.join("|") === "Specimen|Parity|Branches|Security / Purity|tsc --strict|Ed25519", `Arena columns: ${t.cols.join("|")}`);
       check(t.px[0] >= 120, `the Specimen column is ${t.px[0]} px (< 120)`);
-      check(t.pct.join() === "23,15,11,29,10,12", `Arena column shares: ${t.pct.join()} of ${t.width}px`);
+      check(t.pct.join() === "27,16,10,26,11,10", `Arena column shares: ${t.pct.join()} of ${t.width}px`);
       check(t.wrap === "anywhere" && t.brk === "normal" && !t.over, `Arena cell wrapping: ${JSON.stringify(t)}`);
       await key("Escape", "Escape", 27);
       await waitFor(`document.getElementById("arenaDrawer").hidden`, "the Arena drawer to close", 5_000);
@@ -1275,7 +1280,79 @@ async function main() {
       check(px >= 120, `the Specimen column is ${px} px at 1366x768`);
       await key("Escape", "Escape", 27);
       await waitFor(`document.getElementById("arenaDrawer").hidden`, "the Arena drawer to close", 5_000);
-    });    // ---- 6. Final layout sweep with the results on screen ----
+    });
+﻿    // ---- 5g. V26: design craft and visual fixes ----
+    await step("V26: the Frankenstein SARIF audit flips Bitwise & Types and Prototype & Leaks out of CLEAR, with the quick copy button inline beside Download .sarif", async () => {
+      await load(VIEWPORTS[1]);
+      await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "legacyFrankensteinEngine"; s.dispatchEvent(new Event("change")); return true; })()`);
+      await evaluate(`document.getElementById("sarifBtn").click(); true`);
+      await waitFor(`!document.getElementById("sarifDrawer").hidden`, "the SARIF drawer", 5_000);
+      await evaluate(`(() => { const s = document.getElementById("sarifSource"); s.value = "code"; s.dispatchEvent(new Event("change")); document.getElementById("sarifRun").click(); return true; })()`);
+      await waitFor(`!document.getElementById("debtCard").hidden && document.getElementById("sarifRun").getAttribute("aria-busy") === null && /^\\d+$/.test(document.getElementById("v25GaugeScore").textContent) && !document.getElementById("gateBox").hidden`, "the Frankenstein audit", 60_000);
+      await sleep(450);
+      const d = await evaluate(`(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); const card = (k) => { const c = document.getElementById("v25Shield-" + k), n = document.getElementById("v25ShieldCount-" + k); return { tone: c.getAttribute("data-tone"), text: n.textContent, color: getComputedStyle(n).color, border: getComputedStyle(c).borderTopColor }; }; const dl = r("sarifDownload"), q = r("gateCopyQuick"), g = r("gateCopyBtn"), box = r("sarifDrawer"); return { memory: card("memory"), proto: card("proto"), redos: card("redos"), bitwise: card("bitwise"), sameRow: Math.abs(dl.top - q.top) < 4 && q.left >= dl.right - 1 && q.right <= box.right, gap: Math.round(q.left - dl.right), gateW: Math.round(g.width), quickW: Math.round(q.width), boxW: Math.round(box.width), summary: document.getElementById("sarifSummary").textContent }; })()`);
+      check(/^[1-9]\d* findings?$/.test(d.bitwise.text) && /^[1-9]\d* findings?$/.test(d.proto.text), `Bitwise & Types / Prototype & Leaks stayed CLEAR on the Frankenstein audit: ${JSON.stringify(d)}`);
+      check(["warn", "bad"].includes(d.bitwise.tone) && ["warn", "bad"].includes(d.proto.tone) && d.bitwise.color !== d.memory.color, `the finding cards are not alert-styled: ${JSON.stringify(d)}`);
+      check(d.memory.text === "clear" && d.memory.tone === "clear" && d.redos.text === "clear" && d.redos.tone === "clear", `Memory & Buffer / ReDoS & Eval must stay clear: ${JSON.stringify(d)}`);
+      const total = Number((/: (\d+) findings? /.exec(d.summary) || [])[1]);
+      const cardTotal = Number(/^(\d+)/.exec(d.bitwise.text)[1]) + Number(/^(\d+)/.exec(d.proto.text)[1]);
+      check(total >= cardTotal && cardTotal >= 2, `the shield counts (${cardTotal}) do not fit the audit summary (${d.summary})`);
+      check(d.sameRow && d.gap >= 0 && d.gap <= 24, `Copy lazarus-gate.yml is not inline right beside Download .sarif: ${JSON.stringify(d)}`);
+      check(d.gateW < d.boxW / 2 && d.quickW < d.boxW / 2, `a copy-workflow button is full width: ${JSON.stringify(d)}`);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("sarifDrawer").hidden`, "the SARIF drawer to close", 5_000);
+    });
+    await step("V26: the Benchmark Arena shows one running pill per active row (Parity only, dashes elsewhere) and Specimen names stay on one line", async () => {
+      await load(VIEWPORTS[0]);
+      await evaluate(`document.getElementById("arenaBtn").click(); true`);
+      await waitFor(`!document.getElementById("arenaDrawer").hidden`, "the arena drawer", 5_000);
+      await sleep(450);
+      await evaluate(`document.getElementById("arenaRun").click(); true`);
+      await waitFor(`!!document.querySelector("#arenaRows .arena-badge.live")`, "the live running timer", 15_000);
+      const s = await evaluate(`(() => { const tr = document.querySelector('#arenaRows tr[data-state="running"]'); const cells = Array.from(tr.children).slice(1); const b = cells[0].firstElementChild; const cs = getComputedStyle(b); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.35; const td = tr.querySelector("td.spec"); const rg = document.createRange(); rg.selectNodeContents(td.firstChild); return { rows: document.querySelectorAll('#arenaRows tr[data-state="running"]').length, live: document.querySelectorAll("#arenaRows .arena-badge.live").length, runningPills: Array.from(document.querySelectorAll("#arenaRows .arena-badge")).filter((x) => /^running/.test(x.textContent)).length, parity: b.textContent, others: cells.slice(1).map((c) => c.textContent), otherPills: cells.slice(1).filter((c) => c.querySelector(".arena-badge")).length, dash: getComputedStyle(cells[1].firstElementChild).color, body: getComputedStyle(document.body).color, ws: cs.whiteSpace, oneLine: b.getBoundingClientRect().height <= lh + 8, specLines: rg.getClientRects().length, specFont: getComputedStyle(td).fontSize, name: td.firstChild.textContent }; })()`);
+      check(s.rows === 1 && s.live === 1 && s.runningPills === 1, `expected exactly one running pill: ${JSON.stringify(s)}`);
+      check(/^running\u2026 \d+\.\ds$/.test(s.parity) && s.ws === "nowrap" && s.oneLine, `the running pill: ${JSON.stringify(s)}`);
+      check(s.others.join() === "\u2014,\u2014,\u2014,\u2014" && s.otherPills === 0 && s.dash !== s.body, `the other columns are not a muted dash: ${JSON.stringify(s)}`);
+      check(s.specLines === 1 && s.specFont === "12px" && s.name === "legacyFrankensteinEngine", `the Specimen name wraps or has the wrong size: ${JSON.stringify(s)}`);
+      const w = await evaluate(`(() => { const tb = document.getElementById("arenaTable"), tw = tb.getBoundingClientRect().width; return Array.from(tb.querySelectorAll("thead th")).map((h) => Math.round(h.getBoundingClientRect().width / tw * 100)).join(); })()`);
+      check(w === "27,16,10,26,11,10", `Arena column shares: ${w}`);
+      await evaluate(`document.getElementById("arenaStop").click(); true`);
+      await waitFor(`/^Stopped: /.test(document.getElementById("arenaStatus").textContent) && !document.getElementById("arenaRun").disabled`, "the suite to stop", 30_000);
+      await key("Escape", "Escape", 27);
+      await waitFor(`document.getElementById("arenaDrawer").hidden`, "the Arena drawer to close", 5_000);
+    });
+    for (const vp of VIEWPORTS) {
+      await step(`V26: #specBox stays compact and the Multi-Target Switcher is above the fold at ${vp.width}x${vp.height}`, async () => {
+        await load(vp);
+        await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+        await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success)`, "the stringHash32 result", 90_000);
+        await waitFor(`document.getElementById("targetSwitch").getBoundingClientRect().height > 0 && document.getElementById("specOut").textContent.length > 60`, "the spec text", 15_000);
+        await evaluate(`window.scrollTo(0, 0); true`);
+        const a = await evaluate(`(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); const sw = r("targetSwitch"), box = r("specBox"), out = r("modernOut"), cards = Array.from(document.querySelectorAll(".crew-bar .agent-card")).map((c) => Math.round(c.getBoundingClientRect().top)), pipe = r("v25Pipeline"), crew = document.querySelector(".crew-bar").getBoundingClientRect(); return { vh: innerHeight, boxH: Math.round(box.height), boxMax: getComputedStyle(document.getElementById("specBox")).maxHeight, overflowY: getComputedStyle(document.getElementById("specBox")).overflowY, scrolls: document.getElementById("specBox").scrollHeight >= document.getElementById("specBox").clientHeight, switchBottom: Math.round(sw.bottom), switchVisible: sw.top >= 0 && sw.bottom <= innerHeight, codeTop: Math.round(out.top), labels: Array.from(document.querySelectorAll("#targetSwitch button")).map((b) => b.textContent).join("|"), rowTops: cards.join(), crewH: Math.round(crew.height), gap: Math.round(crew.top - pipe.bottom), toggle: document.getElementById("specToggle").textContent }; })()`);
+        check(a.boxH <= 137 && a.boxMax === "135px" && a.overflowY === "auto", `#specBox is not compact: ${JSON.stringify(a)}`);
+        check(a.switchVisible && a.labels === "Strict TS|Typed JSDoc .mjs|CJS-Compat .cts" && a.codeTop < a.vh, `the Multi-Target Switcher is below the fold: ${JSON.stringify(a)}`);
+        check(new Set(a.rowTops.split(",")).size === 1 && a.crewH <= 56, `the crew cards are not one compact row: ${JSON.stringify(a)}`);
+        await evaluate(`document.getElementById("specToggle").click(); true`);
+        const hidden = await evaluate(`({ text: document.getElementById("specToggle").textContent, expanded: document.querySelectorAll("#specToggle[aria-expanded]").length, shown: document.getElementById("specBox").getBoundingClientRect().height > 0 })`);
+        check(hidden.text === "Show Spec" && hidden.expanded === 0 && !hidden.shown, `Hide Spec did not collapse the box: ${JSON.stringify(hidden)}`);
+        await evaluate(`document.getElementById("specToggle").click(); true`);
+        const shown = await evaluate(`({ text: document.getElementById("specToggle").textContent, h: Math.round(document.getElementById("specBox").getBoundingClientRect().height) })`);
+        check(shown.text === "Hide Spec" && shown.h > 0 && shown.h <= 137, `Show Spec did not restore the box: ${JSON.stringify(shown)}`);
+        const cov = await evaluate(`(() => { const chip = document.getElementById("covChipRow"); const row = document.querySelector(".deck-wide"); const strip = document.getElementById("proofStrip"); return { chipHidden: chip.hidden, wraps: getComputedStyle(row).flexWrap, display: getComputedStyle(row).display }; })()`);
+        check(cov.wraps === "wrap" && cov.display === "flex", `the Verification Deck row does not flex-wrap: ${JSON.stringify(cov)}`);
+      });
+    }
+    await step("V26: the Flagship Tour dock is pinned bottom-right (right 20, bottom 18, max 440) and Tab 3 stays byte-identical", async () => {
+      await load(VIEWPORTS[1]);
+      const t = await evaluate(`(() => { const hud = document.getElementById("tourHud"); const cs = getComputedStyle(hud); return { right: cs.right, bottom: cs.bottom, left: cs.left, transform: cs.transform, maxWidth: cs.maxWidth, width: cs.width, position: cs.position }; })()`);
+      check(t.position === "fixed" && t.right === "20px" && t.bottom === "18px" && t.transform === "none" && t.maxWidth === "440px" && Number.parseFloat(t.width) <= 440, `the tour dock: ${JSON.stringify(t)}`);
+      const locks = await evaluate(`(async () => { const t = (await (await fetch("/")).text()).replace(/\\r\\n/g, "\\n"); const sha = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, "0")).join(""); const c = t.indexOf("/* ---- Red-Team Lab"); const a = t.indexOf('<div class="studio-pane" id="pane-redteam"'); const scripts = Array.from(t.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)).map((m) => m[1]); const tab3 = scripts.find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")); return { css: await sha(t.slice(c, t.indexOf("\\n/* ----", c + 5))), markup: await sha(t.slice(a, t.indexOf('<div class="dna-scrim"', a))), script: await sha(tab3), tabs: (t.match(/role="tab"/g) || []).length, lz20Fetch: t.slice(t.indexOf("/* lz-v20:start */"), t.indexOf("/* lz-v20:end */")).includes("fetch(") }; })()`);
+      check(locks.css === "e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f", `the Tab 3 CSS lock changed: ${locks.css}`);
+      check(locks.markup === "31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1", `the Tab 3 markup lock changed: ${locks.markup}`);
+      check(locks.script === "3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633", `the Tab 3 script lock changed: ${locks.script}`);
+      check(locks.tabs === 3 && locks.lz20Fetch === false, `tabs ${locks.tabs}, lz-v20 fetch( ${locks.lz20Fetch}`);
+    });
+    // ---- 6. Final layout sweep with the results on screen ----
     for (const vp of VIEWPORTS) {
       await step(`result layout ${vp.width}x${vp.height}: no overflow with a finished resurrection on screen`, async () => {
         await load(vp);

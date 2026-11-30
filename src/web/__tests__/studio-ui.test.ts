@@ -15,6 +15,8 @@ import { signCertificate, verifyCertificate, type SignatureBlock } from "../../e
 import { renderGateWorkflow } from "../../exporter/bundle.js";
 import { createZip, readZip } from "../../exporter/zip.js";
 import { createWebServer } from "../server.js";
+import { runAuditSarif } from "../audit-sarif.js";
+import { FRANKENSTEIN_CODE } from "../../crew/frankenstein-specimen.js";
 import { SPEC_BADGE, SPEC_COUNT } from "./spec-count.js";
 
 const root = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -5423,7 +5425,7 @@ describe("V25 Studio visual design and polish (spec v25)", () => {
     expect(v25Css()).toMatch(/\.arena-table th, \.arena-table td \{[^}]*overflow-wrap: anywhere; word-break: normal;/);
     const table = between('<table class="arena-table" id="arenaTable"', "</table>");
     const widths = [...table.matchAll(/<col style="width: (\d+)%">/g)].map((m) => Number(m[1]));
-    expect(widths).toEqual([23, 15, 11, 29, 10, 12]);
+    expect(widths).toEqual([27, 16, 10, 26, 11, 10]); // V26 retuned the columns (R4)
     expect(widths.reduce((a, b) => a + b, 0)).toBe(100);
     expect(table.indexOf("<colgroup>")).toBeLessThan(table.indexOf("<thead>"));
     expect(table).toContain("<th>Specimen</th><th>Parity</th><th>Branches</th><th>Security / Purity</th><th>tsc --strict</th><th>Ed25519</th>");
@@ -5573,6 +5575,194 @@ describe("V25 Studio visual design and polish (spec v25)", () => {
     expect(html.indexOf("/* ---- V25:")).toBeLessThan(html.indexOf("/* ---- Red-Team Lab"));
     expect(SPEC_COUNT).toBeGreaterThanOrEqual(36);
     expect(html).toContain(SPEC_BADGE);
+    expect(html).toMatch(/<span class="proof-badge" id="badgeTests">\d+ Verified Tests<\/span>/);
+  });
+});
+
+describe("V26 Design craft and visual fixes (spec v26)", () => {
+  const html = fs.readFileSync(nodePath.join(root, "public", "index.html"), "utf8").replace(/\r\n/g, "\n"); // the server serves LF
+  const sha = (text: string): string => createHash("sha256").update(text).digest("hex");
+  const between = (a: string, b: string): string => {
+    const s = html.indexOf(a);
+    const e = html.indexOf(b, s + a.length);
+    expect(s).toBeGreaterThan(0);
+    expect(e).toBeGreaterThan(s);
+    return html.slice(s, e);
+  };
+  const region = (name: string): string => between(`/* ${name}:start */`, `/* ${name}:end */`);
+  const v26Css = (): string => between("/* ---- V26:", "/* ---- Red-Team Lab");
+  const SHIELDS = ["memory", "proto", "redos", "bitwise"] as const;
+  interface ShieldRig {
+    doc: FakeDocument;
+    win: Record<string, unknown>;
+    render: (data: unknown) => void;
+    tone: (k: string) => string | null;
+    text: (k: string) => string;
+  }
+  function shieldRig(): ShieldRig {
+    const doc = new FakeDocument();
+    const win: Record<string, unknown> = {};
+    for (const k of SHIELDS) { doc.element("div", `v25Shield-${k}`).setAttribute("data-tone", "idle"); doc.element("span", `v25ShieldCount-${k}`); }
+    for (const id of ["v25Gauge", "v25GaugeArc", "v25GaugeScore", "v25GaugeGrade"]) doc.element("svg", id);
+    win["LazarusDebt"] = { render: () => undefined };
+    runInlineScript(region("lz-v25"), { document: doc, window: win });
+    runInlineScript(region("lz-v26"), { document: doc, window: win });
+    const get = (id: string): FakeElement => {
+      const e = doc.getElementById(id);
+      if (e === null) throw new Error(`missing ${id}`);
+      return e;
+    };
+    return {
+      doc,
+      win,
+      render: (data) => (win["LazarusDebt"] as { render(d: unknown): void }).render(data),
+      tone: (k) => get(`v25Shield-${k}`).getAttribute("data-tone"),
+      text: (k) => get(`v25ShieldCount-${k}`).textContent,
+    };
+  }
+
+  it("fixes the Security Shield Matrix: the real /api/audit-sarif payload of legacyFrankensteinEngine flips Bitwise & Types and Prototype & Leaks out of CLEAR", () => {
+    const real = runAuditSarif({ code: FRANKENSTEIN_CODE }, nodePath.join(root, "examples"));
+    // The exact shape the page receives: the counts live at summary.byRule, not at a top-level byRule.
+    const wire = JSON.parse(JSON.stringify(real)) as { byRule?: unknown; summary: { byRule: Array<{ id: string; count: number }> }; findings: Array<{ ruleId: string }> };
+    expect(wire.byRule).toBeUndefined();
+    expect(wire.summary.byRule.filter((r) => r.count > 0).map((r) => r.id)).toEqual(["LAZ001", "LAZ004", "LAZ008", "LAZ009"]);
+    const r = shieldRig();
+    expect(SHIELDS.map((k) => r.tone(k))).toEqual(["idle", "idle", "idle", "idle"]);
+    r.render(wire);
+    expect(SHIELDS.map((k) => r.text(k))).toEqual(["clear", "2 findings", "clear", "4 findings"]);
+    expect(SHIELDS.map((k) => r.tone(k))).toEqual(["clear", "bad", "clear", "bad"]);
+    // A result list without a rule summary is tallied from `findings` and gives the same cards.
+    const r2 = shieldRig();
+    r2.render({ debtScore: { score: 40, grade: "D" }, findings: wire.findings.map((f) => ({ ruleId: f.ruleId, level: f.ruleId === "LAZ009" || f.ruleId === "LAZ001" ? "error" : "warning" })) });
+    expect(SHIELDS.map((k) => r2.text(k))).toEqual(["clear", "2 findings", "clear", "4 findings"]);
+    // Amber for a warning-only pillar, a singular label, and a clean audit resets the cards to CLEAR.
+    const r3 = shieldRig();
+    r3.render({ summary: { byRule: [{ id: "LAZ008", level: "warning", count: 1 }, { id: "LAZ011", level: "error", count: 0 }] } });
+    expect([r3.tone("proto"), r3.text("proto"), r3.tone("memory"), r3.text("memory")]).toEqual(["warn", "1 finding", "clear", "clear"]);
+    r3.render({ summary: { byRule: [{ id: "LAZ008", level: "warning", count: 0 }] }, findings: [] });
+    expect(SHIELDS.map((k) => r3.tone(k))).toEqual(["clear", "clear", "clear", "clear"]);
+  });
+
+  it("keeps the top control row of the SARIF drawer inline: the quick copy button right after Download .sarif, one compact gate button", () => {
+    const row = between('<div class="zt-actions">\n      <label for="sarifSource"', '<div class="sarif-summary"');
+    expect(row.indexOf('id="sarifDownload"')).toBeGreaterThan(0);
+    expect(row.indexOf('id="gateCopyQuick"')).toBeGreaterThan(row.indexOf('id="sarifDownload"'));
+    expect(row.slice(row.indexOf('id="sarifDownload"'), row.indexOf('id="gateCopyQuick"'))).not.toMatch(/<button[^>]*id="(?!sarifDownload)/);
+    expect(html.match(/id="gateCopyBtn"/g)).toHaveLength(1);
+    expect(html.match(/id="gateCopyQuick"/g)).toHaveLength(1);
+    const css = v26Css();
+    expect(css).toMatch(/body #sarifDrawer \.zt-actions \{ display: flex; flex-wrap: wrap; align-items: center;/);
+    expect(css).toMatch(/body #sarifDrawer \.zt-actions button \{ flex: 0 0 auto; width: auto; white-space: nowrap; \}/);
+    expect(css).toMatch(/body #gateCopyBtn \{ flex: 0 0 auto; width: auto;/);
+  });
+
+  it("compacts the crew cards into a one-row strip and caps #specBox at 135px behind a Hide Spec / Show Spec toggle", () => {
+    const css = v26Css();
+    expect(css).toMatch(/body \.agent-card \{ display: flex; align-items: center; justify-content: space-between;/);
+    expect(css).toMatch(/body \.crew-bar \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+    for (const a of ["archaeologist", "architect", "necromancer", "exorcist"]) {
+      expect(html).toContain(`id="card-${a}"`);
+      expect(html).toContain(`id="status-${a}"`);
+    }
+    expect(css).toMatch(/#specBox \{ max-height: 135px; overflow: auto;/);
+    expect(css).toMatch(/#specBox\[data-open="false"\] \{ display: none; \}/);
+    const spec = between('<div class="spec-head">', "</div>\n          <div>\n            <label>Necromancer Resurrected ES2022 Code</label>");
+    expect(spec).toContain('<button type="button" class="spec-toggle" id="specToggle" aria-controls="specBox">Hide Spec</button>');
+    // The Drawer manager's Escape collapses the first [aria-expanded="true"] in the page, so the toggle must never carry that attribute.
+    expect(spec).not.toContain("aria-expanded");
+    expect(spec).toContain('<div class="spec-box" id="specBox" data-open="true">');
+    expect(spec).toContain('<pre id="specOut">');
+    expect(html.indexOf('id="specToggle"')).toBeLessThan(html.indexOf('id="targetSwitch"'));
+    const doc = new FakeDocument();
+    const toggle = doc.element("button", "specToggle");
+    toggle.textContent = "Hide Spec";
+    const box = doc.element("div", "specBox");
+    box.setAttribute("data-open", "true");
+    runInlineScript(region("lz-v26"), { document: doc, window: {} });
+    toggle.click();
+    expect([box.getAttribute("data-open"), toggle.getAttribute("aria-expanded"), toggle.textContent]).toEqual(["false", null, "Show Spec"]);
+    toggle.click();
+    expect([box.getAttribute("data-open"), toggle.getAttribute("aria-expanded"), toggle.textContent]).toEqual(["true", null, "Hide Spec"]);
+  });
+
+  it("tunes the Benchmark Arena table: colgroup 27/16/10/26/11/10, 12px Specimen, nowrap pills", () => {
+    const table = between('<table class="arena-table" id="arenaTable"', "</table>");
+    expect([...table.matchAll(/<col style="width: (\d+)%">/g)].map((m) => Number(m[1]))).toEqual([27, 16, 10, 26, 11, 10]);
+    const css = v26Css();
+    expect(css).toMatch(/body \.arena-table td\.spec \{ font-size: 12px; overflow-wrap: break-word; word-break: keep-all;/);
+    expect(css).toMatch(/body \.arena-table td \.arena-badge \{[^}]*white-space: nowrap;/);
+    expect(css).toMatch(/body \.arena-table \.arena-badge\.live \{ white-space: nowrap;/);
+  });
+
+  it("shows one `running` pill per active Arena row, in Parity only, with a muted dash in the other five columns", () => {
+    const doc = new FakeDocument();
+    const make = (tag: string, id: string): FakeElement => Object.assign(doc.element(tag, id), { focus: () => undefined });
+    for (const [tag, id] of [["button", "arenaBtn"], ["button", "arenaClose"], ["button", "arenaRun"], ["button", "arenaStop"], ["button", "arenaJson"], ["button", "arenaCsv"], ["div", "arenaScrim"], ["aside", "arenaDrawer"], ["span", "arenaStatus"], ["tbody", "arenaRows"], ["section", "waveStrip"], ["div", "waveCards"], ["span", "waveSummary"]] as const) make(tag, id);
+    for (const id of ["arenaScrim", "arenaDrawer", "waveStrip", "arenaStop"]) (doc.getElementById(id) as FakeElement).hidden = true;
+    const start = html.indexOf("/* V22: Migration Wave Plan strip");
+    const presets = ["legacyFrankensteinEngine", "stringHash32", "legacyReadConfigCb", "legacyPromiseChain", "legacyLeakyMutator", "legacyBufferPacket"].map((name) => ({ name, code: "var a = 1;", schema: '{"n":"integer"}' }));
+    const win: Record<string, unknown> = { LazarusPresets: presets };
+    runInlineScript(html.slice(start, html.indexOf("</script>", start)), { document: doc, window: win, fetch: () => new Promise(() => undefined), AbortController, Blob, URL });
+    (doc.getElementById("arenaRun") as FakeElement).click();
+    const rows = (doc.getElementById("arenaRows") as FakeElement).children;
+    expect(rows[0]?.dataset["state"]).toBe("running");
+    const cells = rows[0]?.children.slice(1) ?? [];
+    expect(cells.map((c) => c.children[0]?.className)).toEqual(["arena-badge run", "arena-dash", "arena-dash", "arena-dash", "arena-dash"]);
+    expect(cells.map((c) => c.textContent)).toEqual(["running", "\u2014", "\u2014", "\u2014", "\u2014"]);
+    expect(rows.filter((r) => r.dataset["state"] === "running")).toHaveLength(1);
+    expect(rows[1]?.children.slice(1).map((c) => c.textContent)).toEqual(["queued", "queued", "queued", "queued", "queued"]);
+  });
+
+  it("joins the Branches Proven chip to the deck's row, gives the action row one control height, and docks the tour bottom-right", () => {
+    const css = v26Css();
+    expect(css).toMatch(/body \.deck-wide > \.cov-chip-row, body \.deck-wide > \.redos-row \{ flex: 0 1 auto; margin: 0; \}/);
+    expect(css).toMatch(/body \.out-actions > \* \{[^}]*min-height: 28px;/);
+    expect(css).toMatch(/body \.tour-hud \{ left: auto; right: 20px; bottom: 18px; transform: none; max-width: 440px;/);
+    expect(css).toMatch(/body \.tour-hud\.docked \{ right: 20px; bottom: 18px; \}/);
+    expect(html).toContain('<div class="cov-chip-row" id="covChipRow" hidden><span class="cov-chip" id="covChip" role="status" tabindex="0"></span></div>');
+  });
+
+  it("adds the polish layer: tab glow, specular hairline, dark scrollbars and animated Tab 2 edges with their arrowhead markers, all motion reducible", () => {
+    const css = v26Css();
+    expect(css).toMatch(/body \.studio-tab\[aria-selected="true"\] \{ box-shadow:/);
+    expect(css).toMatch(/inset 0 1px 0 rgba\(226, 232, 240, 0\.08\)/);
+    expect(css).toContain("scrollbar-color: #334155 #0b1120;");
+    expect(css).toContain("*::-webkit-scrollbar-thumb");
+    expect(css).toMatch(/#graphSvg \.edge\.stitched \{ stroke-dasharray: 8 6; animation: v26EdgeFlow /);
+    expect(css).toMatch(/#graphSvg \.edge\.cycle, #graphSvg \.edge\.cycle\.stitched \{ stroke: #f59e0b;[^}]*animation: v26EdgeFlowCycle /);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ #graphSvg \.edge\.stitched, #graphSvg \.edge\.cycle, #graphSvg \.edge\.cycle\.stitched \{ animation: none; \} \}/);
+    for (const id of ["lzArrow", "lzArrowOk", "lzArrowCycle"]) expect(html).toContain(`id: "${id}"`);
+    expect(html).toContain('"marker-end": cycle ? "url(#lzArrowCycle)" : "url(#lzArrow)"');
+  });
+
+  it("adds no tab, no external URL, no network call and no dependency, keeps lz-v20 free of fetch( and ids unique", () => {
+    expect([...html.matchAll(/role="tab"/g)]).toHaveLength(3);
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    expect(region("lz-v26")).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|EventSource/);
+    expect(region("lz-v20")).not.toContain("fetch(");
+    expect(v26Css()).not.toMatch(/https?:\/\/|url\((?!#)|@import|<image|<img|\.woff|\.ttf|@font-face/i);
+    const pkg = JSON.parse(fs.readFileSync(nodePath.join(root, "package.json"), "utf8")) as { dependencies: Record<string, string> };
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(["@modelcontextprotocol/sdk", "acorn", "astring", "typescript", "zod"]);
+    expect(html.indexOf("/* lz-v26:start */")).toBeGreaterThan(html.indexOf("/* lz-v25:end */"));
+    expect(html.indexOf("/* lz-v26:end */")).toBeLessThan(html.indexOf("/* lz-stale:start */"));
+    expect(html.indexOf("/* ---- V26:")).toBeGreaterThan(html.indexOf("/* ---- V25:"));
+    expect(html.indexOf("/* ---- V26:")).toBeLessThan(html.indexOf("/* ---- Red-Team Lab"));
+  });
+
+  it("keeps Tab 3 Red-Team byte-identical (the three SHA-256 locks), adds nothing in it, and shows the live spec count (37 or more)", () => {
+    expect(sha(between("/* ---- Red-Team Lab", "\n/* ----"))).toBe("e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f");
+    const tab3 = between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"');
+    expect(sha(tab3)).toBe("31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1");
+    expect(tab3).not.toMatch(/v26|LazarusV26|specBox/i);
+    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "").find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+    expect(sha(script)).toBe("3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633");
+    expect(script).not.toMatch(/v26|LazarusV26/i);
+    expect(between("/* ---- Red-Team Lab", "\n/* ----")).not.toMatch(/v26/i);
+    expect(SPEC_COUNT).toBeGreaterThanOrEqual(37);
+    expect(html).toContain(SPEC_BADGE);
+    expect(SPEC_BADGE).toContain("Kiro Specs");
     expect(html).toMatch(/<span class="proof-badge" id="badgeTests">\d+ Verified Tests<\/span>/);
   });
 });

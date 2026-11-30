@@ -542,6 +542,70 @@ pre { max-width: 100%; }
 .v25-rail-node[data-state="active"] text { fill: #ddd6fe; }
 @keyframes v25RailPulse { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 4; } }
 @media (prefers-reduced-motion: reduce) { .v25-crest, .v25-flow[data-flow="on"], .v25-node[data-state="active"] .halo, .v25-rail-node[data-state="active"] circle { animation: none; } .v25-gauge .val, .v25-node .ring { transition: none; } }
+/* ---- V26: design craft and visual fixes (spec v26) ------------------------------------------ */
+/* Security Shield Matrix: high-contrast amber and red for any finding, green only for CLEAR. Selectors carry `body` to win over the V25 rules. */
+body .v25-shield[data-tone="warn"] { border-color: #f59e0b; background: linear-gradient(180deg, rgba(245, 158, 11, 0.18), #111827); box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.25), 0 0 14px rgba(245, 158, 11, 0.2); }
+body .v25-shield[data-tone="warn"] span { color: #fcd34d; font-weight: 800; }
+body .v25-shield[data-tone="bad"] { border-color: #ef4444; background: linear-gradient(180deg, rgba(239, 68, 68, 0.2), #111827); box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.25), 0 0 14px rgba(239, 68, 68, 0.22); }
+body .v25-shield[data-tone="bad"] span { color: #fecaca; font-weight: 800; }
+body .v25-shield[data-tone="clear"] span { font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+/* SARIF drawer: the quick copy button sits inline beside Download .sarif; the gate box button is compact */
+body #sarifDrawer .zt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+body #sarifDrawer .zt-actions select { flex: 1 1 140px; min-width: 120px; max-width: 100%; }
+body #sarifDrawer .zt-actions button { flex: 0 0 auto; width: auto; white-space: nowrap; }
+body #sarifDrawer .gate-head { flex-wrap: nowrap; }
+body #sarifDrawer .gate-head > span { min-width: 0; }
+body #gateCopyBtn { flex: 0 0 auto; width: auto; padding: 4px 10px; font-size: 11px; white-space: nowrap; }
+/* One control header: the 4-Agent Pipeline and the 4 crew cards read as a single strip */
+body .v25-pipeline-wrap { padding: 4px 24px 0; }
+body .crew-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 2px 24px 8px; border-top: 0; }
+body .agent-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 5px 10px; }
+body .agent-card .agent-title { flex: 0 0 auto; gap: 8px; font-size: 11px; white-space: nowrap; }
+body .agent-card .agent-sub { flex: 1 1 0; min-width: 0; margin-top: 0; font-size: 10px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { body .crew-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Spec box: compact and scrollable so the Multi-Target Output Switcher and the resurrected code stay above the fold */
+.spec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+.spec-head label { margin: 0; }
+.spec-toggle { flex: 0 0 auto; padding: 2px 10px; border: 1px solid #475569; border-radius: 999px; background: #0f172a; color: #cbd5e1; font-size: 10px; font-weight: 700; letter-spacing: .4px; cursor: pointer; }
+.spec-toggle:hover { border-color: var(--violet); color: #ede9fe; }
+.spec-toggle:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+#specBox { max-height: 135px; overflow: auto; border-radius: 6px; }
+#specBox[data-open="false"] { display: none; }
+#specBox pre { margin: 0; max-height: none; }
+/* Benchmark Arena precision table */
+body .arena-table td.spec { font-size: 12px; overflow-wrap: break-word; word-break: keep-all; hyphens: none; }
+body .arena-table td .arena-badge { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+body .arena-table th, body .arena-table td { padding-left: 4px; padding-right: 4px; }
+body .arena-table td.spec, body .arena-table th:first-child { padding-left: 6px; }
+body .arena-table .arena-badge .arena-sub { display: none; }
+body .arena-table td:nth-child(3) .arena-badge, body .arena-table td:nth-child(5) .arena-badge, body .arena-table td:nth-child(6) .arena-badge { padding: 1px 5px; font-size: 9.5px; }
+body .arena-table td:nth-child(4) .arena-badge { white-space: normal; overflow: visible; text-align: left; }
+body .arena-table .arena-badge.live { white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
+.arena-dash { color: #475569; font-weight: 700; }
+/* Verification Deck: the Branches Proven chip and the ReDoS chip share one row; the output action row has one control height */
+body .deck-wide { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+body .deck-wide > * { flex: 1 1 100%; min-width: 0; margin-top: 0; }
+body .deck-wide > .cov-chip-row, body .deck-wide > .redos-row { flex: 0 1 auto; margin: 0; }
+body .out-actions { gap: 8px; align-items: center; }
+body .out-actions > * { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 28px; line-height: 1.2; }
+body .out-actions > [hidden] { display: none; }
+/* Flagship Tour dock: bottom-right corner, clear of RUN PROBE and Run 12-Case Edge Gauntlet */
+body .tour-hud { left: auto; right: 20px; bottom: 18px; transform: none; max-width: 440px; width: min(440px, calc(100vw - 40px)); }
+body .tour-hud.docked { right: 20px; bottom: 18px; }
+/* Polish: tab glow, 1px specular hairline on surfaces, dark scrollbars */
+body .studio-tab[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--emerald), 0 8px 18px -10px rgba(16, 185, 129, 0.75); text-shadow: 0 0 10px rgba(16, 185, 129, 0.45); }
+body .panel, body .verify-deck, body .debt-card, body .gate-box, body .agent-card { box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.08); }
+* { scrollbar-width: thin; scrollbar-color: #334155 #0b1120; }
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-track { background: #0b1120; }
+*::-webkit-scrollbar-thumb { background: #334155; border: 2px solid #0b1120; border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: #475569; }
+/* Tab 2 Stitch Graph: animated stroke-dash flow along stitched (emerald) and cyclic (amber) edges; the arrowhead markers already exist */
+#graphSvg .edge.stitched { stroke-dasharray: 8 6; animation: v26EdgeFlow 1.4s linear infinite; filter: drop-shadow(0 0 3px rgba(16, 185, 129, 0.55)); }
+#graphSvg .edge.cycle, #graphSvg .edge.cycle.stitched { stroke: #f59e0b; stroke-dasharray: 6 4; animation: v26EdgeFlowCycle 1.8s linear infinite; filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.55)); }
+@keyframes v26EdgeFlow { to { stroke-dashoffset: -14; } }
+@keyframes v26EdgeFlowCycle { to { stroke-dashoffset: -10; } }
+@media (prefers-reduced-motion: reduce) { #graphSvg .edge.stitched, #graphSvg .edge.cycle, #graphSvg .edge.cycle.stitched { animation: none; } }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1082,8 +1146,8 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1825 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">36 Kiro Specs</span>
+      <span class="proof-badge" id="badgeTests">1834 Verified Tests</span>
+      <span class="proof-badge" id="badgeSpecs">37 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
@@ -1234,8 +1298,10 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         </div>
         <div class="panel-body">
           <div>
-            <label>Architect Generated Kiro Specification</label>
+            <div class="spec-head"><label>Architect Generated Kiro Specification</label><button type="button" class="spec-toggle" id="specToggle" aria-controls="specBox">Hide Spec</button></div>
+            <div class="spec-box" id="specBox" data-open="true">
             <pre id="specOut">Click "RESURRECT SPECIMEN" to extract formal behavioral specs...</pre>
+            </div>
           </div>
           <div>
             <label>Necromancer Resurrected ES2022 Code</label>
@@ -1619,7 +1685,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     </div>
     <div class="arena-progress" id="arenaProgress" role="progressbar" aria-label="Benchmark Arena progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" hidden><span class="arena-track"><i id="arenaProgressFill"></i></span><span class="arena-count" id="arenaProgressText">0 / 6</span></div>
     <table class="arena-table" id="arenaTable" aria-label="Live benchmark scorecard">
-      <colgroup><col style="width: 23%"><col style="width: 15%"><col style="width: 11%"><col style="width: 29%"><col style="width: 10%"><col style="width: 12%"></colgroup>
+      <colgroup><col style="width: 27%"><col style="width: 16%"><col style="width: 10%"><col style="width: 26%"><col style="width: 11%"><col style="width: 10%"></colgroup>
       <thead><tr><th>Specimen</th><th>Parity</th><th>Branches</th><th>Security / Purity</th><th>tsc --strict</th><th>Ed25519</th></tr></thead>
       <tbody id="arenaRows"></tbody>
     </table>
@@ -6321,15 +6387,23 @@ function lzHealthGuard(deps) {
   const stopSuite = () => { if (ctl) ctl.abort(); };
   const cells = {};
   function badge(text, cls) { const s = document.createElement("span"); s.className = "arena-badge" + (cls ? " " + cls : ""); s.textContent = text; return s; }
+  function dash() { const s = document.createElement("span"); s.className = "arena-dash"; s.textContent = "\u2014"; return s; }
+  /** The Parity pill shows `Object.is`; the run count stays in the text (and the tooltip) but is not drawn, so the pill fits its 16% column on one line. */
+  function parityBadge(text, cls) {
+    const m = /^(Object\.is)( \u00b7 .+)$/.exec(text);
+    if (!m) return badge(text, cls);
+    const b = badge(m[1], cls); const sub = document.createElement("span"); sub.className = "arena-sub"; sub.textContent = m[2]; b.append(sub); b.title = text;
+    return b;
+  }
   function paintRow(spec, row, state) {
     const tr = cells[spec.name];
     ["parity", "branches", "security", "tsc", "ed25519"].forEach((key, i) => {
       const td = tr.children[i + 1];
       td.textContent = "";
       if (state === "queued") td.append(badge("queued", ""));
-      else if (state === "running") td.append(badge("running", "run"));
+      else if (state === "running") td.append(i === 0 ? badge("running", "run") : dash());
       else if (state === "error") td.append(badge(i === 0 ? row : "\u2014", i === 0 ? "fail" : ""));
-      else { const b = lzArenaBadges(row)[i]; td.append(badge(b.text, b.cls)); }
+      else { const b = lzArenaBadges(row)[i]; td.append(i === 0 ? parityBadge(b.text, b.cls) : badge(b.text, b.cls)); }
     });
     tr.dataset.state = state;
   }
@@ -6789,6 +6863,62 @@ function lzHealthGuard(deps) {
   window.LazarusV25 = { tourRail: tourRail, paintPipeline: paintPipeline, renderDebt: renderDebtViz, helpers: { lzV25GaugeOffset: lzV25GaugeOffset, lzV25GradeTone: lzV25GradeTone, lzV25ShieldCounts: lzV25ShieldCounts, lzV25StageState: lzV25StageState, lzV25RailStates: lzV25RailStates } };
 })();
 /* lz-v25:end */
+</script>
+<script>
+/* lz-v26:start */
+/* V26: design craft and visual fixes. The Security Shield Matrix reads the counts from the real /api/audit-sarif payload, and the spec box has its
+   Hide Spec / Show Spec toggle. Reads the DOM and sets attributes and textContent only. No network call. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  /**
+   * The per-rule counts of an audit payload. POST /api/audit-sarif returns them at `summary.byRule` ({ id, level, count, ... }) and the results at
+   * `findings` ({ ruleId, level, ... }). A top-level `byRule` is accepted too. When the rule list is missing or sums to zero while findings exist,
+   * the findings are tallied by `ruleId`.
+   */
+  function lzV26RuleCounts(data) {
+    if (!data || typeof data !== "object") return [];
+    const list = data.summary && Array.isArray(data.summary.byRule) ? data.summary.byRule : Array.isArray(data.byRule) ? data.byRule : [];
+    const total = list.reduce((sum, r) => sum + (r && Number.isFinite(r.count) && r.count > 0 ? r.count : 0), 0);
+    if (total > 0) return list;
+    const tally = {};
+    (Array.isArray(data.findings) ? data.findings : []).forEach((f) => {
+      if (!f || typeof f.ruleId !== "string") return;
+      const t = tally[f.ruleId] || (tally[f.ruleId] = { id: f.ruleId, level: f.level, count: 0 });
+      t.count += 1;
+    });
+    const rows = Object.keys(tally).map((k) => tally[k]);
+    return rows.length > 0 ? rows : list;
+  }
+  /** Paint the four shield cards: `clear` only for a zero count, otherwise `warn` or `bad` with `N finding(s)`. */
+  function paintShields(data) {
+    const v25 = window.LazarusV25;
+    const counter = v25 && v25.helpers ? v25.helpers.lzV25ShieldCounts : null;
+    if (typeof counter !== "function") return;
+    const counts = counter(lzV26RuleCounts(data));
+    Object.keys(counts).forEach((key) => {
+      const card = $("v25Shield-" + key), num = $("v25ShieldCount-" + key);
+      const n = counts[key].count;
+      if (card) { card.setAttribute("data-tone", n === 0 ? "clear" : counts[key].high > 0 ? "bad" : "warn"); card.setAttribute("data-count", String(n)); }
+      if (num) num.textContent = n === 0 ? "clear" : n + " finding" + (n === 1 ? "" : "s");
+    });
+  }
+  if (window.LazarusDebt && typeof window.LazarusDebt.render === "function") {
+    const base = window.LazarusDebt.render;
+    window.LazarusDebt.render = function (data) { base(data); paintShields(data); };
+  }
+  // ---- Hide Spec / Show Spec: the spec box is 135 px and scrolls; the button hides and restores it ----
+  const toggle = $("specToggle"), box = $("specBox");
+  function setSpecOpen(open) {
+    if (!toggle || !box) return;
+    box.setAttribute("data-open", open ? "true" : "false");
+    // No aria-expanded here: the Drawer manager's Escape collapses the first [aria-expanded="true"] it finds, and the label already says Hide or Show.
+    toggle.textContent = open ? "Hide Spec" : "Show Spec";
+  }
+  if (toggle && box) toggle.addEventListener("click", () => setSpecOpen(box.getAttribute("data-open") === "false"));
+  window.LazarusV26 = { ruleCounts: lzV26RuleCounts, renderShields: paintShields, setSpecOpen: setSpecOpen };
+})();
+/* lz-v26:end */
 </script>
 <script>
 /* lz-stale:start */

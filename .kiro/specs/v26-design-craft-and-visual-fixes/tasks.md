@@ -1,0 +1,14 @@
+# Tasks: V26 Design Craft and Visual Fixes
+- [x] 1. Spec: requirements, design and tasks for `v26-design-craft-and-visual-fixes` (the 37th spec).
+- [x] 2. CSS: one `/* ---- V26 ...` section after V25 and before `/* ---- Red-Team Lab`, with reduced-motion guards.
+- [x] 3. Shield fix: `lz-v26` reads `summary.byRule` (fallbacks `byRule`, `findings`) and repaints the four cards with amber/red counts.
+- [x] 4. SARIF control row: `#gateCopyQuick` inline beside `Download .sarif`, compact `#gateCopyBtn`.
+- [x] 5. Compact crew-bar telemetry strip joined to the 4-Agent Pipeline.
+- [x] 6. `#specBox` (135 px, scrollable) with the `#specToggle` Hide Spec / Show Spec button.
+- [x] 7. Arena table: `<colgroup>` 27/16/10/26/11/10, 12px Specimen, nowrap pills, running pill in Parity only with `—` elsewhere.
+- [x] 8. Verification Deck: `#covChipRow` inside the action row with one control height; tour dock bottom-right.
+- [x] 9. Polish: active-tab glow, specular hairline, dark scrollbars, animated Tab 2 edge flow.
+- [x] 10. Sync badges: `#badgeSpecs` 37 Kiro Specs and `#badgeTests` to the exact Vitest count.
+- [x] 11. Tests: `studio-ui.test.ts` V26 block and the updated Arena width assertion.
+- [x] 12. E2E: `scripts/e2e-smoke.mjs` V26 checks (shields on the Frankenstein audit, Arena pills, spec box and switcher above the fold, tour dock).
+- [x] 13. Verify: `npx tsc --noEmit`, `npx vitest run`, `npm run test:e2e`, temp-file cleanup.
