@@ -676,6 +676,31 @@ body .tour-hud:not(.docked) .tour-text { overflow-wrap: anywhere; }
 body .tour-hud:not(.docked) .tour-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
 body .tour-hud:not(.docked) .tour-actions:empty { display: none; }
 body .tour-hud:not(.docked) .tour-actions button { flex: 0 1 auto; max-width: 100%; white-space: normal; }
+/* ---- V28: visual surgery, scorecard and reliability (spec v28) ----------------------------- */
+body #sarifDrawer .zt-actions { flex-wrap: nowrap; }
+body #sarifDrawer .zt-actions > label, body #sarifDrawer .zt-actions > button { flex: none; white-space: nowrap; }
+body #sarifDrawer .zt-actions > #sarifSource { flex: 1; min-width: 0; max-width: 340px; }
+.target-switch button[data-view="diff"]::before { content: "DIFF"; color: #fecaca; border-color: var(--crimson); background: rgba(239, 68, 68, 0.14); }
+#visualDiffOut { display: block; min-width: 0; max-width: 100%; border: 1px solid #1e293b; border-radius: 8px; background: #0b1020; overflow: hidden; }
+#visualDiffOut[hidden] { display: none; }
+.v28-diff-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border-bottom: 1px solid #1e293b; background: rgba(139, 92, 246, 0.07); font-size: 11px; color: #94a3b8; }
+.v28-stat { font: 600 11px ui-monospace, Consolas, monospace; color: #cbd5e1; margin-right: 4px; }
+.v28-rows { max-height: 420px; overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace; tab-size: 2; }
+.v28-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.v28-row.hd { position: sticky; top: 0; z-index: 1; background: #111827; color: #94a3b8; font: 700 10px ui-monospace, Consolas, monospace; letter-spacing: .6px; text-transform: uppercase; }
+.v28-cell { min-width: 0; padding: 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; color: #e2e8f0; }
+.v28-row.hd .v28-cell { padding: 5px 8px; }
+.v28-cell + .v28-cell { border-left: 1px solid #1e293b; }
+.v28-cell .n { display: inline-block; min-width: 3ch; margin-right: 8px; color: #475569; text-align: right; user-select: none; }
+.v28-cell.del { background: rgba(239, 68, 68, 0.14); box-shadow: inset 3px 0 0 #ef4444; }
+.v28-cell.add { background: rgba(16, 185, 129, 0.14); box-shadow: inset 3px 0 0 #10b981; }
+.v28-cell.pad { background: repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.06) 0 6px, transparent 6px 12px); }
+.v28-badge { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; border: 1px solid #10b981; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; font: 700 10px/16px ui-monospace, Consolas, monospace; white-space: nowrap; vertical-align: 1px; }
+.v28-badge[data-state="rolled-back"] { border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); color: #fde68a; }
+.v28-diff-empty { margin: 0; padding: 14px; color: #94a3b8; font-size: 12px; }
+.v27-delta .v28-score-btn { flex: none; margin-left: auto; padding: 2px 10px; border-radius: 999px; border: 1px solid #8b5cf6; background: rgba(139, 92, 246, 0.16); color: #ddd6fe; font-family: inherit; font-size: 11px; font-weight: 700; line-height: 18px; cursor: pointer; white-space: nowrap; }
+.v27-delta .v28-score-btn:hover:not(:disabled), .v27-delta .v28-score-btn:focus-visible { background: rgba(139, 92, 246, 0.3); }
+.v27-delta .v28-score-btn:disabled { opacity: .55; cursor: not-allowed; }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1217,7 +1242,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
       <span class="proof-badge" id="badgeTests">1855 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">38 Kiro Specs</span>
+      <span class="proof-badge" id="badgeSpecs">39 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
@@ -1382,9 +1407,11 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
               <button type="button" role="radio" aria-checked="true" tabindex="0" data-target="ts">Strict TS</button>
               <button type="button" role="radio" aria-checked="false" tabindex="-1" data-target="mjs">Typed JSDoc .mjs</button>
               <button type="button" role="radio" aria-checked="false" tabindex="-1" data-target="cts">CJS-Compat .cts</button>
+              <button type="button" role="radio" aria-checked="false" tabindex="-1" data-view="diff" title="Original legacy JS beside the resurrected strict TS, with the applied and rolled-back rules">Visual Diff</button>
             </div>
             <pre id="modernOut">// Modernized code will appear here after parity verification</pre>
             <pre id="targetOut" hidden></pre>
+            <div id="visualDiffOut" hidden></div>
             <span class="target-note" id="targetNote" role="status" aria-live="polite" hidden></span>
             <div class="out-actions">
               <span class="types-badge" id="typesBadge" role="status" hidden></span>
@@ -6573,6 +6600,37 @@ function lzHealthGuard(deps) {
     const res = await fetch("/api/verify-certificate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payload: sig.payload, signatureB64: sig.signatureB64, publicKeyPem: sig.publicKeyPem, resurrectedCode: result.modernCode }), signal: signal });
     return res.ok ? res.json() : { valid: false };
   }
+  /**
+   * One specimen: resurrection plus Ed25519 check, each attempt capped at ARENA_SPECIMEN_TIMEOUT_MS. A transient failure (timeout, dropped
+   * connection, HTTP 429/502/503/504) is retried ARENA_MAX_RETRIES time. Stop and closing the drawer abort the suite signal, which aborts
+   * the attempt at once and is never retried.
+   */
+  async function runSpecimen(spec, preset, signal, started, index) {
+    const V = window.LazarusV28;
+    for (let attempt = 0; ; attempt++) {
+      const attemptCtl = new AbortController();
+      const onAbort = () => attemptCtl.abort();
+      signal.addEventListener("abort", onAbort);
+      let timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; attemptCtl.abort(); }, V.ARENA_SPECIMEN_TIMEOUT_MS);
+      try {
+        const result = await resurrect(preset, attemptCtl.signal);
+        const verdict = await verifyEd25519(result, attemptCtl.signal);
+        return lzArenaRow(spec, result, verdict, preset.code, Date.now() - started);
+      } catch (err) {
+        if (signal.aborted) throw err;
+        let failure = err;
+        if (timedOut) { failure = new Error("timed out after " + Math.round(V.ARENA_SPECIMEN_TIMEOUT_MS / 1000) + " s"); failure.lazarusTimeout = true; }
+        if (attempt >= V.ARENA_MAX_RETRIES || !V.isTransientArenaError(failure, false)) throw failure;
+        statusEl.textContent = "Retrying " + spec.name + " (" + (index + 1) + " of " + LZ_ARENA_SPECS.length + ") after a transient error: " + (failure && failure.message ? failure.message : "network") + " ...";
+        await V.sleepAbortable(V.ARENA_RETRY_DELAY_MS, signal);
+        if (signal.aborted) throw failure;
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", onAbort);
+      }
+    }
+  }
   async function runSuite() {
     if (running) return;
     running = true; runBtn.disabled = true; jsonBtn.disabled = true; csvBtn.disabled = true; rows = [];
@@ -6591,15 +6649,15 @@ function lzHealthGuard(deps) {
       try {
         const preset = presets.find((p) => p.name === spec.name);
         if (!preset) throw new Error("preset " + spec.name + " is not in the Tab 1 selector");
-        const result = await resurrect(preset, signal);
-        const verdict = await verifyEd25519(result, signal);
-        const row = lzArenaRow(spec, result, verdict, preset.code, Date.now() - started);
+        const row = await runSpecimen(spec, preset, signal, started, i);
         rows.push(row);
         paintRow(spec, row, "done");
       } catch (err) {
         if (signal.aborted) { paintRow(spec, null, "queued"); stopped = true; break; }
         paintRow(spec, err && err.message ? "FAILED: " + err.message : "FAILED", "error");
       }
+      // A short pause between specimens keeps a free-tier CPU from starving the next run; Stop cuts it short.
+      if (i < LZ_ARENA_SPECS.length - 1) await window.LazarusV28.sleepAbortable(window.LazarusV28.ARENA_COOLDOWN_MS, signal);
     }
     const good = rows.filter((r) => r.success && r.parityExact && r.tscErrors === 0 && r.ed25519 === "verified").length;
     statusEl.textContent = stopped
@@ -7193,6 +7251,399 @@ function lzHealthGuard(deps) {
 /* lz-v27:end */
 </script>
 <script>
+/* lz-v28:start */
+// V28: Arena reliability helpers, the Visual Diff split view with rule badges, and the Resurrection Scorecard SVG. No network call here.
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var ARENA_SPECIMEN_TIMEOUT_MS = 120000, ARENA_COOLDOWN_MS = 250, ARENA_MAX_RETRIES = 1, ARENA_RETRY_DELAY_MS = 1000;
+  /** True for failures worth one more attempt: the per-attempt timeout, a dropped connection, HTTP 429/502/503/504. Abort is never transient. */
+  function isTransientArenaError(err, aborted) {
+    if (aborted) return false;
+    if (!err) return false;
+    if (err.lazarusTimeout === true) return true;
+    if (err.name === "AbortError") return false;
+    if (err.name === "TypeError") return true;
+    var msg = String(err.message || err);
+    return /^HTTP (429|502|503|504)\b/.test(msg) || msg === "the run ended without a result";
+  }
+  /** Resolves after `ms`, or right away when `signal` aborts, so Stop is never delayed by a cool-down. */
+  function sleepAbortable(ms, signal) {
+    return new Promise(function (resolve) {
+      if (signal && signal.aborted) { resolve(); return; }
+      var done = false, timer = null;
+      function finish() { if (done) return; done = true; if (timer !== null) clearTimeout(timer); if (signal) signal.removeEventListener("abort", finish); resolve(); }
+      timer = setTimeout(finish, ms);
+      if (signal) signal.addEventListener("abort", finish);
+    });
+  }
+
+  // ---- LCS split diff ----
+  var DIFF_FULL_LIMIT = 2000, DIFF_CELL_LIMIT = 4000000, DIFF_ROW_LIMIT = 4000;
+  function lzV28Lines(text) {
+    var s = String(text == null ? "" : text).replace(/\r\n/g, "\n");
+    if (s === "") return [];
+    var a = s.split("\n");
+    if (a[a.length - 1] === "") a.pop();
+    return a;
+  }
+  /** Edit script of two line arrays: [{ op: "eq" | "del" | "add", text }]. Common prefix and suffix are peeled off; very large middles fall back to one replaced block. */
+  function lzV28Lcs(a, b) {
+    var n = a.length, m = b.length, ops = [], i, j;
+    var p = 0;
+    while (p < n && p < m && a[p] === b[p]) p++;
+    var s = 0;
+    while (s < n - p && s < m - p && a[n - 1 - s] === b[m - 1 - s]) s++;
+    var A = a.slice(p, n - s), B = b.slice(p, m - s);
+    for (i = 0; i < p; i++) ops.push({ op: "eq", text: a[i] });
+    var an = A.length, bn = B.length;
+    if (an > DIFF_FULL_LIMIT || bn > DIFF_FULL_LIMIT || an * bn > DIFF_CELL_LIMIT) {
+      for (i = 0; i < an; i++) ops.push({ op: "del", text: A[i] });
+      for (j = 0; j < bn; j++) ops.push({ op: "add", text: B[j] });
+    } else if (an === 0 || bn === 0) {
+      for (i = 0; i < an; i++) ops.push({ op: "del", text: A[i] });
+      for (j = 0; j < bn; j++) ops.push({ op: "add", text: B[j] });
+    } else {
+      var w = bn + 1, t = new Uint32Array((an + 1) * w);
+      for (i = an - 1; i >= 0; i--) for (j = bn - 1; j >= 0; j--) t[i * w + j] = A[i] === B[j] ? t[(i + 1) * w + j + 1] + 1 : Math.max(t[(i + 1) * w + j], t[i * w + j + 1]);
+      i = 0; j = 0;
+      while (i < an && j < bn) {
+        if (A[i] === B[j]) { ops.push({ op: "eq", text: A[i] }); i++; j++; }
+        else if (t[(i + 1) * w + j] >= t[i * w + j + 1]) { ops.push({ op: "del", text: A[i] }); i++; }
+        else { ops.push({ op: "add", text: B[j] }); j++; }
+      }
+      while (i < an) { ops.push({ op: "del", text: A[i++] }); }
+      while (j < bn) { ops.push({ op: "add", text: B[j++] }); }
+    }
+    for (i = n - s; i < n; i++) ops.push({ op: "eq", text: a[i] });
+    return ops;
+  }
+  /** Side-by-side rows: equal lines on both sides, a run of removals paired line by line with the run of additions that follows it. */
+  function lzV28Rows(ops) {
+    var rows = [], l = 0, r = 0, k = 0;
+    while (k < ops.length) {
+      if (ops[k].op === "eq") { l++; r++; rows.push({ kind: "eq", left: { n: l, text: ops[k].text }, right: { n: r, text: ops[k].text } }); k++; continue; }
+      var dels = [], adds = [];
+      while (k < ops.length && ops[k].op === "del") dels.push(ops[k++].text);
+      while (k < ops.length && ops[k].op === "add") adds.push(ops[k++].text);
+      for (var x = 0; x < Math.max(dels.length, adds.length); x++) {
+        var left = x < dels.length ? { n: ++l, text: dels[x] } : null;
+        var right = x < adds.length ? { n: ++r, text: adds[x] } : null;
+        rows.push({ kind: left && right ? "chg" : left ? "del" : "add", left: left, right: right });
+      }
+    }
+    return rows;
+  }
+  /** Badges for the rules of the active run, read only from the certificate's `modernized` and `rolledBack` labels. */
+  var BADGE_RULES = [
+    { frag: "no global leak", id: "LAZ008", on: "LAZ008 leak fixed", off: "LAZ008 rolled back", pattern: /\blet\s+[A-Za-z_$]/ },
+    { frag: "__proto__", id: "LAZ009", on: "LAZ009 proto-guarded", off: "LAZ009 rolled back", pattern: /__proto__|hasOwn|prototype/ },
+    { frag: "Buffer.alloc", id: "LAZ011", on: "LAZ011 Buffer safe", off: "LAZ011 rolled back", pattern: /Buffer\.(alloc|from)/ },
+    { frag: "ReDoS", id: "LAZ013", on: "LAZ013 ReDoS linear", off: "LAZ013 rolled back", pattern: /RegExp|\/[^\/\n]+\/[gimsuy]*\s*[.;,)]/ },
+    { frag: "Math.trunc", id: "bitor0-trunc", on: null, off: "bitor0-trunc rolled back", pattern: /\|\s*0\b/ }
+  ];
+  function lzV28Badges(cert) {
+    var out = [];
+    if (!cert) return out;
+    var kept = Array.isArray(cert.modernized) ? cert.modernized : [], back = Array.isArray(cert.rolledBack) ? cert.rolledBack : [];
+    BADGE_RULES.forEach(function (rule) {
+      var hit = function (label) { return String(label).indexOf(rule.frag) >= 0; };
+      var wasKept = kept.some(hit), wasBack = back.some(hit);
+      if (wasBack) out.push({ id: rule.id, text: rule.off, state: "rolled-back", title: back.filter(hit).join("; "), pattern: rule.pattern });
+      else if (wasKept && rule.on) out.push({ id: rule.id, text: rule.on, state: "applied", title: kept.filter(hit).join("; "), pattern: rule.pattern });
+    });
+    return out;
+  }
+  /** Row index each badge lands on: the first added line that matches its pattern, else the first equal line, else -1 (shown in the header). */
+  function lzV28Place(rows, badges) {
+    return badges.map(function (b) {
+      var at = -1, k;
+      for (k = 0; k < rows.length && at < 0; k++) if (rows[k].right && rows[k].kind !== "eq" && b.pattern.test(rows[k].right.text)) at = k;
+      for (k = 0; k < rows.length && at < 0; k++) if (rows[k].right && rows[k].kind === "eq" && b.pattern.test(rows[k].right.text)) at = k;
+      return at;
+    });
+  }
+
+  // ---- Scorecard SVG: the browser twin of src/exporter/scorecard-svg.ts (same template, same output) ----
+  function esc(s) { return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;"); }
+  function clip(t, max) { t = String(t); return t.length > max ? t.slice(0, max - 1) + "\u2026" : t; }
+  function fin(n) { return typeof n === "number" && isFinite(n); }
+  function close(name) { return "<" + "/" + name + ">"; }
+  function txt(x, y, size, fill, body, extra) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + fill + '"' + (extra || "") + ">" + esc(body) + close("text"); }
+  var TONE = { ok: "#6ee7b7", warn: "#fde68a", idle: "#94a3b8" };
+  function scoreTiles(input) {
+    var parity = input.parity, branches = input.branches, strict = input.strict, parityTile, branchTile;
+    if (parity.exact === true) parityTile = { label: "Exact Object.is Parity", value: "100%", note: fin(parity.runs) ? parity.runs + " fuzz runs, 0 divergences" : "0 divergences", tone: "ok" };
+    else if (parity.exact === false) parityTile = { label: "Exact Object.is Parity", value: "JSON-level", note: "Object.is not claimed", tone: "warn" };
+    else parityTile = { label: "Exact Object.is Parity", value: "n/a", note: "no fuzz report", tone: "idle" };
+    if (branches !== null && fin(branches.hit) && fin(branches.total) && branches.total > 0) branchTile = { label: "AST Branch Coverage", value: branches.hit + "/" + branches.total, note: Math.round(branches.hit / branches.total * 100) + "% of branches exercised", tone: branches.hit === branches.total ? "ok" : "warn" };
+    else branchTile = { label: "AST Branch Coverage", value: "n/a", note: "no branch coverage", tone: "idle" };
+    var anyKnown = fin(strict.anyCount), errKnown = fin(strict.tscErrors);
+    var strictTile = {
+      label: "Strict TS \u00b7 " + (anyKnown ? strict.anyCount : "n/a") + " any \u00b7 tsc " + (errKnown ? strict.tscErrors : "n/a"),
+      value: !anyKnown || !errKnown ? "n/a" : strict.anyCount === 0 && strict.tscErrors === 0 ? "Clean" : strict.tscErrors + " errors",
+      note: errKnown ? "tsc --strict on the resurrected code" : "not type-checked",
+      tone: anyKnown && errKnown && strict.anyCount === 0 && strict.tscErrors === 0 ? "ok" : anyKnown && errKnown ? "warn" : "idle"
+    };
+    var sec = input.security === null ? "n/a" : input.security ? "Pure" : "Open";
+    var perf = fin(input.perfRatio) ? (input.perfRatio >= 10 ? Math.round(input.perfRatio) : input.perfRatio.toFixed(1)) + "x" : "n/a";
+    var gauntlet = input.gauntlet !== null && fin(input.gauntlet.passed) && fin(input.gauntlet.total) ? input.gauntlet.passed + "/" + input.gauntlet.total : "n/a";
+    var trio = { label: "Security / Perf / Gauntlet", value: sec + " \u00b7 " + perf + " \u00b7 " + gauntlet, note: "purity proof \u00b7 speed vs legacy \u00b7 edge cases", tone: input.security === false ? "warn" : input.security === true ? "ok" : "idle" };
+    return [parityTile, branchTile, strictTile, trio];
+  }
+  function tileSvg(tile, x, y) {
+    var color = TONE[tile.tone], size = tile.value.length > 14 ? 34 : 56;
+    return [
+      '<g class="tile" data-tone="' + tile.tone + '">',
+      '<rect x="' + x + '" y="' + y + '" width="532" height="128" rx="14" fill="#0b1220" stroke="' + color + '" stroke-opacity="0.55"/>',
+      '<rect x="' + x + '" y="' + (y + 14) + '" width="5" height="100" rx="2.5" fill="' + color + '"/>',
+      txt(x + 28, y + 34, 15, "#94a3b8", tile.label.toUpperCase(), ' letter-spacing="1.2"'),
+      txt(x + 28, y + 88, size, color, tile.value, ' font-weight="700"'),
+      txt(x + 28, y + 114, 14, "#64748b", tile.note),
+      close("g")
+    ].join("");
+  }
+  function chipsSvg(input) {
+    var all = input.applied.map(function (label) { return { label: label, kept: true }; }).concat(input.rolledBack.map(function (label) { return { label: label, kept: false }; }));
+    if (all.length === 0) return txt(56, 536, 16, "#64748b", "No legacy idioms needed rewriting.");
+    var out = [], x = 56, shown = 0;
+    for (var k = 0; k < all.length; k++) {
+      var chip = all[k];
+      var label = clip(chip.kept ? chip.label : "rolled back: " + chip.label, 40);
+      var width = Math.round(label.length * 9 + 28);
+      var reserve = shown < all.length - 1 ? 74 : 0;
+      if (shown >= 8 || x + width + reserve > 56 + 1088) break;
+      var color = chip.kept ? "#6ee7b7" : "#fde68a";
+      out.push(
+        '<g class="chip" data-kind="' + (chip.kept ? "applied" : "rolled-back") + '"><rect x="' + x + '" y="514" width="' + width + '" height="32" rx="16" fill="' + color + '" fill-opacity="0.12" stroke="' + color + '" stroke-opacity="0.6"/>',
+        txt(x + 14, 535, 15, color, label, ' font-family="ui-monospace, Consolas, monospace"'),
+        close("g")
+      );
+      x += width + 10; shown += 1;
+    }
+    if (shown < all.length) out.push('<g class="chip" data-kind="more"><rect x="' + x + '" y="514" width="64" height="32" rx="16" fill="#334155" fill-opacity="0.5"/>', txt(x + 14, 535, 15, "#cbd5e1", "+" + (all.length - shown)), close("g"));
+    return out.join("");
+  }
+  function fingerprint(input) {
+    var sig = input.signature;
+    if (sig === null) return { line: "ed25519: no signature", status: "Unsigned", color: "#94a3b8" };
+    var clean = sig.signatureB64.replace(/[^A-Za-z0-9+\/]/g, "");
+    var short = clean.length > 16 ? clean.slice(0, 8) + "\u2026" + clean.slice(-6) : clean || "n/a";
+    return { line: "ed25519:" + short + " \u00b7 key " + clip(sig.keyId, 16), status: sig.verified ? "Verified" : "Signed", color: sig.verified ? "#6ee7b7" : "#fde68a" };
+  }
+  function lzV28ScorecardSvg(input) {
+    var name = clip(input.name.trim() === "" ? "specimen" : input.name.trim(), 28);
+    var t = scoreTiles(input), fp = fingerprint(input), label = "Lazarus resurrection scorecard for " + name;
+    return [
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="' + esc(label) + '" font-family="system-ui, \'Segoe UI\', Roboto, sans-serif">',
+      "<title>" + esc(label) + close("title"),
+      '<defs><linearGradient id="scBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a0f1c"/><stop offset="1" stop-color="#05070d"/>' + close("linearGradient"),
+      '<linearGradient id="scCrest" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#10b981"/>' + close("linearGradient") + close("defs"),
+      '<rect width="1200" height="630" fill="url(#scBg)"/>',
+      '<rect x="12" y="12" width="1176" height="606" rx="20" fill="none" stroke="#1e293b" stroke-width="2"/>',
+      '<g class="crest" transform="translate(52 40) scale(1.5)"><circle cx="24" cy="24" r="22" fill="#090d16" stroke="url(#scCrest)" stroke-width="1.5"/>',
+      '<path d="M24 21 L21 14 L24 7 L27 14 Z" fill="url(#scCrest)"/>',
+      '<path d="M24 22 C18 22 12 18 8 10 C14 12 18 13 22 15 M24 22 C30 22 36 18 40 10 C34 12 30 13 26 15" fill="none" stroke="url(#scCrest)" stroke-width="1.8" stroke-linecap="round"/>',
+      '<path d="M24 22 V38 M24 38 C21 41 19 43 16 44 M24 38 C27 41 29 43 32 44 M24 38 V44 M8 10 H5 M40 10 H43" fill="none" stroke="url(#scCrest)" stroke-width="1.5" stroke-linecap="round"/>' + close("g"),
+      txt(136, 70, 20, "#c4b5fd", "LAZARUS", ' font-weight="700" letter-spacing="4"'),
+      txt(136, 96, 16, "#64748b", "Resurrection Scorecard"),
+      txt(56, 176, 46, "#f1f5f9", name, ' font-weight="700"'),
+      '<g class="pill"><rect x="' + Math.round(56 + name.length * 25 + 24) + '" y="146" width="236" height="40" rx="20" fill="#8b5cf6" fill-opacity="0.16" stroke="#8b5cf6" stroke-opacity="0.7"/>',
+      txt(Math.round(56 + name.length * 25 + 42), 172, 18, "#c4b5fd", "ES5 CJS \u2192 Strict TS", ' font-weight="600"'),
+      close("g"),
+      tileSvg(t[0], 56, 212), tileSvg(t[1], 612, 212), tileSvg(t[2], 56, 360), tileSvg(t[3], 612, 360),
+      txt(56, 503, 13, "#64748b", "RULES APPLIED AND ROLLED BACK", ' letter-spacing="1.4"'),
+      chipsSvg(input),
+      '<line x1="56" y1="574" x2="1144" y2="574" stroke="#1e293b"/>',
+      txt(56, 604, 15, "#94a3b8", fp.line, ' font-family="ui-monospace, Consolas, monospace"'),
+      txt(1144, 604, 17, fp.color, fp.status, ' text-anchor="end" font-weight="700"'),
+      close("svg")
+    ].join("\n");
+  }
+  /** The scorecard input of a finished run. Every value comes from the run; a missing source stays null. */
+  function lzV28ScorecardInput(r, extra) {
+    var cert = r && r.certificate ? r.certificate : null, fz = r && r.fuzzReport ? r.fuzzReport : null, bc = r && r.branchCoverage ? r.branchCoverage : null;
+    var tc = cert && cert.typecheck ? cert.typecheck : r && r.typecheck ? r.typecheck : null;
+    var v27 = typeof window !== "undefined" ? window.LazarusV27 : null;
+    var perf = extra && extra.perf && fin(extra.perf.ratio) ? extra.perf.ratio : null;
+    var sig = cert && cert.signature ? cert.signature : null;
+    return {
+      name: String(r && r.name ? r.name : extra && extra.name ? extra.name : "specimen"),
+      parity: { exact: cert && cert.parity ? /^exact/.test(String(cert.parity.mode)) : fz && typeof fz.exact === "boolean" ? fz.exact : null, runs: cert && cert.parity && fin(cert.parity.runs) ? cert.parity.runs : fz && fin(fz.totalRuns) ? fz.totalRuns : null },
+      branches: bc && fin(bc.hitBranches) && fin(bc.totalBranches) ? { hit: bc.hitBranches, total: bc.totalBranches } : null,
+      strict: { anyCount: v27 && typeof r.modernCode === "string" ? v27.countAny(r.modernCode) : null, tscErrors: tc && fin(tc.errorCount) ? tc.errorCount : null },
+      security: r && r.purityProof ? r.purityProof.proven === true : null,
+      perfRatio: perf,
+      gauntlet: extra && extra.gauntlet ? extra.gauntlet : null,
+      applied: cert && Array.isArray(cert.modernized) ? cert.modernized.slice() : [],
+      rolledBack: cert && Array.isArray(cert.rolledBack) ? cert.rolledBack.slice() : [],
+      signature: sig ? { keyId: String(sig.keyId || ""), signatureB64: String(sig.signatureB64 || ""), verified: !!(extra && extra.verified) } : null
+    };
+  }
+  function lzV28SafeName(name) { var s = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); return s === "" ? "specimen" : s.slice(0, 48); }
+
+  window.LazarusV28 = {
+    ARENA_SPECIMEN_TIMEOUT_MS: ARENA_SPECIMEN_TIMEOUT_MS, ARENA_COOLDOWN_MS: ARENA_COOLDOWN_MS, ARENA_MAX_RETRIES: ARENA_MAX_RETRIES, ARENA_RETRY_DELAY_MS: ARENA_RETRY_DELAY_MS,
+    isTransientArenaError: isTransientArenaError, sleepAbortable: sleepAbortable,
+    lines: lzV28Lines, lcs: lzV28Lcs, rows: lzV28Rows, badges: lzV28Badges, place: lzV28Place,
+    scorecardSvg: lzV28ScorecardSvg, scorecardInput: lzV28ScorecardInput, safeName: lzV28SafeName
+  };
+
+  // ---- Visual Diff view (Tab 1) ----
+  var group = $("targetSwitch"), diffOut = $("visualDiffOut"), modernOut = $("modernOut"), targetOut = $("targetOut"), note = $("targetNote"), editor = $("legacyCode");
+  var diffBtn = group && typeof group.querySelector === "function" ? group.querySelector('[data-view="diff"]') : null;
+  var active = false, lastResult = null, legacySource = "", gauntlet = null, verified = false;
+  function highlighted(cell, text) {
+    var v27 = window.LazarusV27;
+    if (v27 && typeof v27.highlightCodeToHtml === "function") cell.innerHTML = v27.highlightCodeToHtml(text); else cell.textContent = text;
+  }
+  function cellOf(side, kind) {
+    var c = document.createElement("div");
+    c.className = "v28-cell " + (side ? "has" : "pad") + (side ? " " + kind : "");
+    if (!side) return c;
+    var n = document.createElement("span"); n.className = "n"; n.textContent = String(side.n);
+    var code = document.createElement("span"); code.className = "c"; highlighted(code, side.text);
+    c.append(n, code);
+    return c;
+  }
+  function badgeEl(b) {
+    var s = document.createElement("span");
+    s.className = "v28-badge"; s.setAttribute("data-state", b.state); s.setAttribute("data-rule", b.id); s.textContent = b.text; s.title = b.title || b.text;
+    return s;
+  }
+  function buildDiff() {
+    if (!diffOut) return;
+    diffOut.textContent = "";
+    var modern = modernOut ? modernOut.textContent || "" : "";
+    if (!lastResult || lastResult.success !== true || modern.trim() === "" || modern.indexOf("// Modernized code will appear") === 0) {
+      var ph = document.createElement("p"); ph.className = "v28-diff-empty"; ph.textContent = "Run RESURRECT SPECIMEN first. The original legacy JavaScript and the resurrected strict TypeScript appear here side by side.";
+      diffOut.append(ph);
+      return;
+    }
+    var ops = lzV28Lcs(lzV28Lines(legacySource), lzV28Lines(modern)), rows = lzV28Rows(ops);
+    var dels = 0, adds = 0;
+    rows.forEach(function (row) { if (row.left && row.kind !== "eq") dels++; if (row.right && row.kind !== "eq") adds++; });
+    var badges = lzV28Badges(lastResult.certificate), placed = lzV28Place(rows, badges);
+    var head = document.createElement("div"); head.className = "v28-diff-head";
+    var stat = document.createElement("span"); stat.className = "v28-stat"; stat.textContent = "\u2212" + dels + " / +" + adds + " lines";
+    head.append(stat);
+    badges.forEach(function (b, k) { if (placed[k] < 0) head.append(badgeEl(b)); });
+    var grid = document.createElement("div"); grid.className = "v28-rows";
+    var hd = document.createElement("div"); hd.className = "v28-row hd";
+    var l = document.createElement("div"); l.className = "v28-cell"; l.textContent = "Original legacy JS";
+    var rr = document.createElement("div"); rr.className = "v28-cell"; rr.textContent = "Resurrected strict TS";
+    hd.append(l, rr); grid.append(hd);
+    var shown = rows.slice(0, DIFF_ROW_LIMIT);
+    shown.forEach(function (row, idx) {
+      var el = document.createElement("div"); el.className = "v28-row"; el.setAttribute("data-kind", row.kind);
+      var left = cellOf(row.left, "del"), right = cellOf(row.right, "add");
+      if (row.kind === "eq") { left.className = "v28-cell has eq"; right.className = "v28-cell has eq"; }
+      badges.forEach(function (b, k) { if (placed[k] === idx) right.append(badgeEl(b)); });
+      el.append(left, right); grid.append(el);
+    });
+    if (rows.length > shown.length) { var more = document.createElement("p"); more.className = "v28-diff-empty"; more.textContent = "\u2026 " + (rows.length - shown.length) + " more rows not drawn"; grid.append(more); }
+    diffOut.append(head, grid);
+  }
+  function keepOthersHidden() {
+    if (!active) return;
+    if (modernOut && !modernOut.hidden) modernOut.hidden = true;
+    if (targetOut && !targetOut.hidden) targetOut.hidden = true;
+    if (note && !note.hidden) note.hidden = true;
+  }
+  if (group && diffOut && diffBtn && modernOut && targetOut) {
+    var radios = Array.prototype.slice.call(group.children).filter(function (r) { return r.getAttribute && r.getAttribute("role") === "radio"; });
+    var showDiff = function () {
+      active = true;
+      radios.forEach(function (r) { var on = r === diffBtn; r.setAttribute("aria-checked", on ? "true" : "false"); r.tabIndex = on ? 0 : -1; });
+      window.lazarusOutputTarget = "diff";
+      keepOthersHidden();
+      diffOut.hidden = false;
+      buildDiff();
+    };
+    var hideDiff = function () {
+      if (!active) return;
+      active = false;
+      diffOut.hidden = true;
+      diffBtn.setAttribute("aria-checked", "false"); diffBtn.tabIndex = -1;
+    };
+    diffBtn.addEventListener("click", showDiff);
+    radios.forEach(function (r) { if (r !== diffBtn) r.addEventListener("click", hideDiff); });
+    // Arrow keys walk all four radios here (the V23 handler only knows its three), and each step is a real click on the radio.
+    group.addEventListener("keydown", function (e) {
+      var step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (step === 0) return;
+      e.preventDefault(); if (typeof e.stopPropagation === "function") e.stopPropagation();
+      var i = radios.findIndex(function (r) { return r.getAttribute("aria-checked") === "true"; });
+      var next = radios[((i < 0 ? 0 : i) + step + radios.length) % radios.length];
+      next.click(); if (typeof next.focus === "function") next.focus();
+    }, true);
+    // V23 reveals its own views asynchronously (an emit answer, a new result); while Visual Diff is selected they stay hidden.
+    if (typeof MutationObserver === "function") {
+      var guard = new MutationObserver(keepOthersHidden);
+      [modernOut, targetOut, note].forEach(function (el) { if (el) guard.observe(el, { attributes: true, attributeFilter: ["hidden"] }); });
+    }
+    window.LazarusV28.showDiff = showDiff;
+    window.LazarusV28.isDiffActive = function () { return active; };
+  }
+
+  // ---- Scorecard button on the Resurrection Delta Strip ----
+  var strip = $("resurrectionDeltaStrip"), scoreBtn = null;
+  async function isVerified(r) {
+    var sig = r && r.certificate && r.certificate.signature;
+    if (!sig) return false;
+    var W = window.LazarusWebCrypto, subtle = window.crypto && window.crypto.subtle;
+    try {
+      if (W && subtle && typeof W.offlineVerify === "function") { var v = await W.offlineVerify(subtle, sig, r.modernCode); if (v && v.supported) return v.valid === true; }
+    } catch (e) { /* fall through to the badge the certificate card already shows */ }
+    var badge = $("certSigBadge"), text = badge ? badge.textContent || "" : "";
+    return /VERIFIED/.test(text) && !/TAMPER/.test(text);
+  }
+  function ensureScoreBtn() {
+    if (scoreBtn) return scoreBtn;
+    scoreBtn = document.createElement("button");
+    scoreBtn.type = "button"; scoreBtn.id = "downloadScorecardBtn"; scoreBtn.className = "v28-score-btn";
+    scoreBtn.textContent = "Scorecard SVG";
+    scoreBtn.title = "Download the shareable 1200x630 Resurrection Scorecard (SVG)";
+    scoreBtn.setAttribute("aria-label", "Download Scorecard SVG");
+    scoreBtn.addEventListener("click", async function () {
+      if (!lastResult || lastResult.success !== true) return;
+      scoreBtn.disabled = true;
+      try {
+        verified = await isVerified(lastResult);
+        var name = $("modName") && $("modName").value ? $("modName").value : "specimen";
+        var input = lzV28ScorecardInput(lastResult, { name: name, perf: window.lastPerf || null, gauntlet: gauntlet, verified: verified });
+        var svg = lzV28ScorecardSvg(input);
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+        a.download = "lazarus-" + lzV28SafeName(input.name) + "-scorecard.svg";
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        scoreBtn.textContent = "Saved";
+      } finally {
+        scoreBtn.disabled = false;
+        setTimeout(function () { scoreBtn.textContent = "Scorecard SVG"; }, 1600);
+      }
+    });
+    return scoreBtn;
+  }
+  document.addEventListener("lazarus:gauntlet", function (e) {
+    var rows = e && e.detail && Array.isArray(e.detail.rows) ? e.detail.rows : null;
+    gauntlet = rows && rows.length > 0 ? { passed: rows.filter(function (x) { return x && x.lazarusMatch === true; }).length, total: rows.length } : null;
+  });
+  document.addEventListener("lazarus:run-start", function (e) {
+    lastResult = null; gauntlet = null;
+    legacySource = e && e.detail && typeof e.detail.source === "string" ? e.detail.source : editor ? editor.value : "";
+    if (active) buildDiff();
+  });
+  document.addEventListener("lazarus:result", function (e) {
+    lastResult = e.detail || null;
+    if (strip && lastResult && lastResult.success === true && !strip.hidden) strip.append(ensureScoreBtn());
+    if (active) setTimeout(buildDiff, 0);
+  });
+})();
+/* lz-v28:end */
+</script>
+<script>
 /* lz-stale:start */
 // Stale exports: the proof and every export belong to the exact source of the last successful run.
 (() => {
@@ -7200,7 +7651,7 @@ function lzHealthGuard(deps) {
   const editor = $("legacyCode");
   if (!editor) return;
   const HINT = "Code changed — click Resurrect Specimen to refresh proof";
-  const EXPORT_IDS = ["exportBtn", "downloadZipBtn", "copyPrSummaryBtn", "copyBundleBtn", "downloadFileBtn", "downloadBundleBtn", "certSvgBtn"];
+  const EXPORT_IDS = ["exportBtn", "downloadZipBtn", "copyPrSummaryBtn", "copyBundleBtn", "downloadFileBtn", "downloadBundleBtn", "certSvgBtn", "downloadScorecardBtn"];
   const PROOF_IDS = ["modernOut", "specOut", "parityBadge", "verifyDeck", "certCard", "bundlePanel"];
   let pending = null, proven = null, stale = false;
   const disabledByUs = new Set();

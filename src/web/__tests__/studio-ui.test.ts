@@ -4747,6 +4747,7 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
         return node;
       };
       const window: Record<string, unknown> = { LazarusDrawers: mgr, LazarusPresets: presets };
+      runInlineScript(regionOf("lz-v28"), { document: doc, window });
       runInlineScript(script(), {
         document: doc,
         window,
@@ -4810,7 +4811,7 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
       const m = mount(fetchImpl, PRESETS);
       m.get("arenaRun").click();
       expect(m.get("arenaRun").disabled).toBe(true);
-      await settle(400);
+      await settle(2200);
       expect(overlapped).toBe(false);
       const posts = calls.filter((c) => c.url === "/api/resurrect");
       expect(posts.map((c) => c.body["name"])).toEqual(PRESETS.map((p) => p.name));
@@ -4869,14 +4870,44 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
         return sseResponse([{ kind: "result", result: { ...GOOD } }]);
       }, PRESETS);
       m.get("arenaRun").click();
-      await settle(300);
+      await settle(2200);
       const rows = m.get("arenaRows").children;
       expect(rows[0]?.dataset["state"]).toBe("error");
       expect(rows[0]?.children[1]?.textContent).toBe("FAILED: HTTP 500");
       expect(rows[5]?.dataset["state"]).toBe("done");
       expect(m.get("arenaStatus").textContent).toBe("Done: 5 of 6 specimens fully verified (parity, tsc --strict, Ed25519).");
     });
-    it("reports a specimen that is not in the Tab 1 selector instead of inventing a row", async () => {
+    it("retries a transient 503 once after a short delay, but never retries a parity failure", async () => {
+      const seen: string[] = [];
+      const m = mount(async (url, init) => {
+        if (url === "/api/verify-certificate") return { ok: true, json: () => Promise.resolve({ valid: true }) };
+        const name = String(JSON.parse(init.body ?? "{}").name);
+        seen.push(name);
+        if (name === "legacyFrankensteinEngine" && seen.filter((s) => s === name).length === 1) return { ok: false, status: 503 };
+        if (name === "stringHash32") return sseResponse([{ kind: "error", message: "parity diverged" }]);
+        return sseResponse([{ kind: "result", result: { ...GOOD } }]);
+      }, PRESETS);
+      m.get("arenaRun").click();
+      await settle(3500);
+      expect(seen.filter((s) => s === "legacyFrankensteinEngine")).toHaveLength(2);
+      expect(seen.filter((s) => s === "stringHash32")).toHaveLength(1);
+      const rows = m.get("arenaRows").children;
+      expect(rows[0]?.dataset["state"]).toBe("done");
+      expect(rows[1]?.dataset["state"]).toBe("error");
+      expect(rows[1]?.children[1]?.textContent).toBe("FAILED: parity diverged");
+    });
+    it("waits at least 250 ms between specimens", async () => {
+      const starts: number[] = [];
+      const m = mount(async (url) => {
+        if (url === "/api/verify-certificate") return { ok: true, json: () => Promise.resolve({ valid: true }) };
+        starts.push(Date.now());
+        return sseResponse([{ kind: "result", result: { ...GOOD } }]);
+      }, PRESETS);
+      m.get("arenaRun").click();
+      await settle(2200);
+      expect(starts).toHaveLength(6);
+      for (let i = 1; i < starts.length; i++) expect((starts[i] as number) - (starts[i - 1] as number)).toBeGreaterThanOrEqual(240);
+    });    it("reports a specimen that is not in the Tab 1 selector instead of inventing a row", async () => {
       const m = mount(async () => sseResponse([{ kind: "result", result: GOOD }]), PRESETS.slice(1));
       m.get("arenaRun").click();
       await settle(300);

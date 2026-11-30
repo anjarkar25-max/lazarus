@@ -1,0 +1,12 @@
+# Tasks: V28 Visual Surgery, Scorecard and Reliability
+- [ ] 1. Spec: requirements, design and tasks for `v28-visual-surgery-scorecard-and-reliability` (the 39th spec).
+- [ ] 2. Server: `Cache-Control: no-cache, no-store, must-revalidate` on `GET /` and `/index.html`.
+- [ ] 3. Arena: 120000 ms per-specimen timeout, 250 ms cool-down, one retry on transient errors, immediate abort on Stop and drawer close.
+- [ ] 4. CSS: one `/* ---- V28 ...` section before `/* ---- Red-Team Lab` (SARIF single-row toolbar, Visual Diff, scorecard button).
+- [ ] 5. `src/exporter/scorecard-svg.ts`: `ScorecardInput` and `renderScorecardSvg`.
+- [ ] 6. Tab 1: `Visual Diff` radio, `#visualDiffOut`, LCS split diff, rule badges (`lz-v28` script).
+- [ ] 7. Tab 1: `#downloadScorecardBtn` on `#resurrectionDeltaStrip` and the zero-fetch client SVG generator.
+- [ ] 8. Sync badges: `#badgeSpecs` 39 Kiro Specs and `#badgeTests` to the exact Vitest count; README headline counts.
+- [ ] 9. Tests: `scorecard-svg.test.ts`, server `Cache-Control` test, `v28-visual-surgery.test.ts`, `studio-ui.test.ts` count updates.
+- [ ] 10. E2E: `scripts/e2e-smoke.mjs` V28 checks.
+- [ ] 11. Verify: `npx tsc --noEmit`, `npx vitest run`, `npm run test:e2e`, temp-file cleanup.

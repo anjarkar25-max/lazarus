@@ -1,4 +1,4 @@
-﻿import type { AddressInfo } from "node:net";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createWebServer } from "../server.js";
 
@@ -29,6 +29,15 @@ describe("Lazarus Web Telemetry Server", () => {
     expect(html).toContain("LAZARUS // OPERATING TABLE");
   });
 
+  it("sends Cache-Control no-cache, no-store, must-revalidate on / and /index.html so a redeploy never meets stale client JS", async () => {
+    for (const path of ["/", "/index.html"]) {
+      const res = await fetch(`${baseUrl}${path}`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("no-cache, no-store, must-revalidate");
+      expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+      await res.text();
+    }
+  });
   it("ships the Self-Healing Matrix, the probe card with its quick chips, and the existing bundle tabs", async () => {
     const html = await (await fetch(`${baseUrl}/`)).text();
     expect(html).toContain('id="healingMatrix"');

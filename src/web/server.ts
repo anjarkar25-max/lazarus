@@ -731,7 +731,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
         res.end("index.html not found");
         return;
       }
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, no-store, must-revalidate" });
       fs.createReadStream(indexPath).pipe(res);
       return;
     }
