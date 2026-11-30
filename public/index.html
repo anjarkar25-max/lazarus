@@ -664,6 +664,18 @@ body .panel, body .verify-deck, body .debt-card, body .gate-box, body .agent-car
 .zt-result.neutral { border-color: #38bdf8; background: rgba(56, 189, 248, 0.07); }
 .zt-result.neutral .zt-verdict { color: #7dd3fc; }
 @media (prefers-reduced-motion: reduce) { #kiroDnaArchSvg .v27-flow, #graphSvg .node.probing rect { animation: none; } }
+/* Tour completion (actions shown): the banner widens to 560px and the text and buttons wrap inside it instead of clipping on the right. */
+body .tour-hud:not(.docked):has(#tourActions > button) { width: min(560px, calc(100vw - 32px)); max-width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }
+body .tour-hud:not(.docked) .tour-text { overflow-wrap: anywhere; }
+body .tour-hud:not(.docked) .tour-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+body .tour-hud:not(.docked) .tour-actions:empty { display: none; }
+body .tour-hud:not(.docked) .tour-actions button { flex: 0 1 auto; max-width: 100%; white-space: normal; }
+/* Tour completion (actions shown): the banner widens to 560px and the text and buttons wrap inside it instead of clipping on the right. */
+body .tour-hud:not(.docked):has(#tourActions > button) { width: min(560px, calc(100vw - 32px)); max-width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }
+body .tour-hud:not(.docked) .tour-text { overflow-wrap: anywhere; }
+body .tour-hud:not(.docked) .tour-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+body .tour-hud:not(.docked) .tour-actions:empty { display: none; }
+body .tour-hud:not(.docked) .tour-actions button { flex: 0 1 auto; max-width: 100%; white-space: normal; }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }

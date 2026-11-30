@@ -383,6 +383,11 @@ async function main() {
       const state = await evaluate(`({ text: document.getElementById("tourPillText").textContent, docked: document.getElementById("tourHud").classList.contains("docked"), body: document.body.classList.contains("tour-docked"), results: window.__e2e.results.map((r) => ({ name: r.name, success: r.success, attempts: r.detail && r.detail.attempts })), gauntlet: (document.querySelector("#gauntletResults .g-lazarus") || {}).textContent || "", chip: document.getElementById("covChip").textContent, ttOn: (document.querySelector("#ttPills .tt-pill.on") || {}).textContent || "", tourStep: document.getElementById("tourStep").textContent })`);
       check(/Tour complete/.test(state.text), `the tour did not complete: ${state.text}`);
       check(state.docked && state.body, "the tour banner did not dock into the corner pill");
+      await evaluate(`document.getElementById("tourResume").click(); true`);
+      await waitFor(`!document.getElementById("tourHud").classList.contains("docked")`, "the full banner after Resume Tour", 5_000);
+      const fit = await evaluate(`(() => { const h = document.getElementById("tourHud").getBoundingClientRect(); const bs = Array.from(document.querySelectorAll("#tourActions button")).map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, l: Math.round(r.left), r: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) }; }); return { hudL: Math.round(h.left), hudR: Math.round(h.right), hudT: Math.round(h.top), hudB: Math.round(h.bottom), w: Math.round(h.width), vw: window.innerWidth, bs }; })()`);
+      check(fit.bs.length === 4 && fit.w <= Math.min(560, fit.vw - 32) && fit.hudR <= fit.vw && fit.hudL >= 0, `the tour banner size: ${JSON.stringify(fit)}`);
+      check(fit.bs.every((b) => b.l >= fit.hudL && b.r <= fit.hudR && b.top >= fit.hudT && b.bottom <= fit.hudB), `a tour action is clipped outside the banner: ${JSON.stringify(fit)}`);
       const boss = state.results.find((r) => r.name === "legacyFrankensteinEngine");
       check(boss && boss.success && boss.attempts >= 2, `no self-healed legacyFrankensteinEngine result (${JSON.stringify(state.results)})`);
       check(/^Branches Proven: (\d+)\/\1 \(100%\)$/.test(state.chip), `Branches Proven chip: ${state.chip}`);
