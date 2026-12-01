@@ -1,4 +1,4 @@
-﻿# Requirements: V29 First-Impression Polish
+# Requirements: V29 First-Impression Polish
 The 40th flagship spec. Four focused first-impression and executive UI upgrades in `public/index.html`: a Delta Strip and output switcher that never clip, an
 interactive Scorecard preview modal with SVG, PNG and Markdown badge export, a first-5-seconds "Judge Launchpad" empty state, and a clickable
 `lazarus-kiro-crew` ecosystem card in the Kiro DNA drawer. No engine change, no new JSON-RPC method, no schema change to existing responses.
@@ -70,4 +70,25 @@ All new CSS lives in one `/* ---- V29 UI Craft ---- */` section placed before `/
 1. `#toastStack` is bottom-left, `aria-live="polite"`, `pointer-events: none`, with dark-glass emerald or violet toasts that dismiss themselves after about 2.2 s. Triggers: copy code, Scorecard SVG and PNG downloads, Markdown badge, `#proof=` permalink, `lazarus-gate.yml`, and any palette action.
 2. `#kiroCrewCard` lists `304 tests` and the exact combined total (lazarus Vitest count + 304), and a `Launch Live Crew Dashboard ↗` link to `<PASTE_CREW_RENDER_URL>` with `target="_blank" rel="noopener noreferrer"`. The placeholder must be replaced with the deployed URL before release.
 ### C5. Verification
-`v29-ui-craft.test.ts` covers C1 to C4. `scripts/e2e-smoke.mjs` adds live checks (Ctrl+K and button, palette action, filter and back to All, ECG `ALIVE · 0 Drift`, toast, no overflow at both viewports, three Tab 3 locks). `#badgeTests` and README carry the exact final counts. `tsc` 0 errors, `vitest run` green, `npm run test:e2e` 0 browser errors, temp files removed.
+`v29-ui-craft.test.ts` covers C1 to C4. `scripts/e2e-smoke.mjs` adds live checks (Ctrl+K and button, palette action, filter and back to All, ECG `ALIVE · 0 Drift`, toast, no overflow at both viewports, three Tab 3 locks). `#badgeTests` and README carry the exact final counts. `tsc` 0 errors, `vitest run` green, `npm run test:e2e` 0 browser errors, temp files removed.## Impact & Off-Script Polish (branch v29-impact-polish; no new spec, still 40 specs, no new tab)
+All new CSS lives in one `/* ---- V29 Impact Polish ---- */` section placed before `/* ---- Red-Team Lab`. All new script lives in one `lz-v29-impact` region after `lz-v29-craft`. Tab 3 CSS, markup and script stay byte-identical (three SHA-256 locks) and no new line mentions `redteam`. No new runtime dependency, no external font, image, script or CDN URL. The only external hrefs are `https://github.com/anjarkar25-max/lazarus-kiro-crew` and `https://lazarus-kiro-crew.onrender.com`. `#modernOut.textContent`, the default `.zip` count `Files in the bundle (8)`, the bundle-row order and the `lz-v20` no-`fetch(` rule are untouched. The header stays one row with no horizontal overflow at 1366x768 and 1920x1080.
+### I1. Live Crew link
+1. `#kiroCrewLaunch` (`Launch Live Crew Dashboard ↗`) has `href="https://lazarus-kiro-crew.onrender.com"`, `target="_blank"`, `rel="noopener noreferrer"`. The placeholder from C4 is replaced.
+2. `#kiroCrewCard` keeps the GitHub repo link, `304 tests` and the combined total (lazarus Vitest count + 304).
+3. `README.md` lists `https://lazarus-yf0a.onrender.com` and `https://lazarus-kiro-crew.onrender.com` near the top.
+### I2. Drag-and-drop `.js` / `.cjs` / `.mjs`
+1. `#legacyIn` wraps the Legacy JS `#legacyCode` textarea. It accepts native HTML5 drops. The pane label row has a compact `#legacyLoadBtn` (`Load .js`) that opens a hidden `#legacyFileInput` (`accept=".js,.cjs,.mjs,text/javascript"`).
+2. `#legacyDropOverlay` (`Drop legacy .js / .cjs file to resurrect`, dark-glass violet) shows on `dragenter` / `dragover` for file drags and hides on `dragleave`, `drop` and `dragend`.
+3. Accepted files: extension `.js`, `.cjs` or `.mjs`, at most 64,000 characters (the server `MAX_CODE_CHARS`, shown to users as 64 KB), no NUL byte. The text goes into `#legacyCode`, `#modName` gets the file name without extension, an `input` event fires (so paste detection and provenance update) and a `Loaded <filename>` toast shows.
+4. Rejected files (wrong type, binary, oversized, unreadable) show a `#offscriptDiagCard` message and a toast. They never throw.
+### I3. Off-script diagnostic shield
+`#offscriptDiagCard` is `hidden` by default, sits above the Tab 1 output pane (`role="status"`, `aria-live="polite"`) and never shows a stack trace. A capture-phase listener on `#runBtn` checks the input before the existing run handler. Cases:
+1. Empty or whitespace-only: calm card that offers pasting JS, dropping a `.js` file, or `Run 30-Sec Flagship Demo` (`#offscriptDemoBtn` clicks `#launchpadDemoBtn`).
+2. Longer than 64,000 characters: polite size-limit card. No request is sent.
+3. Modern TypeScript / ESM (`interface`, `: number`, `export const` and similar): informational card that the input already uses modern syntax, plus the audit checks that still apply (`LAZ011` `new Buffer()`, `LAZ012` `eval` / `new Function`, `LAZ008` `__proto__`). If `/api/scan` can parse it the run continues, otherwise the run is not sent.
+4. JavaScript syntax error: `/api/scan` reports `parsed: false`. The card shows the exact parser message with `line N, column M`.
+5. The card hides on the next valid run. A failed `/api/scan` request lets the run continue.
+### I4. CLI terminal showcase
+`docs/cli-demo.svg` is a 960x420 dark SVG with CSS keyframes only (reduced motion shows the final frame), no `<script>`, no external URL. It shows the three commands and results from the brief. `README.md` embeds it right below the Quick Start heading block.
+### I5. Verification
+`v29-impact-polish.test.ts` covers I1 to I4. `scripts/e2e-smoke.mjs` adds live checks: crew href, empty and syntax-error cards with zero browser errors and recovery on a valid run, and the three Tab 3 locks. `#badgeTests` and README carry the exact final counts. `tsc` 0 errors, `vitest run` green, `npm run test:e2e` 0 browser errors, temp files removed.

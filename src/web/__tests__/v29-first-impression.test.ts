@@ -31,7 +31,7 @@ describe("V29 constraints on the page", () => {
     expect(region("lz-v20")).not.toContain("fetch(");
     expect(region("lz-v29")).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|https?:\/\//);
     expect(html).toContain("Files in the bundle (");
-    expect(html).not.toMatch(/(?:src|href)="https?:\/\/(?!github\.com\/anjarkar25-max\/lazarus-kiro-crew")/);
+    expect(html).not.toMatch(/(?:src|href)="https?:\/\/(?!github\.com\/anjarkar25-max\/lazarus-kiro-crew"|lazarus-kiro-crew\.onrender\.com")/);
   });
 
   it("keeps all three Tab 3 Red-Team locks byte-identical and puts V29 CSS in its own section before the Red-Team block", () => {

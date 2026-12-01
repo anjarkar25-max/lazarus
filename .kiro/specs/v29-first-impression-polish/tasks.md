@@ -1,4 +1,4 @@
-﻿# Tasks: V29 First-Impression Polish
+# Tasks: V29 First-Impression Polish
 - [x] 1. Spec: requirements, design and tasks for `v29-first-impression-polish` (the 40th spec).
 - [x] 2. CSS: one `/* ---- V29 ...` section before `/* ---- Red-Team Lab` (non-clipping Delta Strip, one-row switcher, launchpad, modal, crew card).
 - [x] 3. Tab 1: compact switcher labels `Strict TS`, `JSDoc .mjs`, `CJS .cts`, `Visual Diff`.
@@ -17,4 +17,10 @@
 - [x] 15. Script: `lz-v29-craft` (ECG, palette, filter, toasts) and the `cmdpalette` drawer id.
 - [x] 16. Tests: `v29-ui-craft.test.ts`, updates to tests that asserted 276 or 2,179+.
 - [x] 17. E2E: UI Craft checks at 1366x768 and 1920x1080.
-- [x] 18. Docs: `#badgeTests`, README and hero banner counts, then tsc, vitest, e2e, temp-file cleanup.
+- [x] 18. Docs: `#badgeTests`, README and hero banner counts, then tsc, vitest, e2e, temp-file cleanup.- [x] 19. Impact spec: I1 to I5 recorded here (no Spec 41).
+- [x] 20. Crew card: Render dashboard href, README live URLs.
+- [x] 21. Tab 1: `#legacyIn` drop zone, `#legacyDropOverlay`, `Load .js` picker, toast.
+- [x] 22. Tab 1: `#offscriptDiagCard` run guard (empty, oversize, modern TS/ESM, syntax error).
+- [x] 23. `docs/cli-demo.svg` and README embed.
+- [x] 24. Tests: `v29-impact-polish.test.ts`, updates to count assertions.
+- [x] 25. E2E: impact checks, final counts sync, tsc, vitest, e2e, temp-file cleanup.

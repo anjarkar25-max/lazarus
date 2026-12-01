@@ -43,7 +43,7 @@ describe("UI Craft constraints on the page", () => {
     expect(region("lz-v29-craft")).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|https?:\/\//);
     expect(html).toContain("Files in the bundle (");
     expect(html).toContain('<pre id="modernOut">// Modernized code will appear here after parity verification</pre>');
-    expect(html).not.toMatch(/(?:src|href)="https?:\/\/(?!github\.com\/anjarkar25-max\/lazarus-kiro-crew")/);
+    expect(html).not.toMatch(/(?:src|href)="https?:\/\/(?!github\.com\/anjarkar25-max\/lazarus-kiro-crew"|lazarus-kiro-crew\.onrender\.com")/);
     expect(fs.existsSync(nodePath.join(root, ".kiro", "specs", "v29-ui-craft-polish"))).toBe(false);
   });
   it("keeps the three Tab 3 locks byte-identical with the new CSS in its own section before the Red-Team block", () => {
@@ -345,7 +345,7 @@ describe("Kiro Crew card (#kiroCrewCard)", () => {
     expect(badge).not.toBeNull();
     expect(card()).toContain("<li>304 tests</li>");
     expect(card()).toContain(`<li>${(Number(badge?.[1]) + 304).toLocaleString("en-US")} combined verified tests</li>`);
-    expect(card()).toContain('<a class="v29c-launch" id="kiroCrewLaunch" href="&lt;PASTE_CREW_RENDER_URL&gt;" target="_blank" rel="noopener noreferrer">Launch Live Crew Dashboard &#8599;</a>');
+    expect(card()).toContain('<a class="v29c-launch" id="kiroCrewLaunch" href="https://lazarus-kiro-crew.onrender.com" target="_blank" rel="noopener noreferrer">Launch Live Crew Dashboard &#8599;</a>');
     expect(card()).not.toContain("276 tests");
   });
 });

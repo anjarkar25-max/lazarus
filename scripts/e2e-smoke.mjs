@@ -1666,7 +1666,7 @@ async function main() {
         const crew = await evaluate(`(() => { const c = document.getElementById("kiroCrewCard"), a = document.getElementById("kiroCrewLaunch"); return { items: [...c.querySelectorAll("li")].map((x) => x.textContent), text: a.textContent, href: a.getAttribute("href"), target: a.getAttribute("target"), rel: a.getAttribute("rel"), tests: document.getElementById("badgeTests").textContent }; })()`);
         const vitest = Number(String(crew.tests).replace(/[^\d]/g, ""));
         check(crew.items[0] === "304 tests" && crew.items[crew.items.length - 1] === `${(vitest + 304).toLocaleString("en-US")} combined verified tests`, `the crew card tallies: ${JSON.stringify(crew)}`);
-        check(crew.text === "Launch Live Crew Dashboard \u2197" && crew.target === "_blank" && crew.rel === "noopener noreferrer" && crew.href === "<PASTE_CREW_RENDER_URL>", `the crew dashboard link: ${JSON.stringify(crew)}`);
+        check(crew.text === "Launch Live Crew Dashboard \u2197" && crew.target === "_blank" && crew.rel === "noopener noreferrer" && crew.href === "https://lazarus-kiro-crew.onrender.com", `the crew dashboard link: ${JSON.stringify(crew)}`);
         await key("Escape", "Escape", 27);
         await waitFor(`document.getElementById("dnaDrawer").hidden`, "Escape to close the drawer", 5_000);
         check((await evaluate(`document.getElementById("modernOut").textContent`)) === before, "#modernOut text changed");
@@ -1677,6 +1677,98 @@ async function main() {
           const h = await evaluate(`(() => { const x = document.querySelector(".studio-header").getBoundingClientRect(); return Math.round(x.height); })()`);
           check(l.scrollWidth <= l.vw && l.offenders.length === 0 && h <= 90, `${tab} overflow or header wrap at ${vp.width}x${vp.height}: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")} header ${h}`);
         }
+      });
+    }
+    // ---- V29 Impact Polish: live crew link, drag-and-drop .js, off-script diagnostic shield, Tab 3 locks ----
+    await step("Impact Polish: Tab 3 locks stay byte-identical, no new tab, no new URL or fetch( outside the allowed set", async () => {
+      const crypto = await import("node:crypto");
+      const page = fs.readFileSync(nodePath.join(root, "public", "index.html"), "utf8").replace(/\r\n/g, "\n");
+      const between = (a, b) => { const i = page.indexOf(a); const j = page.indexOf(b, i + a.length); return page.slice(i, j); };
+      const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+      check(sha(between("/* ---- Red-Team Lab", "\n/* ----")) === "e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f", "the Red-Team CSS changed");
+      check(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"')) === "31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1", "the Red-Team markup changed");
+      const script = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+      check(sha(script) === "3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633", "the Red-Team script changed");
+      check(!between("/* lz-v20:start */", "/* lz-v20:end */").includes("fetch("), "lz-v20 must stay free of fetch(");
+      check(page.split("\n").filter((l) => /redteam/i.test(l)).length === 10, "the number of lines mentioning redteam changed");
+      const hrefs = [...page.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)].map((m) => m[1]);
+      check(hrefs.every((h) => h === "https://github.com/anjarkar25-max/lazarus-kiro-crew" || h === "https://lazarus-kiro-crew.onrender.com"), `unexpected external URL: ${hrefs.join(", ")}`);
+      check(page.indexOf("/* ---- V29 Impact Polish ---- */") > page.indexOf("/* ---- V29 UI Craft ---- */") && page.indexOf("/* ---- V29 Impact Polish ---- */") < page.indexOf("/* ---- Red-Team Lab"), "the Impact CSS must be its own section before the Red-Team block");
+      check((await evaluate(`document.querySelectorAll("[data-studio-tab]").length`)) === 3, "the Studio must keep exactly 3 tabs");
+    });
+    for (const vp of VIEWPORTS) {
+      await step(`Impact Polish ${vp.width}x${vp.height}: crew link, off-script cards, drag-and-drop, clean recovery`, async () => {
+        await load(vp);
+        const SAMPLE = "var half = (n / 2) | 0; half;";
+        const setCode = (text) => evaluate(`(() => { const e = document.getElementById("legacyCode"); e.value = ${JSON.stringify(text)}; e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+        const card = () => evaluate(`(() => { const c = document.getElementById("offscriptDiagCard"); return { hidden: c.hidden, title: document.getElementById("offscriptDiagTitle").textContent, text: c.textContent, tone: c.getAttribute("data-tone"), runs: window.__e2e.starts, results: window.__e2e.results.length, runBtn: document.getElementById("runBtn").disabled, badge: document.getElementById("parityBadge").textContent }; })()`);
+        const before = await evaluate(`document.getElementById("modernOut").textContent`);
+        // Crew link
+        await evaluate(`document.getElementById("dnaBtn").click(); true`);
+        await waitFor(`!document.getElementById("dnaDrawer").hidden`, "the Kiro DNA drawer", 10_000);
+        const crew = await evaluate(`(() => { const a = document.getElementById("kiroCrewLaunch"), g = document.querySelector('#kiroCrewCard a.v29-repo'); return { href: a.getAttribute("href"), target: a.target, rel: a.rel, repo: g && g.getAttribute("href"), items: [...document.querySelectorAll("#kiroCrewCard li")].map((x) => x.textContent), tests: document.getElementById("badgeTests").textContent }; })()`);
+        const vitest = Number(String(crew.tests).replace(/[^\d]/g, ""));
+        check(crew.href === "https://lazarus-kiro-crew.onrender.com" && crew.target === "_blank" && crew.rel === "noopener noreferrer", `the crew dashboard link: ${JSON.stringify(crew)}`);
+        check(crew.repo === "https://github.com/anjarkar25-max/lazarus-kiro-crew" && crew.items[0] === "304 tests" && crew.items[crew.items.length - 1] === `${(vitest + 304).toLocaleString("en-US")} combined verified tests`, `the crew card: ${JSON.stringify(crew)}`);
+        await key("Escape", "Escape", 27);
+        await waitFor(`document.getElementById("dnaDrawer").hidden`, "Escape to close the drawer", 5_000);
+        // Hidden by default, no run started by any off-script case
+        check((await card()).hidden === true, "#offscriptDiagCard must be hidden by default");
+        // Empty and whitespace-only
+        for (const blank of ["", "  \n\t  "]) {
+          await setCode(blank);
+          await evaluate(`document.getElementById("runBtn").click(); true`);
+          const c = await card();
+          check(!c.hidden && /Nothing to resurrect/.test(c.title) && /Run 30-Sec Flagship Demo/.test(c.text) && /drop a \.js file/.test(c.text) && c.results === 0 && c.runBtn === false && c.badge !== "RUNNING...", `the empty-input card: ${JSON.stringify(c)}`);
+        }
+        // Syntax error with line and column
+        await setCode("var a = 1;\nfunction broken( {\n");
+        await evaluate(`document.getElementById("runBtn").click(); true`);
+        await waitFor(`/syntax error/i.test(document.getElementById("offscriptDiagTitle").textContent)`, "the syntax-error card", 10_000);
+        const syn = await card();
+        check(!syn.hidden && /line 2, column \d+/.test(syn.title) && !/\bat\s+\S+\s+\(|stack/i.test(syn.text) && syn.results === 0 && syn.runBtn === false, `the syntax-error card: ${JSON.stringify(syn)}`);
+        // Modern TypeScript blocks calmly
+        await setCode("interface Point { x: number }\nexport const origin: Point = { x: 0 };");
+        await evaluate(`document.getElementById("runBtn").click(); true`);
+        await waitFor(`/already uses modern/.test(document.getElementById("offscriptDiagTitle").textContent)`, "the modern TypeScript card", 10_000);
+        const ts = await card();
+        check(ts.tone === "info" && /interface/.test(ts.text) && /Audit checks that still apply/.test(ts.text) && ts.results === 0, `the TypeScript card: ${JSON.stringify(ts)}`);
+        // Oversized paste
+        const t0 = Date.now();
+        await setCode("var x = 1;\n".repeat(7000));
+        await evaluate(`document.getElementById("runBtn").click(); true`);
+        const big = await card();
+        check(/64 KB/.test(big.title) && big.tone === "warn" && big.results === 0 && Date.now() - t0 < 5_000, `the size-limit card: ${JSON.stringify(big)}`);
+        // Dropped files: overlay, load, toast, rejections
+        const drop = (name, content, bytes) => evaluate(`(() => { const dt = new DataTransfer(); dt.items.add(new File([${bytes ? "new Uint8Array([0, 1, 2, 0, 255])" : JSON.stringify(content)}], ${JSON.stringify(name)}, ${bytes ? "{ type: 'application/octet-stream' }" : "{ type: 'text/javascript' }"})); const z = document.getElementById("legacyIn"); const o = document.getElementById("legacyDropOverlay"); z.dispatchEvent(new DragEvent("dragenter", { dataTransfer: dt, bubbles: true, cancelable: true })); z.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true })); const shown = !o.hidden && o.textContent.includes("Drop legacy .js / .cjs file to resurrect"); z.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true })); return { shown, hiddenAfter: o.hidden }; })()`);
+        const d1 = await drop("legacy-int-halve.cjs", SAMPLE, false);
+        check(d1.shown && d1.hiddenAfter, `the drop overlay: ${JSON.stringify(d1)}`);
+        await waitFor(`document.getElementById("legacyCode").value === ${JSON.stringify(SAMPLE)}`, "the dropped file text in the editor", 5_000);
+        await waitFor(`[...document.querySelectorAll("#toastStack .v29c-toast")].some((t) => t.textContent === "Loaded legacy-int-halve.cjs")`, "the Loaded toast", 5_000);
+        check((await evaluate(`document.getElementById("modName").value`)) === "legacy-int-halve" && (await card()).hidden === true, "the file name was not applied or the card stayed after a load");
+        await drop("blob.js", "", true);
+        await waitFor(`/Could not load blob\\.js/.test(document.getElementById("offscriptDiagTitle").textContent)`, "the rejected-binary card", 5_000);
+        check((await evaluate(`document.getElementById("legacyCode").value`)) === SAMPLE, "a rejected drop changed the editor");
+        await drop("notes.txt", "hello", false);
+        await waitFor(`/Could not load notes\\.txt/.test(document.getElementById("offscriptDiagTitle").textContent)`, "the rejected-extension card", 5_000);
+        await drop("huge.js", "var a = 1;\n".repeat(7000), false);
+        await waitFor(`/Could not load huge\\.js/.test(document.getElementById("offscriptDiagTitle").textContent) && /64 KB/.test(document.getElementById("offscriptDiagBody").textContent)`, "the rejected-oversize card", 5_000);
+        // Clean recovery on a valid resurrection, with the same modern output as ever
+        await evaluate(`document.getElementById("runBtn").click(); true`);
+        await waitFor(`window.__e2e.results.some((r) => r.success)`, "a valid resurrection after the off-script cards", 90_000);
+        const ok = await card();
+        check(ok.hidden === true && ok.badge === "100% PARITY PROVEN", `the card did not dismiss on a valid run: ${JSON.stringify(ok)}`);
+        const modern = await evaluate(`document.getElementById("modernOut").textContent`);
+        check(modern !== before && modern.trim().length > 0, "#modernOut did not receive the resurrected code");
+        // Layout: one header row, no overflow
+        for (const tab of ["single", "graph", "redteam"]) {
+          await evaluate(`document.querySelector('[data-studio-tab="${tab}"]').click(); true`);
+          await sleep(150);
+          const l = await evaluate(LAYOUT);
+          const h = await evaluate(`Math.round(document.querySelector(".studio-header").getBoundingClientRect().height)`);
+          check(l.scrollWidth <= l.vw && l.offenders.length === 0 && h <= 90, `${tab} overflow or header wrap at ${vp.width}x${vp.height}: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")} header ${h}`);
+        }
+        await evaluate(`document.querySelector('[data-studio-tab="single"]').click(); true`);
       });
     }
     // ---- 6. Final layout sweep with the results on screen ----

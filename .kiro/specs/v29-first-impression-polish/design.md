@@ -1,4 +1,4 @@
-﻿# Design: V29 First-Impression Polish
+# Design: V29 First-Impression Polish
 ## Files
 | File | Change |
 | --- | --- |
@@ -38,4 +38,10 @@ Static markup under `#kiroDnaArchSvg` plus a copy button wired in `lz-v29`. The 
 - Forensic groups: `security` (`#covChipRow`, `#redosRow`, `#purityDetail`, `#certCard`, `#bundlePanel`), `parity` (`#proofStrip`, `#mutCard`, `#probeCard`), `ai` (`#causalStrip`, `#shrinkWaterfall`, `#healingMatrix`, `#trapCard`), `time` (`#xrayBar`, `#legacyDiffBlock`). Each wrapped in a `display: contents` div so layout is unchanged; `.v29c-group[hidden] { display: none !important; }`.
 - Toasts hook into existing buttons with capture-free `click` listeners that run after the original handlers (copy buttons, scorecard modal buttons, permalink, gate copy), so no existing handler is edited.
 - Palette actions call `.click()` on existing controls: `#tourBtn`, `#arenaBtn`, `#sarifBtn`, `#dnaBtn`, `#downloadScorecardBtn`, `#targetSwitch [data-view="diff"]`, `[data-studio-tab]`, and for specimens either `#presetSelect` options or `#classicChips` chips.
-- Header fit: the keycap button is `padding: 4px 8px` in the V29 UI Craft section, and the long tour label is not changed. The e2e asserts the header does not wrap and nothing passes the right edge.
+- Header fit: the keycap button is `padding: 4px 8px` in the V29 UI Craft section, and the long tour label is not changed. The e2e asserts the header does not wrap and nothing passes the right edge.## Impact & Off-Script Polish design
+- `public/index.html` only (no server change: `/api/scan` already returns `parsed` and `parseError` from acorn, which includes `(line:col)`), plus `docs/cli-demo.svg`, README, tests and e2e. One CSS section, one `lz-v29-impact` script after `lz-v29-craft`.
+- Pure logic sits in `/* lz-impact-core:start */ ... end` so tests run it in `node:vm`: `classifyInput(text)` returns `empty | oversize | modern | code`, `modernSignals(text)`, `auditHints(text)`, `parseLocation(message)` and `checkFile(name, text)`.
+- Run guard: a capture-phase `click` listener on `#runBtn` runs before the existing bubble listener. For a blocked input it calls `stopImmediatePropagation()` and shows the card. For code that needs the parser it stops the click, awaits `/api/scan`, then re-dispatches `runBtn.click()` with a one-shot bypass flag.
+- Drop: `dragenter`/`dragover` on `#legacyIn` call `preventDefault()` only when `dataTransfer.types` contains `Files`. A depth counter handles child enter/leave. `FileReader` is replaced by `File.text()`.
+- Toasts use `window.LazarusCraft.toast`. The overlay is `position: absolute` inside `#legacyIn` (`position: relative`), `pointer-events: none`, so it never moves layout.
+- The load button sits in a new row above the textarea, inside `#legacyIn`, so the header and Tab 3 are untouched.
