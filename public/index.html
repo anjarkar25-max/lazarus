@@ -970,6 +970,9 @@ button.xray-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px currentColor; font
 .deck-col { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .deck-col > .cert, .deck-col > .mut-card, .deck-col > .probe-card, .deck-col > #bundlePanel { margin-top: 0 !important; }
 @media (max-width: 1100px) { .deck-grid { grid-template-columns: 1fr; } }
+/* Collapse to one full-width column while the left column has nothing to show (no empty bordered box, no blank half) */
+.deck-col:has(> .cert:empty):has(.mut-card[hidden]):not(:has(.cert:not(:empty))) { display: none; }
+.deck-grid:has(> .deck-col:first-child > .cert:empty):has(.mut-card[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .verify-deck .diff-view { max-height: 420px; }
 .pr-summary-btn { background: #1e1b4b; color: #e9d5ff; border: 1px solid var(--violet); padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; }
 .pr-summary-btn.done { border-color: var(--emerald); color: var(--emerald); }
@@ -1736,7 +1739,6 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
                       <button id="copyLinkBtn" type="button" class="link-btn" title="Copy a link that opens this exact specimen (code + name in the URL hash, max 4 KB)">COPY LAB LINK</button>
                     </div>
                 </details>
-              </div>
               </div>
             </div>
             <div class="badge-preview" id="badgePreview" role="status" aria-live="polite" hidden></div>
