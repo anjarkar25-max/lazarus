@@ -4937,7 +4937,7 @@ describe("V22 Migration Wave Plan strip, Benchmark Arena drawer and the legacyBu
       expect(html).toContain('<button type="button" class="hdr-btn" id="arenaBtn" aria-haspopup="dialog" aria-controls="arenaDrawer" aria-expanded="false"');
       expect(html).toContain('<aside class="dna-drawer" id="arenaDrawer" role="dialog" aria-modal="true" aria-labelledby="arenaTitle" hidden>');
       expect(html).toContain('<div class="dna-scrim" id="arenaScrim" hidden></div>');
-      expect(html).toContain('const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer", scorecard: "scorecardModal" };');
+      expect(html).toContain('const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer", scorecard: "scorecardModal", cmdpalette: "cmdPaletteModal" };');
       expect(html).toContain('mgr.register("arena"');
       for (const text of ["Benchmark Arena", "Run Live Suite", "Export JSON", "Export CSV"]) expect(html).toContain(text);
       expect([...html.matchAll(/role="tab"/g)]).toHaveLength(3);

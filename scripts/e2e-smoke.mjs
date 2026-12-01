@@ -1563,7 +1563,8 @@ async function main() {
         await evaluate("document.getElementById('kiroCrewCard').scrollIntoView(); true");
         const c = await evaluate("(() => { const card = document.getElementById('kiroCrewCard'), dr = document.getElementById('dnaDrawer'), r = card.getBoundingClientRect(), d = dr.getBoundingClientRect(); const a = card.querySelector('a.v29-repo'); return { prev: card.previousElementSibling && card.previousElementSibling.id, inside: dr.contains(card) && r.width > 100 && r.left >= d.left && r.right <= d.right + 1, href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'), items: [...card.querySelectorAll('li')].map((x) => x.textContent), cmd: document.getElementById('kiroCrewInstall').textContent, ext: document.querySelectorAll('#kiroCrewCard img, #kiroCrewCard link, #kiroCrewCard script').length }; })()");
         check(c.inside && c.href === "https://github.com/anjarkar25-max/lazarus-kiro-crew" && c.target === "_blank" && c.rel === "noopener noreferrer", "the crew card link: " + JSON.stringify(c));
-        check(c.items.join("|") === "276 tests|10 specimens|Fail-closed PreToolUse Hook (LAZ001\u2013LAZ013)|Cross-Session Crew Memory|Signed Audit Ledger|2,179+ combined verified tests" && c.ext === 0, "the crew card specs: " + JSON.stringify(c.items));
+        const vitestCount = Number(String(await evaluate("document.getElementById('badgeTests').textContent")).replace(/[^\d]/g, ""));
+        check(c.items.join("|") === "304 tests|10 specimens|Fail-closed PreToolUse Hook (LAZ001\u2013LAZ013)|Cross-Session Crew Memory|Signed Audit Ledger|" + (vitestCount + 304).toLocaleString("en-US") + " combined verified tests" && c.ext === 0, "the crew card specs: " + JSON.stringify(c.items));
         check(c.cmd === "kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main", "the install command: " + c.cmd);
         const order = await evaluate("(() => { const svg = document.getElementById('kiroDnaArchSvg'), card = document.getElementById('kiroCrewCard'); return svg.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING ? (card.getBoundingClientRect().top >= svg.getBoundingClientRect().bottom - 1 || card.offsetTop > svg.offsetTop) : false; })()");
         check(order === true, "the crew card is not below #kiroDnaArchSvg");
@@ -1571,6 +1572,111 @@ async function main() {
         await waitFor("/^(Copied|Copy failed)$/.test(document.getElementById('kiroCrewCopy').textContent)", "the install copy feedback", 5_000);
         await key("Escape", "Escape", 27);
         await waitFor("document.getElementById('dnaDrawer').hidden", "Escape to close the drawer", 5_000);
+      });
+    }
+    // ---- V29 UI Craft: Neural ECG rail, command palette, forensic filter, toasts, crew dashboard link ----
+    await step("UI Craft: Tab 3 locks stay byte-identical, no new tab, no fetch( or URL in the new script", async () => {
+      const crypto = await import("node:crypto");
+      const page = fs.readFileSync(nodePath.join(root, "public", "index.html"), "utf8").replace(/\r\n/g, "\n");
+      const between = (a, b) => { const i = page.indexOf(a); const j = page.indexOf(b, i + a.length); return page.slice(i, j); };
+      const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+      check(sha(between("/* ---- Red-Team Lab", "\n/* ----")) === "e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f", "the Red-Team CSS changed");
+      check(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"')) === "31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1", "the Red-Team markup changed");
+      const script = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+      check(sha(script) === "3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633", "the Red-Team script changed");
+      check(!/fetch\(|XMLHttpRequest|https?:\/\//.test(between("/* lz-v29-craft:start */", "/* lz-v29-craft:end */")), "lz-v29-craft must make no network call and hold no URL");
+      check(!between("/* lz-v20:start */", "/* lz-v20:end */").includes("fetch("), "lz-v20 must stay free of fetch(");
+      check(page.indexOf("/* ---- V29 UI Craft ---- */") > 0 && page.indexOf("/* ---- V29 UI Craft ---- */") < page.indexOf("/* ---- Red-Team Lab"), "the UI Craft CSS must be its own section before the Red-Team block");
+      check((await evaluate(`document.querySelectorAll("[data-studio-tab]").length`)) === 3, "the Studio must keep exactly 3 tabs");
+      check((await evaluate(`document.getElementById("badgeSpecs").textContent`)) === `${SPEC_COUNT} Kiro Specs` && SPEC_COUNT === 40, "#badgeSpecs must read 40 Kiro Specs");
+    });
+    for (const vp of VIEWPORTS) {
+      await step(`UI Craft: header row, Neural ECG rail, Ctrl+K palette and toasts at ${vp.width}x${vp.height}`, async () => {
+        await load(vp);
+        const hdr = await evaluate(`(() => { const h = document.querySelector(".studio-header"); const hr = h.getBoundingClientRect(); const kids = [...h.children].map((c) => Math.round(c.getBoundingClientRect().right)); const centers = [...document.querySelectorAll(".tour-controls > *")].filter((b) => b.getClientRects().length).map((b) => { const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }); const k = document.getElementById("cmdPaletteBtn"), kr = k.getBoundingClientRect(); return { h: Math.round(hr.height), maxRight: Math.max(...kids), vw: innerWidth, spread: Math.max(...centers) - Math.min(...centers), btnText: k.textContent.trim(), btnIn: kr.width > 20 && kr.left >= 0 && kr.right <= innerWidth, sw: document.documentElement.scrollWidth }; })()`);
+        check(hdr.h <= 90 && hdr.spread <= 8, `the header wrapped: ${JSON.stringify(hdr)}`);
+        check(hdr.maxRight <= hdr.vw && hdr.sw <= hdr.vw && hdr.btnIn && hdr.btnText === "\u2318K", `the header overflows or lacks the keycap: ${JSON.stringify(hdr)}`);
+        const idle = await evaluate(`(() => { const r = document.getElementById("neuralEcgRail"), d = document.getElementById("verifyDeck"); const rr = r.getBoundingClientRect(); return { phase: r.getAttribute("data-phase"), above: rr.bottom <= d.getBoundingClientRect().top + 1, w: Math.round(rr.width), h: Math.round(rr.height), inside: rr.right <= innerWidth, order: [...r.querySelectorAll(".v29c-stage b")].map((b) => b.textContent).join("|"), svg: r.querySelectorAll("svg.v29c-ecg").length, status: document.getElementById("ecgStatus").textContent, glass: getComputedStyle(r).backdropFilter }; })()`);
+        check(idle.phase === "idle" && idle.above && idle.w > 300 && idle.h > 30 && idle.h < 90 && idle.inside && idle.svg === 1, `the ECG rail: ${JSON.stringify(idle)}`);
+        check(idle.order === "Archaeologist|Architect|Exorcist|Necromancer" && idle.status === "STANDBY" && /blur/.test(idle.glass), `the ECG rail content: ${JSON.stringify(idle)}`);
+        // Ctrl+K opens the palette
+        await evaluate(`document.body.focus(); true`);
+        await key("k", "KeyK", 75, 2);
+        await waitFor(`!document.getElementById("cmdPaletteModal").hidden`, "Ctrl+K to open the palette", 5_000);
+        const open = await evaluate(`(() => { const m = document.getElementById("cmdPaletteModal"), r = m.getBoundingClientRect(); return { focus: document.activeElement.id, scrim: !document.getElementById("cmdPaletteScrim").hidden, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, rows: document.querySelectorAll("#cmdPaletteList .v29c-opt").length, titles: [...document.querySelectorAll("#cmdPaletteList .v29c-group-title")].map((t) => t.textContent).join("|"), expanded: document.getElementById("cmdPaletteBtn").getAttribute("aria-expanded"), drawers: [...document.querySelectorAll(".dna-drawer")].filter((x) => !x.hidden).length }; })()`);
+        check(open.focus === "cmdPaletteInput" && open.scrim && open.inside && open.rows === 15 && open.expanded === "true" && open.drawers === 0, `the palette after Ctrl+K: ${JSON.stringify(open)}`);
+        check(open.titles === "Specimens|Drawers & Modals|Tabs", `the palette groups: ${open.titles}`);
+        await key("Escape", "Escape", 27);
+        await waitFor(`document.getElementById("cmdPaletteModal").hidden && document.getElementById("cmdPaletteScrim").hidden`, "Escape to close the palette", 5_000);
+        check((await evaluate(`document.activeElement.id`)) === "cmdPaletteBtn", "focus did not return to #cmdPaletteBtn after Escape");
+        // The keycap button opens it, the filter and the arrow keys run an action
+        await evaluate(`document.getElementById("cmdPaletteBtn").focus(); document.getElementById("cmdPaletteBtn").click(); true`);
+        await waitFor(`!document.getElementById("cmdPaletteModal").hidden`, "the keycap button to open the palette", 5_000);
+        await evaluate(`(() => { const i = document.getElementById("cmdPaletteInput"); i.value = "dependency"; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+        check((await evaluate(`[...document.querySelectorAll("#cmdPaletteList .v29c-opt")].map((o) => o.getAttribute("data-action")).join()`)) === "tab:2", "the fuzzy filter did not narrow to Tab 2");
+        await key("Enter", "Enter", 13);
+        await waitFor(`document.getElementById("cmdPaletteModal").hidden && document.getElementById("tab-graph").getAttribute("aria-selected") === "true"`, "Enter to switch to Tab 2", 5_000);
+        const t1 = await evaluate(`(() => { const s = document.getElementById("toastStack"), t = s.firstElementChild, r = s.getBoundingClientRect(), cs = getComputedStyle(s); return { text: t && t.textContent, tone: t && t.getAttribute("data-tone"), pe: cs.pointerEvents, pos: cs.position, live: s.getAttribute("aria-live"), left: Math.round(r.left), inside: r.bottom <= innerHeight + 1 && r.right <= innerWidth, blur: t && getComputedStyle(t).backdropFilter }; })()`);
+        check(t1.text === "Tab 2 \u00B7 Dependency Graph" && t1.tone === "violet" && t1.pe === "none" && t1.pos === "fixed" && t1.live === "polite" && t1.left <= 20 && t1.inside && /blur/.test(t1.blur), `the palette toast: ${JSON.stringify(t1)}`);
+        await evaluate(`document.getElementById("tab-single").click(); true`);
+        // Tab and Shift+Tab stay inside the open palette
+        await key("k", "KeyK", 75, 2);
+        await waitFor(`!document.getElementById("cmdPaletteModal").hidden`, "the palette to reopen", 5_000);
+        await key("Tab", "Tab", 9);
+        check((await evaluate(`document.getElementById("cmdPaletteModal").contains(document.activeElement)`)) === true, "Tab left the palette");
+        await evaluate(`document.getElementById("cmdPaletteScrim").click(); true`);
+        check((await evaluate(`document.getElementById("cmdPaletteModal").hidden`)) === true, "the scrim did not close the palette");
+        await evaluate(`document.getElementById("cmdPaletteBtn").click(); true`);
+        await evaluate(`document.getElementById("cmdPaletteClose").click(); true`);
+        check((await evaluate(`document.getElementById("cmdPaletteModal").hidden`)) === true, "Close did not close the palette");
+        // Specimen action loads the preset
+        await evaluate(`document.getElementById("cmdPaletteBtn").click(); (() => { const i = document.getElementById("cmdPaletteInput"); i.value = "legacyBufferPacket"; i.dispatchEvent(new Event("input", { bubbles: true })); })(); true`);
+        await key("Enter", "Enter", 13);
+        await waitFor(`document.getElementById("presetSelect").value === "legacyBufferPacket" && document.getElementById("modName").value === "legacyBufferPacket"`, "the specimen to load from the palette", 5_000);
+        // A real resurrection drives the rail to ALIVE
+        await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+        await waitFor(`document.getElementById("neuralEcgRail").getAttribute("data-phase") === "running"`, "the rail to start running", 10_000);
+        await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success)`, "the stringHash32 result", 90_000);
+        await waitFor(`document.getElementById("ecgStatus").textContent === "ALIVE \u00B7 0 Drift"`, "the rail to reach ALIVE", 10_000);
+        const alive = await evaluate(`(() => { const r = document.getElementById("neuralEcgRail"); return { lit: r.getAttribute("data-lit"), meta: document.getElementById("ecgMeta").textContent, labels: ["archaeologist", "architect", "exorcist", "necromancer"].map((a) => document.getElementById("ecgLabel-" + a).textContent).join("|"), states: [...r.querySelectorAll(".v29c-stage")].map((s) => s.getAttribute("data-state")).join(), text: r.textContent, pill: getComputedStyle(document.getElementById("ecgStatus").parentElement).color }; })()`);
+        check(alive.lit === "4" && /^\d+ ms \u00B7 \d+ checks$/.test(alive.meta) && alive.labels === "AST Parsed|Object.is Fuzzing|CVEs Exorcised|Ed25519 Signed" && alive.states === "done,done,done,done" && alive.text.includes("ALIVE \u00B7 0 Drift"), `the settled rail: ${JSON.stringify(alive)}`);
+        // Forensic filter
+        const before = await evaluate(`document.getElementById("modernOut").textContent`);
+        const f0 = await evaluate(`(() => { const b = document.getElementById("forensicFilterBar"); return { pressed: [...b.querySelectorAll("[data-filter]")].map((x) => x.getAttribute("data-filter") + ":" + x.getAttribute("aria-pressed")).join(), hidden: [...document.querySelectorAll("[data-fgroup]")].filter((g) => g.hidden).length, labels: [...b.querySelectorAll("[data-filter]")].map((x) => x.textContent).join("|"), above: b.getBoundingClientRect().bottom <= document.querySelector(".deck-wide").getBoundingClientRect().top + 1 }; })()`);
+        check(f0.pressed === "all:true,security:false,parity:false,ai:false,time:false" && f0.hidden === 0 && f0.labels === "All Proofs|Security & CVEs|Parity & Fuzz|AI vs Lazarus|Time-Travel" && f0.above, `the filter default: ${JSON.stringify(f0)}`);
+        const probeId = "probeCard";
+        for (const [filter, shown, hiddenIds] of [["security", "certCard", ["probeCard", "mutCard"]], ["parity", "probeCard", ["certCard"]], ["ai", null, ["certCard", "probeCard"]], ["time", null, ["certCard", "probeCard"]]]) {
+          await evaluate(`document.querySelector('#forensicFilterBar [data-filter="${filter}"]').click(); true`);
+          const r = await evaluate(`(() => ({ active: document.getElementById("forensicFilterBar").getAttribute("data-active"), shown: ${JSON.stringify(shown)} ? !document.getElementById(${JSON.stringify(shown)}).closest("[data-fgroup]").hidden && !document.getElementById(${JSON.stringify(shown)}).hidden : null, hidden: ${JSON.stringify(hiddenIds)}.map((id) => { const e = document.getElementById(id); return e.hidden || (e.closest("[data-fgroup]") ? e.closest("[data-fgroup]").hidden : false); }), visibleGroups: [...document.querySelectorAll("[data-fgroup]")].filter((g) => !g.hidden).map((g) => g.getAttribute("data-fgroup")).filter((v, i, a) => a.indexOf(v) === i).join(), modern: document.getElementById("modernOut").textContent }))()`);
+          check(r.active === filter && r.hidden.every((x) => x === true) && (r.shown === null || r.shown === true) && r.visibleGroups === filter && r.modern === before, `the ${filter} filter: ${JSON.stringify(r)}`);
+        }
+        void probeId;
+        await evaluate(`document.querySelector('#forensicFilterBar [data-filter="all"]').click(); true`);
+        const back = await evaluate(`({ hidden: [...document.querySelectorAll("[data-fgroup]")].filter((g) => g.hidden).length, pressed: document.querySelector('#forensicFilterBar [aria-pressed="true"]').getAttribute("data-filter"), modern: document.getElementById("modernOut").textContent })`);
+        check(back.hidden === 0 && back.pressed === "all" && back.modern === before, `All Proofs did not restore: ${JSON.stringify(back)}`);
+        // Toast on a key action: the permalink copy
+        await evaluate(`document.querySelector('#forensicFilterBar [data-filter="security"]').click(); true`);
+        await evaluate(`document.getElementById("copyProofLinkBtn").click(); true`);
+        await waitFor(`[...document.querySelectorAll("#toastStack .v29c-toast")].some((t) => /permalink copied/.test(t.textContent))`, "the permalink toast", 5_000);
+        await waitFor(`document.querySelectorAll("#toastStack .v29c-toast").length === 0`, "the toast to dismiss itself", 6_000);
+        await evaluate(`document.querySelector('#forensicFilterBar [data-filter="all"]').click(); true`);
+        // Crew card
+        await evaluate(`document.getElementById("dnaBtn").click(); true`);
+        await waitFor(`!document.getElementById("dnaDrawer").hidden`, "the Kiro DNA drawer", 10_000);
+        const crew = await evaluate(`(() => { const c = document.getElementById("kiroCrewCard"), a = document.getElementById("kiroCrewLaunch"); return { items: [...c.querySelectorAll("li")].map((x) => x.textContent), text: a.textContent, href: a.getAttribute("href"), target: a.getAttribute("target"), rel: a.getAttribute("rel"), tests: document.getElementById("badgeTests").textContent }; })()`);
+        const vitest = Number(String(crew.tests).replace(/[^\d]/g, ""));
+        check(crew.items[0] === "304 tests" && crew.items[crew.items.length - 1] === `${(vitest + 304).toLocaleString("en-US")} combined verified tests`, `the crew card tallies: ${JSON.stringify(crew)}`);
+        check(crew.text === "Launch Live Crew Dashboard \u2197" && crew.target === "_blank" && crew.rel === "noopener noreferrer" && crew.href === "<PASTE_CREW_RENDER_URL>", `the crew dashboard link: ${JSON.stringify(crew)}`);
+        await key("Escape", "Escape", 27);
+        await waitFor(`document.getElementById("dnaDrawer").hidden`, "Escape to close the drawer", 5_000);
+        check((await evaluate(`document.getElementById("modernOut").textContent`)) === before, "#modernOut text changed");
+        for (const tab of ["single", "graph", "redteam"]) {
+          await evaluate(`document.querySelector('[data-studio-tab="${tab}"]').click(); true`);
+          await sleep(150);
+          const l = await evaluate(LAYOUT);
+          const h = await evaluate(`(() => { const x = document.querySelector(".studio-header").getBoundingClientRect(); return Math.round(x.height); })()`);
+          check(l.scrollWidth <= l.vw && l.offenders.length === 0 && h <= 90, `${tab} overflow or header wrap at ${vp.width}x${vp.height}: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")} header ${h}`);
+        }
       });
     }
     // ---- 6. Final layout sweep with the results on screen ----

@@ -30,3 +30,12 @@ Static markup under `#kiroDnaArchSvg` plus a copy button wired in `lz-v29`. The 
 ## Final Showcase Polish
 - lz-v28: a `running` flag is set on `lazarus:run-start` and cleared on `lazarus:result` / `lazarus:run-end`; `buildDiff` shows the running message while it is set. The existing result listener re-renders the diff.
 - Static edits only: #kiroCrewCard list items, #badgeTests, README, docs/hero-banner.svg. Tab 3 and #modernOut are untouched.
+
+## UI Craft Polish design
+- `public/index.html` only, plus tests, e2e, README and `docs/hero-banner.svg`. One CSS section, `#neuralEcgRail`, `#forensicFilterBar`, `#cmdPaletteBtn`, `#cmdPaletteModal` with its scrim, `#toastStack`, one `lz-v29-craft` script after `lz-v29`, and `cmdpalette: "cmdPaletteModal"` added to the drawer manager `ids`.
+- Core logic is pure and sits in `/* lz-craft-core:start */ ... end` so tests run it in `node:vm`: `fuzzyScore`, `filterActions`, `stepIndex` (palette keyboard), `ecgReduce` (rail state) and `FILTERS`.
+- ECG state: `{ phase: idle|running|alive|drift|failed, lit: 0..4, startedAt, checks, ms }`. Lit count equals the number of distinct agents seen on `lazarus:crew`, so the sweep is monotonic left to right even though the server's agent order differs from the rail order.
+- Forensic groups: `security` (`#covChipRow`, `#redosRow`, `#purityDetail`, `#certCard`, `#bundlePanel`), `parity` (`#proofStrip`, `#mutCard`, `#probeCard`), `ai` (`#causalStrip`, `#shrinkWaterfall`, `#healingMatrix`, `#trapCard`), `time` (`#xrayBar`, `#legacyDiffBlock`). Each wrapped in a `display: contents` div so layout is unchanged; `.v29c-group[hidden] { display: none !important; }`.
+- Toasts hook into existing buttons with capture-free `click` listeners that run after the original handlers (copy buttons, scorecard modal buttons, permalink, gate copy), so no existing handler is edited.
+- Palette actions call `.click()` on existing controls: `#tourBtn`, `#arenaBtn`, `#sarifBtn`, `#dnaBtn`, `#downloadScorecardBtn`, `#targetSwitch [data-view="diff"]`, `[data-studio-tab]`, and for specimens either `#presetSelect` options or `#classicChips` chips.
+- Header fit: the keycap button is `padding: 4px 8px` in the V29 UI Craft section, and the long tour label is not changed. The e2e asserts the header does not wrap and nothing passes the right edge.

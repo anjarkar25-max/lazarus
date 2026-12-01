@@ -10,3 +10,11 @@
 - [x] 9. E2E: `scripts/e2e-smoke.mjs` V29 checks (500+ total).
 - [x] 10. Verify: `npx tsc --noEmit`, `npx vitest run`, `npm run test:e2e`, temp-file cleanup.
 - [x] 11. Final polish: Visual Diff running message, crew card 276 tests, docs/hero-banner.svg, README showcase, `showcase-polish.test.ts`, final verification.
+
+- [x] 12. UI Craft spec: C1 to C5 recorded here (no Spec 41).
+- [x] 13. CSS: one `/* ---- V29 UI Craft ---- */` section before Red-Team Lab.
+- [x] 14. Markup: `#neuralEcgRail`, `#forensicFilterBar` with `.v29c-group` wrappers, `#cmdPaletteBtn`, `#cmdPaletteModal`, `#toastStack`, crew card update.
+- [x] 15. Script: `lz-v29-craft` (ECG, palette, filter, toasts) and the `cmdpalette` drawer id.
+- [x] 16. Tests: `v29-ui-craft.test.ts`, updates to tests that asserted 276 or 2,179+.
+- [x] 17. E2E: UI Craft checks at 1366x768 and 1920x1080.
+- [x] 18. Docs: `#badgeTests`, README and hero banner counts, then tsc, vitest, e2e, temp-file cleanup.

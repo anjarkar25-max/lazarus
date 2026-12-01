@@ -741,6 +741,72 @@ body .target-switch button[aria-checked="true"]::after { padding: 1px 5px; font-
 .v29-install code { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #1e293b; border-radius: 8px; background: #05070d; color: #c4b5fd; font: 11px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .v29-steps { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .v29-cta button, .v29-actions button, .v29-copy { transition: none; } }
+/* ---- V29 UI Craft ---- */
+.v29c-rail { display: flex; align-items: center; gap: 12px; margin: 0 24px 12px; padding: 8px 14px; border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; background: linear-gradient(135deg, rgba(15, 23, 42, 0.82), rgba(11, 17, 32, 0.82)); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.07); }
+.v29c-rail-title { flex: none; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #94a3b8; }
+.v29c-track { position: relative; flex: 1; min-width: 0; height: 46px; }
+.v29c-ecg { position: absolute; left: 0; top: 0; width: 100%; height: 20px; }
+.v29c-ecg path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.v29c-ecg-base { stroke: #334155; stroke-width: 1.4; }
+.v29c-ecg-lit { stroke: #10b981; stroke-width: 2; opacity: 0; clip-path: inset(0 100% 0 0); transition: clip-path .45s ease, opacity .3s ease; filter: drop-shadow(0 0 3px rgba(16, 185, 129, 0.7)); }
+.v29c-rail[data-lit="1"] .v29c-ecg-lit { opacity: 1; clip-path: inset(0 75% 0 0); }
+.v29c-rail[data-lit="2"] .v29c-ecg-lit { opacity: 1; clip-path: inset(0 50% 0 0); }
+.v29c-rail[data-lit="3"] .v29c-ecg-lit { opacity: 1; clip-path: inset(0 25% 0 0); }
+.v29c-rail[data-lit="4"] .v29c-ecg-lit { opacity: 1; clip-path: inset(0 0 0 0); }
+.v29c-rail[data-phase="running"] .v29c-ecg-base { stroke: #8b5cf6; stroke-dasharray: 4 5; animation: v29cFlow .9s linear infinite; }
+.v29c-rail[data-phase="running"] .v29c-ecg-lit { animation: v29cGlow 1.1s ease-in-out infinite alternate; }
+.v29c-rail[data-phase="drift"] .v29c-ecg-lit { stroke: #ef4444; filter: drop-shadow(0 0 3px rgba(239, 68, 68, 0.7)); }
+.v29c-rail[data-phase="failed"] .v29c-ecg-lit { stroke: #f59e0b; filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.7)); }
+@keyframes v29cFlow { to { stroke-dashoffset: -18; } }
+@keyframes v29cGlow { from { opacity: .65; } to { opacity: 1; } }
+.v29c-stages { position: absolute; left: 0; right: 0; top: 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.v29c-stage { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.15; text-align: center; }
+.v29c-stage b { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: #64748b; white-space: nowrap; }
+.v29c-stage b::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #334155; }
+.v29c-stage small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; color: #64748b; }
+.v29c-stage[data-state="done"] b, .v29c-stage[data-state="active"] b { color: #a7f3d0; }
+.v29c-stage[data-state="done"] b::before { background: #10b981; }
+.v29c-stage[data-state="active"] b { color: #ddd6fe; }
+.v29c-stage[data-state="active"] b::before { background: #8b5cf6; box-shadow: 0 0 6px #8b5cf6; }
+.v29c-stage[data-state="done"] small, .v29c-stage[data-state="active"] small { color: #94a3b8; }
+.v29c-status { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 4px 11px; border: 1px solid #334155; border-radius: 999px; background: #0f172a; color: #94a3b8; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.v29c-meta { font-weight: 600; font-variant-numeric: tabular-nums; opacity: .85; }
+.v29c-rail[data-phase="running"] .v29c-status { border-color: rgba(139, 92, 246, 0.7); color: #ddd6fe; background: rgba(139, 92, 246, 0.14); }
+.v29c-rail[data-phase="alive"] .v29c-status { border-color: rgba(16, 185, 129, 0.7); color: #a7f3d0; background: rgba(16, 185, 129, 0.14); }
+.v29c-rail[data-phase="drift"] .v29c-status { border-color: rgba(239, 68, 68, 0.7); color: #fecaca; background: rgba(239, 68, 68, 0.14); }
+.v29c-rail[data-phase="failed"] .v29c-status { border-color: rgba(245, 158, 11, 0.7); color: #fde68a; background: rgba(245, 158, 11, 0.14); }
+@media (max-width: 860px) { .v29c-rail { flex-wrap: wrap; } .v29c-track { flex: 1 1 100%; } }
+.v29c-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+.v29c-filter-label { margin-right: 4px; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #94a3b8; }
+.v29c-fbtn { padding: 3px 11px; border: 1px solid #334155; border-radius: 999px; background: #0f172a; color: #94a3b8; font: inherit; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.v29c-fbtn:hover { border-color: #8b5cf6; color: #ede9fe; }
+.v29c-fbtn[aria-pressed="true"] { border-color: var(--emerald); background: rgba(16, 185, 129, 0.12); color: #a7f3d0; }
+.v29c-fbtn:focus-visible, #cmdPaletteInput:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.v29c-group { display: contents; }
+[data-fgroup][hidden] { display: none !important; }
+body .deck-wide > .v29c-group > * { flex: 1 1 100%; min-width: 0; margin-top: 0; }
+body .deck-wide > .v29c-group > .cov-chip-row, body .deck-wide > .v29c-group > .redos-row { flex: 0 1 auto; margin: 0; }
+.deck-col > .v29c-group > .mut-card { margin-top: 0 !important; }
+#cmdPaletteBtn { display: inline-flex; align-items: center; padding: 5px 8px; line-height: 1; }
+#cmdPaletteBtn kbd, .v29c-foot kbd { padding: 1px 6px; border: 1px solid #334155; border-bottom-width: 2px; border-radius: 5px; background: #0f172a; color: #cbd5e1; font: 700 11px/1.3 ui-monospace, Consolas, monospace; }
+.v29-modal.v29c-palette { top: 16vh; width: min(560px, 94vw); max-height: 72vh; padding: 12px; gap: 8px; transform: translate(-50%, 0); }
+#cmdPaletteInput { box-sizing: border-box; width: 100%; padding: 9px 12px; border: 1px solid #334155; border-radius: 10px; background: #05070d; color: #e2e8f0; font: inherit; font-size: 13px; }
+#cmdPaletteList { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow: auto; }
+.v29c-group-title { padding: 8px 8px 2px; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #64748b; }
+.v29c-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; color: #cbd5e1; font-size: 12px; cursor: pointer; }
+.v29c-opt small { color: #64748b; font-size: 10px; text-align: right; }
+.v29c-opt[aria-selected="true"] { background: rgba(139, 92, 246, 0.2); color: #ede9fe; box-shadow: inset 2px 0 0 #8b5cf6; }
+.v29c-empty { padding: 16px; text-align: center; color: #64748b; font-size: 12px; }
+.v29c-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10px; color: #64748b; }
+#toastStack { position: fixed; left: 16px; bottom: 16px; z-index: 90; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, 90vw); pointer-events: none; }
+.v29c-toast { pointer-events: none; padding: 8px 12px; border: 1px solid rgba(16, 185, 129, 0.55); border-radius: 10px; background: rgba(8, 13, 24, 0.84); backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); color: #d1fae5; font-size: 12px; font-weight: 600; animation: v29cToastIn .22s ease-out; transition: opacity .2s ease, transform .2s ease; }
+.v29c-toast[data-tone="violet"] { border-color: rgba(139, 92, 246, 0.6); color: #ede9fe; }
+.v29c-toast[data-out="true"] { opacity: 0; transform: translateY(6px); }
+@keyframes v29cToastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#kiroCrewCard a.v29c-launch { display: inline-block; margin: 0 0 8px 10px; padding: 3px 11px; border: 1px solid #10b981; border-radius: 999px; background: rgba(16, 185, 129, 0.14); color: #a7f3d0; font-size: 12px; font-weight: 700; text-decoration: none; }
+#kiroCrewCard a.v29c-launch:hover { background: rgba(16, 185, 129, 0.26); }
+#kiroCrewCard a.v29c-launch:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .v29c-rail *, .v29c-toast { animation: none !important; transition: none !important; } }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1281,7 +1347,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1903 Verified Tests</span>
+      <span class="proof-badge" id="badgeTests">1922 Verified Tests</span>
       <span class="proof-badge" id="badgeSpecs">40 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
@@ -1293,6 +1359,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       <button type="button" class="hdr-btn" id="sarifBtn" aria-haspopup="dialog" aria-controls="sarifDrawer" aria-expanded="false" title="Legacy Risk Audit as SARIF 2.1.0 (GitHub Code Scanning)">SARIF Audit</button>
       <button type="button" class="hdr-btn" id="verifyBtn" aria-haspopup="dialog" aria-controls="verifyDrawer" aria-expanded="false" title="Check a downloaded Lazarus .zip or certificate.json: SHA-256 and Ed25519">Verify Bundle</button>
       <button type="button" class="hdr-btn" id="dnaBtn" aria-haspopup="dialog" aria-controls="dnaDrawer" aria-expanded="false">Kiro DNA</button>
+      <button type="button" class="hdr-btn" id="cmdPaletteBtn" aria-haspopup="dialog" aria-controls="cmdPaletteModal" aria-expanded="false" aria-label="Open the Command Palette (Ctrl+K or Command+K)" title="Command Palette (Ctrl+K / &#8984;K)"><kbd>&#8984;K</kbd></button>
       <button type="button" class="hdr-btn" id="audioBtn" aria-pressed="false" title="Soft lab tones on parity proven / counterexample caught (muted by default)">Audio: OFF</button>
     </div>
   </header>
@@ -1486,6 +1553,23 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         </div>
       </section>
     </main>
+    <section class="v29c-rail" id="neuralEcgRail" data-phase="idle" data-lit="0" aria-label="Neural ECG: live 4-agent Kiro Crew telemetry">
+      <span class="v29c-rail-title">Neural ECG</span>
+      <div class="v29c-track">
+        <svg class="v29c-ecg" viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="v29c-ecg-base" d="M0 10 H62 l6 -2 l5 -8 l6 18 l5 -11 l5 2 H212 l6 -2 l5 -8 l6 18 l5 -11 l5 2 H362 l6 -2 l5 -8 l6 18 l5 -11 l5 2 H512 l6 -2 l5 -8 l6 18 l5 -11 l5 2 H600"/>
+          <path class="v29c-ecg-lit" d="M0 10 H62 l6 -2 l5 -8 l6 18 l5 -11 l5 2 H212 l6 -2 l5 -8 l6 18 l5 -11 l5 2 H362 l6 -2 l5 -8 l6 18 l5 -11 l5 2 H512 l6 -2 l5 -8 l6 18 l5 -11 l5 2 H600"/>
+        </svg>
+        <ol class="v29c-stages">
+          <li class="v29c-stage" id="ecgStage-archaeologist" data-state="idle"><b>Archaeologist</b><small id="ecgLabel-archaeologist">standby</small></li>
+          <li class="v29c-stage" id="ecgStage-architect" data-state="idle"><b>Architect</b><small id="ecgLabel-architect">standby</small></li>
+          <li class="v29c-stage" id="ecgStage-exorcist" data-state="idle"><b>Exorcist</b><small id="ecgLabel-exorcist">standby</small></li>
+          <li class="v29c-stage" id="ecgStage-necromancer" data-state="idle"><b>Necromancer</b><small id="ecgLabel-necromancer">standby</small></li>
+        </ol>
+      </div>
+      <span class="v29c-status" role="status" aria-live="polite"><span id="ecgStatus">STANDBY</span><span class="v29c-meta" id="ecgMeta"></span></span>
+    </section>
+
     <section class="verify-deck" id="verifyDeck" aria-labelledby="deckTitle">
       <div class="deck-head">
         <h2 id="deckTitle">Verification Deck</h2>
@@ -1497,7 +1581,16 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         </span>
         <span id="proofReplayPill" class="proof-replay-pill" role="status" aria-live="polite" hidden></span>
       </div>
+      <div class="v29c-filter" id="forensicFilterBar" role="group" aria-label="Forensic Deck: filter the proof sections" data-active="all">
+        <span class="v29c-filter-label">Forensic Deck</span>
+        <button type="button" class="v29c-fbtn" data-filter="all" aria-pressed="true">All Proofs</button>
+        <button type="button" class="v29c-fbtn" data-filter="security" aria-pressed="false">Security &amp; CVEs</button>
+        <button type="button" class="v29c-fbtn" data-filter="parity" aria-pressed="false">Parity &amp; Fuzz</button>
+        <button type="button" class="v29c-fbtn" data-filter="ai" aria-pressed="false">AI vs Lazarus</button>
+        <button type="button" class="v29c-fbtn" data-filter="time" aria-pressed="false">Time-Travel</button>
+      </div>
       <div class="deck-wide">
+        <div class="v29c-group" data-fgroup="parity">
         <!-- 5-Pill Proof Strip: one scannable row for the five proof pillars of the run, each pill opens its detail -->
         <div id="proofStrip" class="proof-strip" role="group" aria-label="5-Pill Proof Strip" hidden>
           <button type="button" class="proof-pill" id="pillParity" data-pill="parity" data-tone="idle" aria-controls="causalStrip"><b>Object.is Parity</b><span>-</span></button>
@@ -1507,18 +1600,26 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
           <button type="button" class="proof-pill" id="pillPerf" data-pill="perf" data-tone="idle" aria-controls="perfBadge"><b>Perf Parity</b><span>-</span></button>
         </div>
         <div class="cov-chip-row" id="covChipRow" hidden><span class="cov-chip" id="covChip" role="status" tabindex="0"></span></div>
+        </div>
+        <div class="v29c-group" data-fgroup="security">
         <div class="redos-row" id="redosRow" role="status" aria-live="polite" hidden><span class="redos-chip" id="redosChip" tabindex="0"></span><span class="redos-readout" id="redosReadout"></span></div>
         <div id="purityDetail" class="purity-detail" role="region" aria-label="Purity proof details" hidden></div>
+        </div>
+        <div class="v29c-group" data-fgroup="ai">
         <!-- Self-Healing Causal Strip: the real run pipeline in 4 nodes, shown once a resurrection succeeds -->
         <div id="causalStrip" class="causal-strip" role="list" aria-label="Self-Healing Causal Strip" hidden></div>
         <!-- Shrink Trace waterfall: opened from the Counterexample Caught node, collapsed by default -->
         <div id="shrinkWaterfall" class="shrink-waterfall" role="region" aria-label="Shrink Trace waterfall" hidden></div>
+        </div>
+        <div class="v29c-group" data-fgroup="time">
         <!-- Rule Blame X-Ray: the AST rules of this run as chips; selecting one highlights its lines in the Legacy vs. Resurrected diff -->
         <div id="xrayBar" class="xray-bar" hidden>
           <span class="xray-title">Rule Blame X-Ray</span>
           <span id="xrayChips" class="xray-chips" role="group" aria-label="AST rules: select one to highlight its lines in the Legacy vs. Resurrected diff"></span>
           <div id="xrayCallout" class="xray-callout" role="status" aria-live="polite" hidden></div>
         </div>
+        </div>
+        <div class="v29c-group" data-fgroup="ai">
         <!-- Self-Healing Matrix: shown when a run needed more than one attempt or rolled an AST rule back -->
         <div id="healingMatrix" class="matrix" hidden>
           <div class="matrix-head"><span>Self-Healing Matrix</span><span id="matrixSummary" class="badge badge-pass"></span></div>
@@ -1544,6 +1645,8 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
             <div class="diff-view" id="matrixDiff" role="table" aria-label="Line diff from the rejected draft to the verified code"></div>
           </div>
         </div>
+        </div>
+        <div class="v29c-group" data-fgroup="time">
         <div class="diff-block" id="legacyDiffBlock" hidden>
           <div class="diff-head"><span>Legacy specimen (&minus;) vs resurrected code (+)</span><span class="diff-stats" id="legacyDiffStats"></span></div>
           <div id="xrayBanner" class="xray-banner" role="status" aria-live="polite" hidden></div>
@@ -1556,11 +1659,15 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
           </div>
           <div class="diff-view" id="legacyDiff" role="table" aria-label="Line diff from the legacy specimen to the resurrected code"></div>
         </div>
+        </div>
+        <div class="v29c-group" data-fgroup="ai">
         <div class="trap-card" id="trapCard" aria-live="polite" hidden></div>
+        </div>
       </div>
       <div class="deck-grid">
         <div class="deck-col">
-          <div class="cert" id="certCard" aria-live="polite"></div>
+          <div class="cert" id="certCard" aria-live="polite" data-fgroup="security"></div>
+        <div class="v29c-group" data-fgroup="parity">
           <div class="mut-card" id="mutCard" hidden>
             <div class="mut-head">
               <div class="mut-title">Prove the Proof &mdash; Live Mutation Audit</div>
@@ -1574,6 +1681,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
             <div class="mut-autopsy" id="mutAutopsy" aria-label="Mutant Autopsy Inspector" hidden></div>
             <div class="mut-note" id="mutNote">Injects up to 5 realistic rewrite bugs into the resurrected code and checks that the exact Object.is Exorcist catches each one. Survivors are reported as they are.</div>
           </div>
+        </div>
         </div>
         <div class="deck-col">
           <div id="bundlePanel" style="display:none;margin-top:10px;border-top:1px solid #1e293b;padding-top:10px;">
@@ -1608,7 +1716,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
             <pre id="bundleOut" style="max-height:210px;overflow:auto;font-size:11px;background:#020617;padding:10px;border-radius:6px;border:1px solid #38bdf8;margin:0;"></pre>
           </div>
           <!-- Probe Custom Edge Case: judge-driven Object.is parity against the sandbox -->
-          <div id="probeCard" class="probe-card">
+          <div id="probeCard" class="probe-card" data-fgroup="parity">
             <div class="probe-head"><span>Probe Custom Edge Case</span><small>Object.is parity &middot; sandboxed &middot; 3 s limit</small></div>
             <div id="probeInputs" class="probe-inputs"></div>
             <div class="probe-chips" id="probeChips">
@@ -1857,7 +1965,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       <g class="v27-node out" tabindex="0" role="img" aria-label="lazarus-kiro-crew: The lazarus-kiro-crew app that runs the four agents as a crew." data-box="560,216,150,40" data-tip="The lazarus-kiro-crew app that runs the four agents as a crew." transform="translate(560 216)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">lazarus-kiro-crew</text><text class="s" x="10" y="32">Kiro Crew app</text></g>
       <g id="kiroDnaArchTip" class="v27-tip" visibility="hidden" pointer-events="none"><rect x="0" y="0" width="10" height="20" rx="6"/><text x="8" y="14"></text></g>
     </svg>
-    <section id="kiroCrewCard" aria-label="Companion Kiro Crew app"><h3>Companion Kiro Crew App &middot; lazarus-kiro-crew</h3><p>The four agents packaged as a Kiro Crew app, with a fail-closed hook and a signed ledger.</p><a class="v29-repo" href="https://github.com/anjarkar25-max/lazarus-kiro-crew" target="_blank" rel="noopener noreferrer">github.com/anjarkar25-max/lazarus-kiro-crew</a><ul><li>276 tests</li><li>10 specimens</li><li>Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)</li><li>Cross-Session Crew Memory</li><li>Signed Audit Ledger</li><li>2,179+ combined verified tests</li></ul><div class="v29-install"><code id="kiroCrewInstall">kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main</code><button type="button" class="v29-copy" id="kiroCrewCopy">Copy</button></div></section>
+    <section id="kiroCrewCard" aria-label="Companion Kiro Crew app"><h3>Companion Kiro Crew App &middot; lazarus-kiro-crew</h3><p>The four agents packaged as a Kiro Crew app, with a fail-closed hook and a signed ledger.</p><a class="v29-repo" href="https://github.com/anjarkar25-max/lazarus-kiro-crew" target="_blank" rel="noopener noreferrer">github.com/anjarkar25-max/lazarus-kiro-crew</a><a class="v29c-launch" id="kiroCrewLaunch" href="&lt;PASTE_CREW_RENDER_URL&gt;" target="_blank" rel="noopener noreferrer">Launch Live Crew Dashboard &#8599;</a><ul><li>304 tests</li><li>10 specimens</li><li>Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)</li><li>Cross-Session Crew Memory</li><li>Signed Audit Ledger</li><li>2,226 combined verified tests</li></ul><div class="v29-install"><code id="kiroCrewInstall">kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main</code><button type="button" class="v29-copy" id="kiroCrewCopy">Copy</button></div></section>
     <h3>Kiro Ecosystem Architecture Map</h3>
     <svg id="dnaMap" viewBox="0 0 700 214" role="img" aria-label="Kiro ecosystem: specs, crew agents, hooks, steering docs, the lazarus-sandbox MCP server, the power-lazarus Kiro Power and the lazarus-kiro-crew app">
       <defs><marker id="dmArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b5cf6"/></marker></defs>
@@ -4835,7 +4943,7 @@ function lzDecodeSpecimen(hash) {
     };
   }
   /* lz-drawers:end */
-  const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer", scorecard: "scorecardModal" };
+  const ids = { dna: "dnaDrawer", verify: "verifyDrawer", sarif: "sarifDrawer", pr: "prDrawer", arena: "arenaDrawer", scorecard: "scorecardModal", cmdpalette: "cmdPaletteModal" };
   const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
   const manager = lzMakeDrawers({
     expanded: () => Array.from(document.querySelectorAll('[aria-expanded="true"]')).filter((n) => !n.closest(".dna-drawer") && !n.classList.contains("hdr-btn") && n.getClientRects().length > 0),
@@ -7703,6 +7811,14 @@ function lzHealthGuard(deps) {
 <div id="scorecardPreview" role="img" aria-label="Scorecard preview"></div>
 <div class="v29-actions"><button type="button" class="primary" id="scorecardSvgBtn">Download SVG</button><button type="button" id="scorecardPngBtn">Download PNG (1200&times;630)</button><button type="button" id="scorecardMdBtn">Copy Markdown Badge</button><span class="v29-status" id="scorecardStatus" role="status" aria-live="polite"></span></div>
 </div>
+<div class="dna-scrim v29-scrim" id="cmdPaletteScrim" hidden></div>
+<div class="v29-modal v29c-palette" id="cmdPaletteModal" role="dialog" aria-modal="true" aria-labelledby="cmdPaletteTitle" hidden>
+<div class="v29-modal-head"><h2 id="cmdPaletteTitle">Command Palette<small>Jump to a specimen, open a drawer or switch tab</small></h2><button type="button" class="hdr-btn" id="cmdPaletteClose" aria-label="Close Command Palette">Close</button></div>
+<input id="cmdPaletteInput" type="text" placeholder="Type a command, specimen or tab" autocomplete="off" spellcheck="false" aria-label="Filter commands" aria-controls="cmdPaletteList" />
+<div id="cmdPaletteList" role="listbox" aria-label="Quick actions"></div>
+<div class="v29c-foot"><kbd>&uarr;</kbd><kbd>&darr;</kbd> navigate <kbd>Enter</kbd> run <kbd>Esc</kbd> close</div>
+</div>
+<div id="toastStack" role="status" aria-live="polite"></div>
 <script>
 /* lz-v29:start */
 // V29: Judge Launchpad, Scorecard preview modal (SVG, PNG, Markdown badge) and the Kiro Crew card copy button. No network call here.
@@ -7836,6 +7952,353 @@ function lzHealthGuard(deps) {
   window.LazarusV29 = { openScorecard: openScorecard, closeScorecard: closeScorecard, markdownBadge: markdownBadge, svgToPngBlob: svgToPngBlob, copyText: copyText };
 })();
 /* lz-v29:end */
+</script>
+<script>
+/* lz-v29-craft:start */
+// V29 UI Craft: Neural ECG rail, command palette, forensic filter and toasts. Everything runs on the page; there is no network call here.
+/* lz-craft-core:start */
+/** The pure logic of the UI Craft pass (no DOM), so the tests run it unchanged in node:vm. */
+function lzMakeCraftCore() {
+  var AGENTS = ["archaeologist", "architect", "exorcist", "necromancer"];
+  var LABELS = ["AST Parsed", "Object.is Fuzzing", "CVEs Exorcised", "Ed25519 Signed"];
+  var FILTERS = ["all", "security", "parity", "ai", "time"];
+  var GROUPS = ["Specimens", "Drawers & Modals", "Tabs"];
+  var ACTIONS = [
+    { id: "spec:legacyFrankensteinEngine", group: "Specimens", label: "legacyFrankensteinEngine", hint: "All-in-one boss", keywords: "frankenstein boss self-heal" },
+    { id: "spec:legacyRedosValidator", group: "Specimens", label: "legacyRedosValidator", hint: "ReDoS regex exorcism", keywords: "redos regex cve" },
+    { id: "spec:legacyBufferPacket", group: "Specimens", label: "legacyBufferPacket", hint: "new Buffer() CVE", keywords: "buffer packet dep0005 cve" },
+    { id: "spec:legacyUnsafeMerge", group: "Specimens", label: "legacyUnsafeMerge", hint: "Prototype pollution", keywords: "merge proto pollution cve" },
+    { id: "spec:stringHash32", group: "Specimens", label: "stringHash32", hint: "32-bit hash, rule rolled back", keywords: "string hash 32 bit" },
+    { id: "spec:left-pad", group: "Specimens", label: "left-pad", hint: "npm classic, imports and proves", keywords: "npm leftpad classic" },
+    { id: "act:tour", group: "Drawers & Modals", label: "Run Flagship Tour", hint: "30-second guided demo", keywords: "demo tour flagship guided" },
+    { id: "act:arena", group: "Drawers & Modals", label: "Open Benchmark Arena (6/6)", hint: "Six flagship classes", keywords: "arena benchmark scorecard" },
+    { id: "act:sarif", group: "Drawers & Modals", label: "Open SARIF Audit", hint: "Legacy risk audit", keywords: "sarif audit code scanning security" },
+    { id: "act:dna", group: "Drawers & Modals", label: "Open Kiro DNA", hint: "Specs, hooks, crew", keywords: "kiro dna ecosystem specs crew" },
+    { id: "act:scorecard", group: "Drawers & Modals", label: "Preview Scorecard (PNG/SVG)", hint: "Needs a finished run", keywords: "scorecard png svg badge export" },
+    { id: "act:diff", group: "Drawers & Modals", label: "Toggle Visual Diff", hint: "Legacy beside Strict TS", keywords: "visual diff split compare" },
+    { id: "tab:1", group: "Tabs", label: "Tab 1 \u00b7 Resurrect", hint: "Single file and npm graveyard", keywords: "single file npm graveyard resurrect" },
+    { id: "tab:2", group: "Tabs", label: "Tab 2 \u00b7 Dependency Graph", hint: "Multi-file stitch graph", keywords: "project multi-file stitch graph" },
+    { id: "tab:3", group: "Tabs", label: "Tab 3 \u00b7 Red-Team Sandbox", hint: "Containment proofs", keywords: "red team sandbox lab containment" }
+  ];
+  /** -1 when `query` is not a subsequence of `text`; otherwise higher is better (contiguous and word-start matches win). */
+  function fuzzyScore(query, text) {
+    var q = String(query).toLowerCase().replace(/\s+/g, ""), t = String(text).toLowerCase();
+    if (q === "") return 0;
+    var at = t.indexOf(q);
+    if (at >= 0) return 1000 - at - (t.length - q.length) / 100 + (at === 0 || /[^a-z0-9]/.test(t.charAt(at - 1)) ? 50 : 0);
+    var from = 0, score = 0, run = 0;
+    for (var i = 0; i < q.length; i++) {
+      var found = t.indexOf(q.charAt(i), from);
+      if (found < 0) return -1;
+      run = found === from && i > 0 ? run + 1 : 0;
+      score += 10 + run * 5 - Math.min(found - from, 9);
+      from = found + 1;
+    }
+    return Math.min(score, 900);
+  }
+  /** The actions that match `query`, grouped in GROUPS order and ranked inside a group. An empty query keeps every action. */
+  function filterActions(actions, query) {
+    var q = String(query === undefined || query === null ? "" : query).trim();
+    var rows = [];
+    actions.forEach(function (a, index) {
+      var best = 0;
+      if (q !== "") {
+        var matched = false;
+        best = -Infinity;
+        [[a.label, 0], [a.keywords || "", 200], [a.hint || "", 300]].forEach(function (p) {
+          var s = fuzzyScore(q, p[0]);
+          if (s >= 0) { matched = true; if (s - p[1] > best) best = s - p[1]; }
+        });
+        if (!matched) return;
+      }
+      rows.push({ action: a, score: best, index: index, group: GROUPS.indexOf(a.group) });
+    });
+    rows.sort(function (x, y) { return x.group - y.group || y.score - x.score || x.index - y.index; });
+    return rows.map(function (r) { return r.action; });
+  }
+  /** The next highlighted row for an arrow key; it wraps at both ends. -1 when the list is empty. */
+  function stepIndex(index, delta, length) {
+    if (length <= 0) return -1;
+    if (index < 0) return delta > 0 ? 0 : length - 1;
+    return (index + delta + length) % length;
+  }
+  function ecgInitial() { return { phase: "idle", lit: 0, seen: [], startedAt: 0, ms: 0, checks: null }; }
+  /** The Neural ECG state machine: start, agent, result and end events. The lit count is the number of distinct agents seen, so it only grows. */
+  function ecgReduce(state, ev) {
+    if (ev.type === "start") return { phase: "running", lit: 0, seen: [], startedAt: ev.now, ms: 0, checks: null };
+    if (ev.type === "agent") {
+      if (state.phase !== "running" || AGENTS.indexOf(ev.agent) < 0 || state.seen.indexOf(ev.agent) >= 0) return state;
+      var seen = state.seen.concat([ev.agent]);
+      return { phase: "running", lit: Math.min(seen.length, AGENTS.length), seen: seen, startedAt: state.startedAt, ms: 0, checks: null };
+    }
+    if (ev.type === "result") {
+      var ms = Math.max(0, Math.round(ev.now - state.startedAt));
+      var checks = typeof ev.checks === "number" ? ev.checks : null;
+      if (ev.success === true) return { phase: "alive", lit: AGENTS.length, seen: state.seen, startedAt: state.startedAt, ms: ms, checks: checks };
+      return { phase: "drift", lit: state.lit, seen: state.seen, startedAt: state.startedAt, ms: ms, checks: checks };
+    }
+    if (ev.type === "end" && state.phase === "running") return { phase: "failed", lit: state.lit, seen: state.seen, startedAt: state.startedAt, ms: 0, checks: null };
+    return state;
+  }
+  /** The status pill text and its meta text for a state. */
+  function ecgSummary(state) {
+    if (state.phase === "alive") return { text: "ALIVE \u00b7 0 Drift", meta: state.ms + " ms" + (state.checks !== null ? " \u00b7 " + state.checks + " checks" : "") };
+    if (state.phase === "drift") return { text: "DRIFT DETECTED", meta: state.ms + " ms" };
+    if (state.phase === "failed") return { text: "RUN FAILED", meta: "no result" };
+    if (state.phase === "running") return { text: "RESURRECTING\u2026", meta: "" };
+    return { text: "STANDBY", meta: "" };
+  }
+  return { AGENTS: AGENTS, LABELS: LABELS, FILTERS: FILTERS, GROUPS: GROUPS, ACTIONS: ACTIONS, fuzzyScore: fuzzyScore, filterActions: filterActions, stepIndex: stepIndex, ecgInitial: ecgInitial, ecgReduce: ecgReduce, ecgSummary: ecgSummary };
+}
+/* lz-craft-core:end */
+(function () {
+  "use strict";
+  var core = lzMakeCraftCore();
+  var $ = function (id) { return document.getElementById(id); };
+  var first = function (selector) { var all = document.querySelectorAll(selector); return all && all.length ? all[0] : null; };
+  var mk = function (tag, cls) { var n = document.createElement(tag); if (cls) n.className = cls; return n; };
+  var fire = function (el, type) { el.dispatchEvent(typeof Event === "function" ? new Event(type, { bubbles: true }) : { type: type }); };
+
+  // ---- Toasts ----
+  var stack = $("toastStack"), TOAST_MAX = 4;
+  function toast(message, tone, ttl) {
+    if (!stack) return null;
+    var el = mk("div", "v29c-toast");
+    el.setAttribute("data-tone", tone === "violet" ? "violet" : "emerald");
+    el.textContent = String(message);
+    stack.append(el);
+    while (stack.children.length > TOAST_MAX) stack.children[0].remove();
+    setTimeout(function () {
+      el.setAttribute("data-out", "true");
+      setTimeout(function () { el.remove(); }, 220);
+    }, typeof ttl === "number" ? ttl : 2200);
+    return el;
+  }
+  var TOASTS = {
+    copyBundleBtn: ["Code copied to the clipboard", "emerald"],
+    copyPrSummaryBtn: ["GitHub PR summary copied", "violet"],
+    copyBadgeBtn: ["Badge SVG copied", "emerald"],
+    copyLinkBtn: ["Lab link copied", "violet"],
+    copyProofLinkBtn: ["#proof= permalink copied", "emerald"],
+    gateCopyBtn: ["lazarus-gate.yml copied", "violet"],
+    gateCopyQuick: ["lazarus-gate.yml copied", "violet"],
+    scorecardMdBtn: ["Markdown badge copied", "emerald"],
+    scorecardSvgBtn: ["Scorecard SVG downloaded", "violet"],
+    scorecardPngBtn: ["Scorecard PNG (1200\u00d7630) download started", "emerald"],
+    kiroCrewCopy: ["Crew install command copied", "violet"]
+  };
+  Object.keys(TOASTS).forEach(function (id) {
+    var b = $(id);
+    if (b) b.addEventListener("click", function () { toast(TOASTS[id][0], TOASTS[id][1]); });
+  });
+
+  // ---- Neural ECG rail ----
+  var rail = $("neuralEcgRail"), ecgStatus = $("ecgStatus"), ecgMeta = $("ecgMeta");
+  var ecg = core.ecgInitial();
+  function renderEcg() {
+    if (!rail) return;
+    rail.setAttribute("data-phase", ecg.phase);
+    rail.setAttribute("data-lit", String(ecg.lit));
+    core.AGENTS.forEach(function (agent, i) {
+      var stage = $("ecgStage-" + agent), label = $("ecgLabel-" + agent);
+      if (stage) stage.setAttribute("data-state", i >= ecg.lit ? "idle" : (ecg.phase === "running" && i === ecg.lit - 1 ? "active" : "done"));
+      if (label) label.textContent = i < ecg.lit ? core.LABELS[i] : "standby";
+    });
+    var s = core.ecgSummary(ecg);
+    if (ecgStatus) ecgStatus.textContent = s.text;
+    if (ecgMeta) ecgMeta.textContent = s.meta;
+  }
+  function ecgEvent(ev) { ecg = core.ecgReduce(ecg, ev); renderEcg(); }
+
+  // ---- Forensic Deck filter ----
+  var bar = $("forensicFilterBar");
+  function setFilter(name) {
+    if (core.FILTERS.indexOf(name) < 0) name = "all";
+    if (bar) bar.setAttribute("data-active", name);
+    document.querySelectorAll("#forensicFilterBar [data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-filter") === name ? "true" : "false"); });
+    document.querySelectorAll("[data-fgroup]").forEach(function (g) { g.hidden = !(name === "all" || g.getAttribute("data-fgroup") === name); });
+    return name;
+  }
+  document.querySelectorAll("#forensicFilterBar [data-filter]").forEach(function (b) {
+    b.addEventListener("click", function () { setFilter(b.getAttribute("data-filter")); });
+  });
+
+  document.addEventListener("lazarus:run-start", function () { ecgEvent({ type: "start", now: Date.now() }); setFilter("all"); });
+  document.addEventListener("lazarus:crew", function (e) { var ev = e.detail; if (ev && typeof ev.agent === "string") ecgEvent({ type: "agent", agent: ev.agent }); });
+  document.addEventListener("lazarus:result", function (e) {
+    var r = e.detail || {};
+    ecgEvent({ type: "result", success: r.success === true, now: Date.now(), checks: r.fuzzReport && typeof r.fuzzReport.totalRuns === "number" ? r.fuzzReport.totalRuns : null });
+  });
+  document.addEventListener("lazarus:run-end", function () { ecgEvent({ type: "end" }); });
+
+  // ---- Command palette ----
+  var btn = $("cmdPaletteBtn"), modal = $("cmdPaletteModal"), scrim = $("cmdPaletteScrim"), input = $("cmdPaletteInput"), list = $("cmdPaletteList"), closeBtn = $("cmdPaletteClose");
+  var items = [], opts = [], active = 0, lastFocus = null;
+  function isOpen() { return !!modal && !modal.hidden; }
+  function ensureTab1() { var t = $("tab-single"); if (t && t.getAttribute("aria-selected") !== "true") t.click(); }
+  function press(id) { var b = $(id); if (!b || b.disabled) return false; b.click(); return true; }
+  function loadPreset(value) {
+    ensureTab1();
+    var sel = $("presetSelect");
+    if (!sel) return false;
+    sel.value = value;
+    if (sel.value !== value) { toast("That specimen is not loaded on this page", "violet"); return false; }
+    fire(sel, "change");
+    var code = $("legacyCode");
+    if (code && typeof code.focus === "function") code.focus();
+    return true;
+  }
+  function gotoTab(n) {
+    var t = document.querySelectorAll("[data-studio-tab]")[n - 1];
+    if (!t) return false;
+    t.click();
+    if (typeof t.focus === "function") t.focus();
+    return true;
+  }
+  var RUN = {
+    "spec:legacyFrankensteinEngine": function () { return loadPreset("legacyFrankensteinEngine"); },
+    "spec:legacyRedosValidator": function () { return loadPreset("legacyRedosValidator"); },
+    "spec:legacyBufferPacket": function () { return loadPreset("legacyBufferPacket"); },
+    "spec:legacyUnsafeMerge": function () { return loadPreset("legacyUnsafeMerge"); },
+    "spec:stringHash32": function () { return loadPreset("es5-string-hash"); },
+    "spec:left-pad": function () { ensureTab1(); var chip = first('#classicChips [data-spec="left-pad@1.3.0"]'); if (!chip) return false; chip.click(); return true; },
+    "act:tour": function () { return press("tourBtn"); },
+    "act:arena": function () { return press("arenaBtn"); },
+    "act:sarif": function () { return press("sarifBtn"); },
+    "act:dna": function () { return press("dnaBtn"); },
+    "act:scorecard": function () {
+      var b = $("downloadScorecardBtn");
+      if (!b || b.disabled) { toast("Run a resurrection first, then preview the Scorecard", "violet"); return false; }
+      ensureTab1();
+      b.click();
+      return true;
+    },
+    "act:diff": function () {
+      ensureTab1();
+      var d = first('#targetSwitch [data-view="diff"]');
+      if (!d) return false;
+      if (d.getAttribute("aria-checked") === "true") { var ts = first('#targetSwitch [data-target="ts"]'); if (ts) ts.click(); } else d.click();
+      return true;
+    },
+    "tab:1": function () { return gotoTab(1); },
+    "tab:2": function () { return gotoTab(2); },
+    "tab:3": function () { return gotoTab(3); }
+  };
+  function paint() {
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", i === active ? "true" : "false"); });
+    if (input) { if (opts[active]) input.setAttribute("aria-activedescendant", "cmdOpt-" + active); else input.removeAttribute("aria-activedescendant"); }
+    var cur = opts[active];
+    if (cur && typeof cur.scrollIntoView === "function") cur.scrollIntoView({ block: "nearest" });
+  }
+  function render() {
+    if (!list || !input) return;
+    items = core.filterActions(core.ACTIONS, input.value);
+    if (active >= items.length) active = items.length - 1;
+    if (active < 0 && items.length) active = 0;
+    list.textContent = "";
+    opts = [];
+    if (!items.length) {
+      var none = mk("div", "v29c-empty");
+      none.textContent = "No matching command";
+      list.append(none);
+      paint();
+      return;
+    }
+    var group = "";
+    items.forEach(function (a, i) {
+      if (a.group !== group) {
+        group = a.group;
+        var title = mk("div", "v29c-group-title");
+        title.setAttribute("role", "presentation");
+        title.textContent = group;
+        list.append(title);
+      }
+      var o = mk("div", "v29c-opt");
+      o.id = "cmdOpt-" + i;
+      o.setAttribute("role", "option");
+      o.setAttribute("data-action", a.id);
+      var name = mk("span"); name.textContent = a.label;
+      var hint = mk("small"); hint.textContent = a.hint;
+      o.append(name, hint);
+      o.addEventListener("click", function () { runAt(i); });
+      o.addEventListener("mousemove", function () { if (active !== i) { active = i; paint(); } });
+      opts.push(o);
+      list.append(o);
+    });
+    paint();
+  }
+  function openPalette() {
+    if (!modal || isOpen()) return;
+    lastFocus = typeof document.activeElement !== "undefined" ? document.activeElement : null;
+    if (window.LazarusDrawers) window.LazarusDrawers.opening("cmdpalette");
+    modal.hidden = false;
+    if (scrim) scrim.hidden = false;
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    if (input) input.value = "";
+    active = 0;
+    render();
+    if (input && typeof input.focus === "function") input.focus();
+  }
+  function closePalette(restore) {
+    if (!modal || !isOpen()) return;
+    modal.hidden = true;
+    if (scrim) scrim.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    if (restore !== false) {
+      var back = lastFocus && typeof lastFocus.focus === "function" && lastFocus !== document.body ? lastFocus : btn;
+      if (back && typeof back.focus === "function") back.focus();
+    }
+    lastFocus = null;
+  }
+  function runAt(i) {
+    var a = items[i];
+    if (!a) return false;
+    closePalette(false);
+    var ok = false;
+    try { ok = RUN[a.id] ? RUN[a.id]() !== false : false; } catch (err) { ok = false; }
+    if (ok) toast(a.label, "violet");
+    return ok;
+  }
+  if (modal) {
+    if (btn) btn.addEventListener("click", function () { if (isOpen()) closePalette(true); else openPalette(); });
+    if (closeBtn) closeBtn.addEventListener("click", function () { closePalette(true); });
+    if (scrim) scrim.addEventListener("click", function () { closePalette(true); });
+    if (input) {
+      input.addEventListener("input", function () { active = 0; render(); });
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          if (e.preventDefault) e.preventDefault();
+          active = core.stepIndex(active, e.key === "ArrowDown" ? 1 : -1, items.length);
+          paint();
+        } else if (e.key === "Enter") {
+          if (e.preventDefault) e.preventDefault();
+          runAt(active);
+        }
+      });
+    }
+    if (window.LazarusDrawers) window.LazarusDrawers.register("cmdpalette", { isOpen: isOpen, close: closePalette });
+    else document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) closePalette(true); });
+  }
+  var mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(String(navigator.platform || navigator.userAgent || ""));
+  function editable(t) {
+    if (!t) return false;
+    var tag = String(t.tagName || "").toLowerCase();
+    return tag === "input" || tag === "textarea" || tag === "select" || t.isContentEditable === true;
+  }
+  document.addEventListener("keydown", function (e) {
+    if (String(e.key || "").toLowerCase() !== "k" || e.altKey || e.shiftKey || e.isComposing) return;
+    var cmd = e.metaKey === true, ctrl = e.ctrlKey === true;
+    if (!cmd && !ctrl) return;
+    // macOS text fields use Ctrl+K to delete to the end of the line, so the palette keeps out of the way there.
+    if (mac && ctrl && !cmd && editable(e.target)) return;
+    if (e.preventDefault) e.preventDefault();
+    if (isOpen()) closePalette(true); else openPalette();
+  });
+
+  window.LazarusCraft = { toast: toast, setFilter: setFilter, openPalette: openPalette, closePalette: closePalette, ecg: function () { return ecg; }, core: core };
+  renderEcg();
+})();
+/* lz-v29-craft:end */
 </script>
 <script>
 /* lz-stale:start */

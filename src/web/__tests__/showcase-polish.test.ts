@@ -17,15 +17,15 @@ describe("final showcase polish", () => {
     expect(urls.filter((u) => u !== "http://www.w3.org/2000/svg")).toEqual([]);
     expect(svg).not.toMatch(/<script|<image|<foreignObject|@import|url\(\s*["']?https?:/);
   });
-  it("crew card shows 276 tests and the exact combined total", () => {
+  it("crew card shows 304 tests and the exact combined total", () => {
     const html = read("public", "index.html");
     const card = html.slice(html.indexOf('<section id="kiroCrewCard"'), html.indexOf("</section>", html.indexOf('<section id="kiroCrewCard"')));
     const badge = /id="badgeTests">(\d+) Verified Tests</.exec(html);
-    expect(card).toContain("<li>276 tests</li>");
+    expect(card).toContain("<li>304 tests</li>");
     expect(badge).not.toBeNull();
-    const combined = (Number(badge?.[1]) + 276).toLocaleString("en-US");
-    expect(card).toContain(`<li>${combined}+ combined verified tests</li>`);
-    expect(svg).toContain(`${combined}+ Combined Verified Tests`);
+    const combined = (Number(badge?.[1]) + 304).toLocaleString("en-US");
+    expect(card).toContain(`<li>${combined} combined verified tests</li>`);
+    expect(svg).toContain(`${combined} Combined Verified Tests`);
   });
   it("README embeds the banner and the judge guide", () => {
     const readme = read("README.md");
