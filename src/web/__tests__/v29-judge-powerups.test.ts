@@ -203,6 +203,14 @@ describe("#copyPrReviewBtn", () => {
 });
 
 describe("#ciGateBuilder", () => {
+  it("renders below the Legacy Debt Scorecard and above the CI gate simulation and the findings list", () => {
+    const drawer = between('<aside class="dna-drawer" id="sarifDrawer"', '<div class="dna-scrim" id="prScrim"');
+    const at = (needle: string): number => drawer.indexOf(needle);
+    const order = ['id="sarifSummary"', 'id="debtTitle">Legacy Debt Scorecard', 'id="ciGateBuilder"', 'id="ciToggle"', 'id="sarifChips"', 'id="sarifList"'].map(at);
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
   it("lives in the SARIF drawer with a 25 to 500 slider (default 120) and a high / medium toggle", () => {
     const drawer = between('<aside class="dna-drawer" id="sarifDrawer"', '<div class="dna-scrim" id="prScrim"');
     expect(drawer).toContain('id="ciGateBuilder"');

@@ -1334,6 +1334,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
 .proof-replay-pill[hidden] { display: none; }
 .debt-card { margin: 10px 0; padding: 10px; border: 1px solid #334155; border-radius: 10px; background: #0b1120; }
 .debt-card[hidden] { display: none; }
+#debtCard[hidden] ~ #sarifSimBox { display: none; }
 .debt-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 8px; }
 .debt-head h3 { margin: 0; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--emerald); }
 .debt-score { font: 700 24px ui-monospace, Consolas, monospace; color: #fff; }
@@ -2097,23 +2098,6 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       <button type="button" class="hdr-btn gate-quick" id="gateCopyQuick" disabled title="Run the audit first, then copy .github/workflows/lazarus-gate.yml from here">Copy lazarus-gate.yml</button>
     </div>
     <div class="sarif-summary" id="sarifSummary" role="status" aria-live="polite">Pick what to audit and run it. Files are parsed, never executed.</div>
-    <section id="ciGateBuilder" aria-labelledby="ciGateTitle">
-      <h3 id="ciGateTitle">CI Gate &amp; ROI Builder</h3>
-      <div class="v29p-ctl">
-        <label for="ciFileCount">Legacy files<output id="ciFileOut" for="ciFileCount">120</output></label>
-        <input type="range" id="ciFileCount" min="25" max="500" step="5" value="120">
-        <span class="v29p-cap">Fail on</span>
-        <div class="v29p-seg" id="ciFailOn" role="radiogroup" aria-label="Fail-on severity"><button type="button" class="v29p-pill" role="radio" aria-checked="true" data-sev="high">high</button><button type="button" class="v29p-pill" role="radio" aria-checked="false" data-sev="medium">medium</button></div>
-      </div>
-      <div class="v29p-roi" id="ciRoi" role="status" aria-live="polite">
-        <div class="v29p-stat"><b id="ciHours">-</b><span>Manual audit hours saved</span></div>
-        <div class="v29p-stat"><b id="ciBugs">-</b><span>Regression bugs prevented</span></div>
-        <div class="v29p-stat"><b id="ciRuntime">-</b><span>CI check runtime</span></div>
-      </div>
-      <p class="v29p-fine">Deterministic estimate from the file count and threshold, not a measurement. The CLI accepts --fail-on high or medium.</p>
-      <pre id="ciGateYaml" tabindex="0" aria-label=".github/workflows/lazarus-gate.yml preview"></pre>
-      <button type="button" class="v29p-act" id="ciGateCopy">Copy lazarus-gate.yml</button>
-    </section>
     <section class="debt-card" id="debtCard" aria-labelledby="debtTitle" hidden>
       <div class="debt-head">
         <h3 id="debtTitle">Legacy Debt Scorecard</h3>
@@ -2134,6 +2118,25 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="debt-bars" id="debtBars"></div>
+    </section>
+    <section id="ciGateBuilder" aria-labelledby="ciGateTitle">
+      <h3 id="ciGateTitle">CI Gate &amp; ROI Builder</h3>
+      <div class="v29p-ctl">
+        <label for="ciFileCount">Legacy files<output id="ciFileOut" for="ciFileCount">120</output></label>
+        <input type="range" id="ciFileCount" min="25" max="500" step="5" value="120">
+        <span class="v29p-cap">Fail on</span>
+        <div class="v29p-seg" id="ciFailOn" role="radiogroup" aria-label="Fail-on severity"><button type="button" class="v29p-pill" role="radio" aria-checked="true" data-sev="high">high</button><button type="button" class="v29p-pill" role="radio" aria-checked="false" data-sev="medium">medium</button></div>
+      </div>
+      <div class="v29p-roi" id="ciRoi" role="status" aria-live="polite">
+        <div class="v29p-stat"><b id="ciHours">-</b><span>Manual audit hours saved</span></div>
+        <div class="v29p-stat"><b id="ciBugs">-</b><span>Regression bugs prevented</span></div>
+        <div class="v29p-stat"><b id="ciRuntime">-</b><span>CI check runtime</span></div>
+      </div>
+      <p class="v29p-fine">Deterministic estimate from the file count and threshold, not a measurement. The CLI accepts --fail-on high or medium.</p>
+      <pre id="ciGateYaml" tabindex="0" aria-label=".github/workflows/lazarus-gate.yml preview"></pre>
+      <button type="button" class="v29p-act" id="ciGateCopy">Copy lazarus-gate.yml</button>
+    </section>
+    <section class="debt-card" id="sarifSimBox" aria-label="Simulate GitHub CI Gate">
       <button type="button" class="hdr-btn debt-ci-btn" id="ciToggle" aria-expanded="false" aria-controls="ciLog">Simulate GitHub CI Gate</button>
       <div class="ci-gate" id="ciLog" role="region" aria-label="GitHub Actions CI gate, before and after the resurrection" hidden></div>
       <div class="gate-box" id="gateBox" hidden>
