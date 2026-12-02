@@ -24,3 +24,10 @@
 - [x] 23. `docs/cli-demo.svg` and README embed.
 - [x] 24. Tests: `v29-impact-polish.test.ts`, updates to count assertions.
 - [x] 25. E2E: impact checks, final counts sync, tsc, vitest, e2e, temp-file cleanup.
+
+- [x] 26. Judge Power-Ups spec: J1 to J4 recorded here (no Spec 41).
+- [x] 27. CSS: one `/* ---- V29 Judge Power-Ups ---- */` section before Red-Team Lab.
+- [x] 28. Markup: `#llmTrapBar`, `#llmTrapResult`, `#copyPrReviewBtn`, `#ciGateBuilder`, `#kiroInspector`.
+- [x] 29. Script: `lz-v29-power` with `lz-power-core` (traps, ROI, YAML, PR review, inspector data).
+- [x] 30. Tests: `v29-judge-powerups.test.ts`, count updates.
+- [x] 31. E2E: power-up clicks at 1366x768 and 1920x1080, final counts sync, tsc, vitest, e2e, temp-file cleanup.

@@ -45,3 +45,11 @@ Static markup under `#kiroDnaArchSvg` plus a copy button wired in `lz-v29`. The 
 - Drop: `dragenter`/`dragover` on `#legacyIn` call `preventDefault()` only when `dataTransfer.types` contains `Files`. A depth counter handles child enter/leave. `FileReader` is replaced by `File.text()`.
 - Toasts use `window.LazarusCraft.toast`. The overlay is `position: absolute` inside `#legacyIn` (`position: relative`), `pointer-events: none`, so it never moves layout.
 - The load button sits in a new row above the textarea, inside `#legacyIn`, so the header and Tab 3 are untouched.
+
+## Judge Power-Ups design
+- `public/index.html` only, one `lz-v29-power` script after `lz-v29-impact`, pure logic in `/* lz-power-core:start */ ... end` (run in `node:vm` by the tests): `TRAPS`, `runTrap(id)`, `roi(files)`, `gateYaml(failOn)`, `highlightYaml`, `prReview(result, ctx)`, `KIRO_ITEMS`.
+- Traps: each trap has a legacy function, a naive function and a guarded function plus the specimen source text. `runTrap` calls them and compares with `Object.is`. Tests evaluate the source text and check it matches the functions. The proto trap copies into a fresh object with `for...in`, never touches `Object.prototype`. The ReDoS trap uses 22 characters.
+- ROI: `hours = round(files * 0.45)`, `bugs = round(files * 0.18)`, `runtime = 18 + round(files * 0.35)` seconds. Medium raises bugs by 35 percent. Labeled as an estimate in the UI.
+- Gate YAML: the same lines as `renderCodeScanningWorkflow` with `failOn` set. Highlighting builds DOM spans (`textContent`), never `innerHTML` with untrusted text.
+- Inspector: static table plus the real file paths. The tests read `.kiro/agents` and `.kiro/hooks` and compare name, trigger and matcher.
+- Toasts use `window.LazarusCraft.toast`. No `fetch(` in the new script. The header, Tab 3 and `#modernOut` are untouched.

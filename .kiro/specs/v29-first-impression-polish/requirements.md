@@ -92,3 +92,20 @@ All new CSS lives in one `/* ---- V29 Impact Polish ---- */` section placed befo
 `docs/cli-demo.svg` is a 960x420 dark SVG with CSS keyframes only (reduced motion shows the final frame), no `<script>`, no external URL. It shows the three commands and results from the brief. `README.md` embeds it right below the Quick Start heading block.
 ### I5. Verification
 `v29-impact-polish.test.ts` covers I1 to I4. `scripts/e2e-smoke.mjs` adds live checks: crew href, empty and syntax-error cards with zero browser errors and recovery on a valid run, and the three Tab 3 locks. `#badgeTests` and README carry the exact final counts. `tsc` 0 errors, `vitest run` green, `npm run test:e2e` 0 browser errors, temp files removed.
+
+## Judge Power-Ups (recorded here, no Spec 41)
+Three pure client-side upgrades in `public/index.html`, one CSS section `/* ---- V29 Judge Power-Ups ---- */` before `/* ---- Red-Team Lab`. No server change, no worker, no new tab, no dependency, no external URL, no edit to Tab 3, `#modernOut` or the `.zip` bundle rows.
+### J1. LLM Trap Torture Bar and Copy GitHub PR Review (Tab 1)
+1. `#llmTrapBar` (4 pill buttons) sits at the top of the Tab 1 `#judgeLaunchpad` area: `-0 Signed Zero`, `| 0 32-Bit Truncation`, `__proto__ Pollution`, `ReDoS Backtrack`.
+2. A pill click opens or updates `#llmTrapResult` (dark glass): a Naive LLM Rewrite column (FAIL, exact output and the bug) beside a Lazarus Deterministic Proof column (PASS, exact guarded output, `Object.is` verdict or timing). Both columns are computed live in the page from real functions, not hard-coded text. `Load Specimen into Editor` (`#llmTrapLoad`) fills `#legacyCode` and `#schemaJson` and fires `input`.
+3. The ReDoS trap is bounded: 22 `a` characters plus `!`, measured with `performance.now()`.
+4. `#copyPrReviewBtn` (`Copy GitHub PR Review`) sits in the Tab 1 bundle action row. It copies Markdown with module name, `Object.is` parity run count, `tsc --strict` status, debt score (SARIF audit value when the audit ran, otherwise the certificate debt score), the legacy and resurrected SHA-256 and the Ed25519 signature digest. It shows a `#toastStack` toast. Before a run it toasts `Resurrect first` and copies nothing.
+### J2. CI Gate and ROI Builder (SARIF drawer)
+1. `#ciGateBuilder` inside `#sarifDrawer`: `#ciFileCount` range 25 to 500 (default 120), and a `--fail-on` toggle. The CLI (`lazarus audit --fail-on <high|medium>`) accepts only `high` and `medium`, so the toggle offers exactly those; `critical` would make the generated gate exit 2.
+2. Deterministic readout, pure function of the two inputs: Manual Audit Hours Saved, Regression Bugs Prevented, CI Check Runtime.
+3. `#ciGateYaml` shows the highlighted `.github/workflows/lazarus-gate.yml`, equal to the server's `renderGateWorkflow()` except for the `--fail-on` value. `#ciGateCopy` copies it and shows a toast.
+### J3. Kiro Inspector (Kiro DNA drawer)
+1. `#kiroInspector` in `#dnaDrawer` lists the 4 agents and 4 hooks as pills. A click fills `#kiroInspectorCard` with the real file path, trigger, matcher, action and blocking behavior, and the linked specs.
+2. The data mirrors the real files: agents are `.kiro/agents/<name>.json`; hooks are `.kiro/hooks/<name>.json` (`sandbox-security-guard` is the Security Guard, `strict-typecheck-on-crew` the strict typecheck, `run-tests-on-save`, `kiro-dna-sync-check`). All four hooks trigger on `PostFileSave`. None is a `PreToolUse` hook and none uses `exit 2`, so the card says what each does (agent review, or a command whose non-zero exit marks the check failed). The tests read the real files and assert the card matches them.
+### J4. Verification
+`v29-judge-powerups.test.ts`, `scripts/e2e-smoke.mjs` clicks at 1366x768 and 1920x1080 with 0 errors and 0 overflow, `#badgeTests` and README synced, tsc, vitest, e2e, temp-file cleanup.
