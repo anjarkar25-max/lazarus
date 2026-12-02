@@ -1771,6 +1771,96 @@ async function main() {
         await evaluate(`document.querySelector('[data-studio-tab="single"]').click(); true`);
       });
     }
+    // ---- 5b. Judge Power-Ups: trap bar, PR review, CI gate builder, Kiro inspector ----
+    for (const vp of VIEWPORTS) {
+      await step(`Judge Power-Ups ${vp.width}x${vp.height}: #llmTrapBar, #copyPrReviewBtn, #ciGateBuilder, #kiroInspector, no overflow`, async () => {
+        await load(vp);
+        const SAMPLE = "var half = (n / 2) | 0; half;";
+        const toastSeen = (re) => waitFor(`[...document.querySelectorAll("#toastStack .v29c-toast")].some((t) => ${re}.test(t.textContent))`, `a toast matching ${re}`, 8_000);
+        const layout = async (what) => {
+          for (const tab of ["single", "graph", "redteam"]) {
+            await evaluate(`document.querySelector('[data-studio-tab="${tab}"]').click(); true`);
+            await sleep(120);
+            const l = await evaluate(LAYOUT);
+            const h = await evaluate(`Math.round(document.querySelector(".studio-header").getBoundingClientRect().height)`);
+            check(l.scrollWidth <= l.vw && l.offenders.length === 0 && h <= 90, `${what}: ${tab} overflow or header wrap at ${vp.width}x${vp.height}: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")} header ${h}`);
+          }
+          await evaluate(`document.querySelector('[data-studio-tab="single"]').click(); true`);
+        };
+        const before = await evaluate(`document.getElementById("modernOut").textContent`);
+        // The review button before any run: a toast, no copy
+        await evaluate(`document.getElementById("copyPrReviewBtn").click(); true`);
+        await toastSeen(/Resurrect first/);
+        check((await evaluate(`window.lastPrReview === undefined`)) === true, "the PR review was built before any resurrection");
+        // Trap bar: four traps, naive FAIL beside Lazarus PASS, specimen loads into the editor
+        const traps = [
+          ["signed-zero", /^-0 Signed Zero$/, "var r = -n; r;"],
+          ["bitor-trunc", /32-Bit Truncation/, "var r = n | 0; r;"],
+          ["proto-pollution", /__proto__ Pollution/, "var src = JSON.parse(raw)"],
+          ["redos", /ReDoS Backtrack/, "var ok = /^(a+)+$/.test(s); ok;"]
+        ];
+        check((await evaluate(`document.querySelectorAll("#llmTrapBar [data-trap]").length`)) === 4, "#llmTrapBar must hold four pills");
+        for (const [id, , code] of traps) {
+          await evaluate(`document.querySelector('#llmTrapBar [data-trap="${id}"]').click(); true`);
+          await waitFor(`!document.getElementById("llmTrapResult").hidden`, `the ${id} result strip`, 10_000);
+          const r = await evaluate(`(() => { const b = document.getElementById("llmTrapResult"); const n = b.querySelector(".v29p-col.naive"), z = b.querySelector(".v29p-col.lazarus"); const rc = b.getBoundingClientRect(); return { naive: n && n.getAttribute("data-state"), lazarus: z && z.getAttribute("data-state"), naiveText: n && n.textContent, lazText: z && z.textContent, pressed: document.querySelector('#llmTrapBar [data-trap="${id}"]').getAttribute("aria-pressed"), load: !!document.getElementById("llmTrapLoad"), fits: rc.left >= 0 && rc.right <= window.innerWidth && b.scrollWidth <= b.clientWidth + 1 }; })()`);
+          check(r.naive === "fail" && r.lazarus === "pass" && r.pressed === "true" && r.load && r.fits, `${id} result strip: ${JSON.stringify(r)}`);
+          check(/Naive LLM Rewrite/.test(r.naiveText) && /FAIL/.test(r.naiveText) && /Lazarus Deterministic Proof/.test(r.lazText) && /PASS/.test(r.lazText), `${id} column titles: ${r.naiveText} | ${r.lazText}`);
+          await evaluate(`document.getElementById("llmTrapLoad").click(); true`);
+          const loaded = await evaluate(`document.getElementById("legacyCode").value`);
+          check(loaded.startsWith(code.slice(0, 24)), `${id}: Load Specimen put ${JSON.stringify(loaded)} in the editor`);
+          await toastSeen(/Specimen loaded/);
+        }
+        const redos = await evaluate(`document.getElementById("llmTrapResult").textContent`);
+        check(/nested quantifier/.test(redos) && /linear form/.test(redos) && /\d+\.\d ms/.test(redos), `the ReDoS timing verdict: ${redos}`);
+        check((await evaluate(`document.getElementById("modernOut").textContent`)) === before, "#modernOut changed while only probing traps");
+        await layout("after the traps");
+        // PR review after a real resurrection
+        await evaluate(`(() => { const e = document.getElementById("legacyCode"); e.value = ${JSON.stringify(SAMPLE)}; e.dispatchEvent(new Event("input", { bubbles: true })); const s = document.getElementById("schemaJson"); s.value = '{"n": "integer"}'; s.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("runBtn").click(); return true; })()`);
+        await waitFor(`window.__e2e.results.some((r) => r.success)`, "a resurrection for the PR review", 90_000);
+        await evaluate(`document.getElementById("copyPrReviewBtn").click(); true`);
+        await toastSeen(/GitHub PR review copied|Copy blocked by the browser/);
+        const md = await evaluate(`window.lastPrReview || ""`);
+        check(/^### Lazarus Audit Review: `/.test(md) && /Object\.is parity \| PASS, \d+ exact Object\.is fuzz runs/.test(md) && /tsc --strict \| PASS, 0 errors/.test(md) && /SARIF debt score \|/.test(md) && /Legacy SHA-256 \| `[0-9a-f]{64}`/.test(md) && /Resurrected SHA-256 \| `[0-9a-f]{64}`/.test(md) && /Ed25519 signature \|/.test(md), `the PR review Markdown: ${md}`);
+        const after = await evaluate(`document.getElementById("modernOut").textContent`);
+        check(after.trim().length > 0 && after !== before, "#modernOut did not receive the resurrected code");
+        // CI Gate and ROI Builder in the SARIF drawer
+        await evaluate(`document.getElementById("sarifBtn").click(); true`);
+        await waitFor(`!document.getElementById("sarifDrawer").hidden`, "the SARIF drawer", 10_000); await sleep(450);
+        const ci = () => evaluate(`(() => { const g = (id) => document.getElementById(id); const c = g("ciGateBuilder").getBoundingClientRect(); const body = g("sarifDrawer").querySelector(".dna-body"); return { files: g("ciFileOut").textContent, hours: g("ciHours").textContent, bugs: g("ciBugs").textContent, runtime: g("ciRuntime").textContent, yaml: g("ciGateYaml").textContent, flag: g("ciGateYaml").getAttribute("data-fail-on"), tokens: g("ciGateYaml").querySelectorAll("span").length, high: document.querySelector('#ciFailOn [data-sev="high"]').getAttribute("aria-checked"), medium: document.querySelector('#ciFailOn [data-sev="medium"]').getAttribute("aria-checked"), min: g("ciFileCount").min, max: g("ciFileCount").max, fits: c.left >= 0 && c.right <= window.innerWidth && body.scrollWidth <= body.clientWidth + 1, geo: [Math.round(c.left), Math.round(c.right), window.innerWidth, body.scrollWidth, body.clientWidth] }; })()`);
+        let s = await ci();
+        check(s.files === "120" && s.hours === "54 h" && s.bugs === "22" && s.runtime === "1 min 0 s" && s.flag === "high" && /--fail-on high\n/.test(s.yaml) && s.tokens > 50 && s.min === "25" && s.max === "500" && s.fits, `the default CI builder: ${JSON.stringify(s)}`);
+        await evaluate(`(() => { const r = document.getElementById("ciFileCount"); r.value = "500"; r.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+        s = await ci();
+        check(s.files === "500" && s.hours === "225 h" && s.bugs === "90" && s.runtime === "3 min 13 s", `the 500-file readout: ${JSON.stringify(s)}`);
+        await evaluate(`document.querySelector('#ciFailOn [data-sev="medium"]').click(); true`);
+        s = await ci();
+        check(s.flag === "medium" && s.medium === "true" && s.high === "false" && /--fail-on medium\n/.test(s.yaml) && !/--fail-on high/.test(s.yaml) && s.bugs === "122" && s.fits, `the medium threshold: ${JSON.stringify(s)}`);
+        await evaluate(`document.getElementById("ciGateCopy").click(); true`);
+        await toastSeen(/lazarus-gate\.yml copied|Copy blocked by the browser/);
+        await key("Escape", "Escape", 27);
+        await waitFor(`document.getElementById("sarifDrawer").hidden`, "Escape to close the SARIF drawer", 5_000);
+        // Kiro Inspector in the Kiro DNA drawer
+        await evaluate(`document.getElementById("dnaBtn").click(); true`);
+        await waitFor(`!document.getElementById("dnaDrawer").hidden`, "the Kiro DNA drawer", 10_000); await sleep(450);
+        const pills = await evaluate(`[...document.querySelectorAll("#kiroInspector [data-kiro]")].map((b) => b.getAttribute("data-kiro"))`);
+        check(pills.length === 8, `the inspector pills: ${JSON.stringify(pills)}`);
+        for (const id of pills) {
+          await evaluate(`document.querySelector('#kiroInspector [data-kiro="${id}"]').click(); true`);
+          const c = await evaluate(`(() => { const card = document.getElementById("kiroInspectorCard"); const r = card.getBoundingClientRect(); const body = document.getElementById("dnaDrawer").querySelector(".dna-body"); return { kind: card.getAttribute("data-kind"), text: card.textContent, pressed: document.querySelector('#kiroInspector [data-kiro="${id}"]').getAttribute("aria-pressed"), fits: r.left >= 0 && r.right <= window.innerWidth && body.scrollWidth <= body.clientWidth + 1 }; })()`);
+          const agent = c.kind === "agent";
+          check(c.pressed === "true" && c.fits && c.text.includes(agent ? `.kiro/agents/${id}.json` : `.kiro/hooks/${id}.json`) && /Linked specs/.test(c.text) && /\.kiro\/specs\//.test(c.text) && (agent ? /Tools/.test(c.text) : /PostFileSave/.test(c.text) && /Blocking/.test(c.text)), `inspector ${id}: ${JSON.stringify(c)}`);
+        }
+        check(/PreToolUse/.test(await evaluate(`document.querySelector('#kiroInspector [data-kiro="sandbox-security-guard"]').click(), document.getElementById("kiroInspectorCard").textContent`)), "the Security Guard card must explain where the PreToolUse hook lives");
+        await key("Escape", "Escape", 27);
+        await waitFor(`document.getElementById("dnaDrawer").hidden`, "Escape to close the Kiro DNA drawer", 5_000);
+        // Final layout with everything in place
+        await layout("after the power-ups");
+        check(((await evaluate(`document.getElementById("modernOut").textContent`)) === after), "#modernOut changed after the power-up clicks");
+        check((await evaluate(`document.querySelectorAll('#llmTrapBar, #copyPrReviewBtn, #ciGateBuilder, #kiroInspector').length`)) === 4, "a power-up element is missing");
+        check((await evaluate(`document.querySelectorAll('.studio-tab').length`)) === 3, "a top-level tab was added");
+      });
+    }
     // ---- 6. Final layout sweep with the results on screen ----
     for (const vp of VIEWPORTS) {
       await step(`result layout ${vp.width}x${vp.height}: no overflow with a finished resurrection on screen`, async () => {

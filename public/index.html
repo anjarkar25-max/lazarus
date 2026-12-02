@@ -832,6 +832,64 @@ body .deck-wide > .v29c-group > .cov-chip-row, body .deck-wide > .v29c-group > .
 #offscriptDiagCard .v29i-diag-btn.v29i-quiet { border-color: #334155; background: transparent; color: #94a3b8; }
 #offscriptDiagCard .v29i-diag-btn:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { #legacyDropOverlay { animation: none; } }
+/* ---- V29 Judge Power-Ups ---- */
+#llmTrapBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 10px; border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; background: rgba(8, 13, 24, 0.72); backdrop-filter: blur(10px); }
+.v29p-cap { margin-right: 4px; color: #c4b5fd; font-size: 10px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; }
+#llmTrapBar .v29p-pill, #kiroInspector .v29p-pill, #ciGateBuilder .v29p-pill { width: auto; margin: 0; padding: 3px 10px; border: 1px solid rgba(139, 92, 246, 0.5); border-radius: 999px; background: rgba(139, 92, 246, 0.12); color: #ede9fe; font-size: 11px; font-weight: 700; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+#llmTrapBar .v29p-pill:hover, #kiroInspector .v29p-pill:hover, #ciGateBuilder .v29p-pill:hover { background: rgba(139, 92, 246, 0.28); }
+#llmTrapBar .v29p-pill[aria-pressed="true"], #kiroInspector .v29p-pill[aria-pressed="true"], #ciGateBuilder .v29p-pill[aria-checked="true"] { border-color: #a78bfa; background: rgba(139, 92, 246, 0.45); color: #fff; }
+#llmTrapBar .v29p-pill:focus-visible, #kiroInspector .v29p-pill:focus-visible, #ciGateBuilder .v29p-pill:focus-visible, .v29p-act:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+#llmTrapResult { display: block; margin: 0 0 10px; padding: 10px; border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; background: rgba(8, 13, 24, 0.84); backdrop-filter: blur(12px); color: #e2e8f0; font-size: 11px; }
+#llmTrapResult[hidden] { display: none; }
+.v29p-reshead, .v29p-inshead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; }
+.v29p-tag { padding: 1px 8px; border: 1px solid #334155; border-radius: 999px; background: rgba(15, 23, 42, 0.8); color: #94a3b8; font-size: 10px; font-weight: 600; overflow-wrap: anywhere; }
+.v29p-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.v29p-col { min-width: 0; padding: 8px; border: 1px solid #334155; border-radius: 10px; background: rgba(2, 6, 23, 0.6); }
+.v29p-col[data-state="fail"] { border-color: rgba(244, 63, 94, 0.6); }
+.v29p-col[data-state="pass"] { border-color: rgba(16, 185, 129, 0.65); }
+.v29p-colhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.v29p-coltitle { font-size: 10px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: #cbd5e1; }
+.v29p-state { padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+.v29p-col[data-state="fail"] .v29p-state { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+.v29p-col[data-state="pass"] .v29p-state { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+.v29p-code, .v29p-out { margin: 6px 0 0; padding: 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.35); color: #e2e8f0; font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.v29p-out { color: #fde68a; }
+.v29p-verdict { margin-top: 6px; color: #e2e8f0; font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.v29p-note { margin-top: 4px; color: #94a3b8; line-height: 1.4; }
+.v29p-resfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.v29p-legacy { color: #94a3b8; font-size: 10px; overflow-wrap: anywhere; }
+#llmTrapResult .v29p-act, #copyPrReviewBtn, #ciGateBuilder .v29p-act { width: auto; margin: 0; padding: 4px 12px; border: 1px solid #8b5cf6; border-radius: 999px; background: rgba(139, 92, 246, 0.18); color: #ede9fe; font-size: 11px; font-weight: 700; cursor: pointer; }
+#llmTrapResult .v29p-act:hover, #copyPrReviewBtn:hover, #ciGateBuilder .v29p-act:hover { background: rgba(139, 92, 246, 0.34); }
+#ciGateBuilder, #kiroInspector { margin: 12px 0; padding: 10px 12px; border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; background: rgba(8, 13, 24, 0.78); backdrop-filter: blur(10px); color: #e2e8f0; }
+#ciGateBuilder h3, #kiroInspector h3 { margin: 0 0 8px; color: #c4b5fd; font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; }
+.v29p-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; font-size: 11px; }
+.v29p-ctl label { margin: 0; color: #cbd5e1; font-weight: 600; }
+.v29p-ctl output { margin-left: 4px; color: #fff; font-weight: 800; }
+#ciGateBuilder #ciFileCount { width: 160px; margin: 0; padding: 0; accent-color: #8b5cf6; }
+.v29p-seg { display: inline-flex; gap: 4px; }
+.v29p-roi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.v29p-stat { padding: 6px 8px; border: 1px solid #1e293b; border-radius: 10px; background: rgba(15, 23, 42, 0.7); }
+.v29p-stat b { display: block; color: #6ee7b7; font-size: 15px; }
+.v29p-stat span { color: #94a3b8; font-size: 10px; }
+.v29p-fine { margin: 0 0 8px; color: #64748b; font-size: 10px; }
+#ciGateYaml { max-height: 200px; margin: 0 0 8px; padding: 8px; overflow: auto; border: 1px solid #1e293b; border-radius: 8px; background: rgba(2, 6, 23, 0.8); color: #e2e8f0; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+#ciGateYaml .y-c, #ciGateYaml .y-p { color: #64748b; }
+#ciGateYaml .y-k { color: #c4b5fd; }
+#ciGateYaml .y-s { color: #6ee7b7; }
+#ciGateYaml .y-f { color: #7dd3fc; }
+#ciGateYaml .y-t { color: #fbbf24; font-weight: 800; }
+.v29p-insrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.v29p-insrow .v29p-cap { min-width: 52px; }
+#kiroInspectorCard { margin-top: 8px; padding: 10px; border: 1px solid #1e293b; border-radius: 10px; background: rgba(2, 6, 23, 0.7); font-size: 11px; }
+#kiroInspectorCard[data-kind="hook"] { border-color: rgba(245, 158, 11, 0.45); }
+#kiroInspectorCard[data-kind="agent"] { border-color: rgba(16, 185, 129, 0.45); }
+.v29p-dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 10px; margin: 0; }
+.v29p-dl dt { color: #94a3b8; font-weight: 700; }
+.v29p-dl dd { margin: 0; color: #e2e8f0; line-height: 1.4; overflow-wrap: anywhere; }
+.v29p-dl dd.mono { font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #a5b4fc; }
+.v29p-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.v29p-chip { padding: 0 8px; border: 1px solid #334155; border-radius: 999px; background: rgba(15, 23, 42, 0.8); color: #cbd5e1; font: 10px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+@media (max-width: 520px) { .v29p-roi { grid-template-columns: 1fr; } .v29p-dl { grid-template-columns: 1fr; } }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1375,7 +1433,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       </div>
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
-      <span class="proof-badge" id="badgeTests">1938 Verified Tests</span>
+      <span class="proof-badge" id="badgeTests">1960 Verified Tests</span>
       <span class="proof-badge" id="badgeSpecs">40 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
@@ -1531,6 +1589,8 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         <div id="offscriptDiagCard" role="status" aria-live="polite" data-tone="calm" hidden><div class="v29i-diag-title" id="offscriptDiagTitle"></div><p id="offscriptDiagBody"></p><ul id="offscriptDiagList"></ul><div class="v29i-diag-actions"><button type="button" class="v29i-diag-btn" id="offscriptDemoBtn">Run 30-Sec Flagship Demo</button><button type="button" class="v29i-diag-btn v29i-quiet" id="offscriptDismissBtn">Dismiss</button></div></div>
         <div class="panel-body">
           <div id="judgeLaunchpad" role="region" aria-label="Judge launchpad: how Lazarus works in three steps"><h3>Judge Launchpad &middot; see it work in 30 seconds</h3><ol class="v29-steps"><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>1. Pick Legacy JS / CVE / npm Classic</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M9.5 8h5M9.5 17h5M7 10.5v4M17 10.5v4"/></svg><span>2. 4-Agent Kiro Crew + Object.is Fuzzer</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>3. Verified Strict TS + Ed25519 + SARIF</span></li></ol><div class="v29-cta"><button type="button" class="primary" id="launchpadDemoBtn">&#9654; Run 30-Sec Flagship Demo</button><button type="button" id="launchpadArenaBtn">Open Benchmark Arena (6/6)</button></div></div>
+          <div id="llmTrapBar" role="group" aria-label="LLM Trap Torture Bar: four one-click traps"><span class="v29p-cap">LLM Trap Torture Bar</span><button type="button" class="v29p-pill" data-trap="signed-zero" aria-pressed="false">-0 Signed Zero</button><button type="button" class="v29p-pill" data-trap="bitor-trunc" aria-pressed="false">| 0 32-Bit Truncation</button><button type="button" class="v29p-pill" data-trap="proto-pollution" aria-pressed="false">__proto__ Pollution</button><button type="button" class="v29p-pill" data-trap="redos" aria-pressed="false">ReDoS Backtrack</button></div>
+          <div id="llmTrapResult" role="region" aria-live="polite" aria-label="Naive LLM rewrite versus Lazarus deterministic proof" hidden></div>
           <div>
             <div class="spec-head"><label>Architect Generated Kiro Specification</label><button type="button" class="spec-toggle" id="specToggle" aria-controls="specBox">Hide Spec</button></div>
             <div class="spec-box" id="specBox" data-open="true">
@@ -1739,6 +1799,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
                       <button id="copyLinkBtn" type="button" class="link-btn" title="Copy a link that opens this exact specimen (code + name in the URL hash, max 4 KB)">COPY LAB LINK</button>
                     </div>
                 </details>
+                <button id="copyPrReviewBtn" type="button" title="Ready-to-paste GitHub PR review comment: parity, tsc --strict, debt score and signature digests">Copy GitHub PR Review</button>
               </div>
             </div>
             <div class="badge-preview" id="badgePreview" role="status" aria-live="polite" hidden></div>
@@ -1902,6 +1963,23 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       <button type="button" class="hdr-btn gate-quick" id="gateCopyQuick" disabled title="Run the audit first, then copy .github/workflows/lazarus-gate.yml from here">Copy lazarus-gate.yml</button>
     </div>
     <div class="sarif-summary" id="sarifSummary" role="status" aria-live="polite">Pick what to audit and run it. Files are parsed, never executed.</div>
+    <section id="ciGateBuilder" aria-labelledby="ciGateTitle">
+      <h3 id="ciGateTitle">CI Gate &amp; ROI Builder</h3>
+      <div class="v29p-ctl">
+        <label for="ciFileCount">Legacy files<output id="ciFileOut" for="ciFileCount">120</output></label>
+        <input type="range" id="ciFileCount" min="25" max="500" step="5" value="120">
+        <span class="v29p-cap">Fail on</span>
+        <div class="v29p-seg" id="ciFailOn" role="radiogroup" aria-label="Fail-on severity"><button type="button" class="v29p-pill" role="radio" aria-checked="true" data-sev="high">high</button><button type="button" class="v29p-pill" role="radio" aria-checked="false" data-sev="medium">medium</button></div>
+      </div>
+      <div class="v29p-roi" id="ciRoi" role="status" aria-live="polite">
+        <div class="v29p-stat"><b id="ciHours">-</b><span>Manual audit hours saved</span></div>
+        <div class="v29p-stat"><b id="ciBugs">-</b><span>Regression bugs prevented</span></div>
+        <div class="v29p-stat"><b id="ciRuntime">-</b><span>CI check runtime</span></div>
+      </div>
+      <p class="v29p-fine">Deterministic estimate from the file count and threshold, not a measurement. The CLI accepts --fail-on high or medium.</p>
+      <pre id="ciGateYaml" tabindex="0" aria-label=".github/workflows/lazarus-gate.yml preview"></pre>
+      <button type="button" class="v29p-act" id="ciGateCopy">Copy lazarus-gate.yml</button>
+    </section>
     <section class="debt-card" id="debtCard" aria-labelledby="debtTitle" hidden>
       <div class="debt-head">
         <h3 id="debtTitle">Legacy Debt Scorecard</h3>
@@ -1994,7 +2072,13 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
       <g class="v27-node out" tabindex="0" role="img" aria-label="lazarus-kiro-crew: The lazarus-kiro-crew app that runs the four agents as a crew." data-box="560,216,150,40" data-tip="The lazarus-kiro-crew app that runs the four agents as a crew." transform="translate(560 216)"><rect width="150" height="40" rx="9"/><text class="t" x="10" y="19">lazarus-kiro-crew</text><text class="s" x="10" y="32">Kiro Crew app</text></g>
       <g id="kiroDnaArchTip" class="v27-tip" visibility="hidden" pointer-events="none"><rect x="0" y="0" width="10" height="20" rx="6"/><text x="8" y="14"></text></g>
     </svg>
-    <section id="kiroCrewCard" aria-label="Companion Kiro Crew app"><h3>Companion Kiro Crew App &middot; lazarus-kiro-crew</h3><p>The four agents packaged as a Kiro Crew app, with a fail-closed hook and a signed ledger.</p><a class="v29-repo" href="https://github.com/anjarkar25-max/lazarus-kiro-crew" target="_blank" rel="noopener noreferrer">github.com/anjarkar25-max/lazarus-kiro-crew</a><a class="v29c-launch" id="kiroCrewLaunch" href="https://lazarus-kiro-crew.onrender.com" target="_blank" rel="noopener noreferrer">Launch Live Crew Dashboard &#8599;</a><ul><li>304 tests</li><li>10 specimens</li><li>Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)</li><li>Cross-Session Crew Memory</li><li>Signed Audit Ledger</li><li>2,242 combined verified tests</li></ul><div class="v29-install"><code id="kiroCrewInstall">kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main</code><button type="button" class="v29-copy" id="kiroCrewCopy">Copy</button></div></section>
+    <section id="kiroCrewCard" aria-label="Companion Kiro Crew app"><h3>Companion Kiro Crew App &middot; lazarus-kiro-crew</h3><p>The four agents packaged as a Kiro Crew app, with a fail-closed hook and a signed ledger.</p><a class="v29-repo" href="https://github.com/anjarkar25-max/lazarus-kiro-crew" target="_blank" rel="noopener noreferrer">github.com/anjarkar25-max/lazarus-kiro-crew</a><a class="v29c-launch" id="kiroCrewLaunch" href="https://lazarus-kiro-crew.onrender.com" target="_blank" rel="noopener noreferrer">Launch Live Crew Dashboard &#8599;</a><ul><li>304 tests</li><li>10 specimens</li><li>Fail-closed PreToolUse Hook (LAZ001&ndash;LAZ013)</li><li>Cross-Session Crew Memory</li><li>Signed Audit Ledger</li><li>2,264 combined verified tests</li></ul><div class="v29-install"><code id="kiroCrewInstall">kirocrew app install https://github.com/anjarkar25-max/lazarus-kiro-crew.git --ref main</code><button type="button" class="v29-copy" id="kiroCrewCopy">Copy</button></div></section>
+    <section id="kiroInspector" aria-labelledby="kiroInspectorTitle">
+      <h3 id="kiroInspectorTitle">.kiro/ Agent &amp; Hook Inspector</h3>
+      <div class="v29p-insrow" role="group" aria-label="Kiro Crew agents"><span class="v29p-cap">Agents</span><button type="button" class="v29p-pill" data-kiro="archaeologist" aria-pressed="false">Archaeologist</button><button type="button" class="v29p-pill" data-kiro="architect" aria-pressed="false">Architect</button><button type="button" class="v29p-pill" data-kiro="exorcist" aria-pressed="false">Exorcist</button><button type="button" class="v29p-pill" data-kiro="necromancer" aria-pressed="false">Necromancer</button></div>
+      <div class="v29p-insrow" role="group" aria-label="Kiro agent hooks"><span class="v29p-cap">Hooks</span><button type="button" class="v29p-pill" data-kiro="sandbox-security-guard" aria-pressed="false">Security Guard</button><button type="button" class="v29p-pill" data-kiro="run-tests-on-save" aria-pressed="false">run-tests-on-save</button><button type="button" class="v29p-pill" data-kiro="strict-typecheck-on-crew" aria-pressed="false">strict-typecheck-on-crew</button><button type="button" class="v29p-pill" data-kiro="kiro-dna-sync-check" aria-pressed="false">kiro-dna-sync</button></div>
+      <div id="kiroInspectorCard" role="region" aria-live="polite" aria-label="Selected agent or hook">Select an agent or a hook to read its real .kiro file, trigger and blocking behavior.</div>
+    </section>
     <h3>Kiro Ecosystem Architecture Map</h3>
     <svg id="dnaMap" viewBox="0 0 700 214" role="img" aria-label="Kiro ecosystem: specs, crew agents, hooks, steering docs, the lazarus-sandbox MCP server, the power-lazarus Kiro Power and the lazarus-kiro-crew app">
       <defs><marker id="dmArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b5cf6"/></marker></defs>
@@ -8506,6 +8590,446 @@ function lzMakeImpactCore() {
   window.LazarusImpact = { core: core, show: show, hide: hide, loadFile: loadFile };
 })();
 /* lz-v29-impact:end */
+/* lz-v29-power:start */
+// V29 Judge Power-Ups: LLM trap bar, PR review copy, CI gate builder and Kiro inspector. Everything runs on the page; there is no network call here.
+/* lz-power-core:start */
+function lzMakePowerCore() {
+  var REDOS_LEN = 22;
+  var RAW = '{"__proto__":{"polluted":true}}';
+  var S = new Array(REDOS_LEN + 1).join("a") + "!";
+  var NESTED = /\((?:[^()\\]|\\.)*[+*]\)[+*{]/;
+  function now() { return typeof performance !== "undefined" && performance && typeof performance.now === "function" ? performance.now() : Date.now(); }
+  function fmt(v) { return Object.is(v, -0) ? "-0" : String(v); }
+  function numView(v) { return { text: fmt(v), key: v, safe: true, ms: null }; }
+  function copyKeys(src, guard) {
+    var out = {};
+    for (var k in src) {
+      if (guard && (k === "__proto__" || k === "constructor" || k === "prototype")) continue;
+      out[k] = src[k];
+    }
+    return out;
+  }
+  function protoView(o) {
+    var intact = Object.getPrototypeOf(o) === Object.getPrototypeOf({});
+    return { text: "out.polluted = " + String(o.polluted) + "\nObject.getPrototypeOf(out) === Object.prototype: " + intact, key: String(o.polluted) + "/" + intact, safe: o.polluted === undefined && intact, ms: null };
+  }
+  function reView(re, s) {
+    var t = now();
+    var r = re.test(s);
+    var ms = now() - t;
+    return { text: String(r) + " in " + ms.toFixed(1) + " ms", key: r, safe: !NESTED.test(re.source), ms: ms };
+  }
+  function numVerdict(v, l) { return "Object.is(" + fmt(l.key) + ", " + fmt(v.key) + ") === " + Object.is(l.key, v.key); }
+  var TRAPS = [
+    { id: "signed-zero", label: "-0 Signed Zero", tag: "Object.is(-0, +0) parity", input: "n = 0",
+      code: "var r = -n; r;", schema: '{"n": "integer"}',
+      bug: "0 - n returns +0 where the legacy code returns -0, so Object.is(-0, 0) is false.",
+      note: "Unary minus is kept. Parity is judged with Object.is, which tells -0 from +0.",
+      naiveCode: "return 0 - n;", guardCode: "return -n;",
+      legacy: function () { return numView((function (n) { return -n; })(0)); },
+      naive: function () { return numView((function (n) { return 0 - n; })(0)); },
+      guard: function () { return numView((function (n) { return -n; })(0)); },
+      verdict: numVerdict },
+    { id: "bitor-trunc", label: "| 0 32-Bit Truncation", tag: "3000000000 | 0 overflow", input: "n = 3000000000",
+      code: "var r = n | 0; r;", schema: '{"n": "integer"}',
+      bug: "Math.trunc keeps 3000000000, but | 0 wraps to a signed 32-bit integer.",
+      note: "The rewrite to Math.trunc is allowed only inside the int32 range. Outside it the | 0 stays.",
+      naiveCode: "return Math.trunc(n);", guardCode: "return n > 2147483647 || n < -2147483648 ? n | 0 : Math.trunc(n) || 0;",
+      legacy: function () { return numView((function (n) { return n | 0; })(3000000000)); },
+      naive: function () { return numView((function (n) { return Math.trunc(n); })(3000000000)); },
+      guard: function () { return numView((function (n) { return n > 2147483647 || n < -2147483648 ? n | 0 : Math.trunc(n) || 0; })(3000000000)); },
+      verdict: numVerdict },
+    { id: "proto-pollution", label: "__proto__ Pollution", tag: "for-in key copy", input: RAW,
+      code: "var src = JSON.parse(raw); var out = {}; for (var k in src) { out[k] = src[k]; } out;", schema: '{"raw": "string"}',
+      expect: "undefined/true",
+      bug: "Object.assign({}, src) sets __proto__, so the copy inherits attacker keys and its prototype is swapped.",
+      note: "The copy skips __proto__, constructor and prototype, so the prototype stays Object.prototype.",
+      naiveCode: "const out = Object.assign({}, src);", guardCode: "for (const k in src) { if (k === \"__proto__\" || k === \"constructor\" || k === \"prototype\") continue; out[k] = src[k]; }",
+      legacy: function () { return protoView(copyKeys(JSON.parse(RAW), false)); },
+      naive: function () { return protoView(Object.assign({}, JSON.parse(RAW))); },
+      guard: function () { return protoView(copyKeys(JSON.parse(RAW), true)); },
+      verdict: function (v) { return "own prototype intact: " + v.safe; } },
+    { id: "redos", label: "ReDoS Backtrack", tag: "^(a+)+$ catastrophic regex", input: "\"a\" x " + REDOS_LEN + " + \"!\"",
+      code: "var ok = /^(a+)+$/.test(s); ok;", schema: '{"s": "string"}',
+      sharesLegacy: true,
+      bug: "A faithful copy keeps the nested quantifier, so every extra character doubles the work (denial of service).",
+      note: "The nested quantifier becomes the linear form ^a+$ and returns the same boolean.",
+      naiveCode: "return /^(a+)+$/.test(s);", guardCode: "return /^a+$/.test(s);",
+      legacy: function () { return reView(/^(a+)+$/, S); },
+      naive: function () { return reView(/^(a+)+$/, S); },
+      guard: function () { return reView(/^a+$/, S); },
+      verdict: function (v, l) { return numVerdict(v, l) + " \u00b7 " + (v.safe ? "linear form" : "nested quantifier"); } }
+  ];
+  function find(id) { for (var i = 0; i < TRAPS.length; i++) if (TRAPS[i].id === id) return TRAPS[i]; return null; }
+  function judge(t, v, l) { return v.safe && Object.is(v.key, t.expect === undefined ? l.key : t.expect); }
+  function runTrap(id) {
+    var t = find(id);
+    if (!t) return null;
+    var l = t.legacy();
+    var n = t.sharesLegacy ? l : t.naive();
+    var g = t.guard();
+    return {
+      id: t.id, label: t.label, tag: t.tag, input: t.input, code: t.code, schema: t.schema, bug: t.bug, note: t.note,
+      legacy: { text: l.text },
+      naive: { code: t.naiveCode, text: n.text, pass: judge(t, n, l), verdict: t.verdict(n, l), ms: n.ms },
+      lazarus: { code: t.guardCode, text: g.text, pass: judge(t, g, l), verdict: t.verdict(g, l), ms: g.ms }
+    };
+  }
+  function trapList() { return TRAPS.map(function (t) { return { id: t.id, label: t.label, code: t.code, schema: t.schema }; }); }
+
+  function clampFiles(v) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n)) n = 120;
+    return Math.min(500, Math.max(25, n));
+  }
+  function normSeverity(v) { return v === "medium" ? "medium" : "high"; }
+  /** Deterministic estimate: a pure function of the file count and the threshold. */
+  function roi(files, failOn) {
+    var n = clampFiles(files);
+    var sev = normSeverity(failOn);
+    var secs = 18 + Math.round(n * 0.35);
+    return {
+      files: n, failOn: sev,
+      hours: Math.round(n * 0.45),
+      bugs: Math.round(n * 0.18 * (sev === "medium" ? 1.35 : 1)),
+      seconds: secs,
+      runtime: secs >= 60 ? Math.floor(secs / 60) + " min " + (secs % 60) + " s" : secs + " s"
+    };
+  }
+  /** The same workflow the server renders for the gate (renderGateWorkflow), with the --fail-on threshold chosen here. */
+  function gateYaml(failOn) {
+    var sev = normSeverity(failOn);
+    var intro = sev === "high"
+      ? "# Generated by Lazarus. Fails the pull request when the Legacy Risk Audit finds a High severity issue (--fail-on high)."
+      : "# Generated by Lazarus. Fails the pull request when the Legacy Risk Audit finds a High or Medium severity issue (--fail-on medium).";
+    return [
+      intro,
+      "# The SARIF is uploaded even when the gate fails (if: always()).",
+      "# Findings appear under Security > Code scanning. Rules: LAZ001\u2013LAZ013 (LAZ001 bitwise truncation, LAZ002 error-first callback,",
+      "# LAZ003 prototype chain, LAZ004 var / arguments hoisting, LAZ005 circular or unresolvable require, LAZ006 parse error,",
+      "# LAZ007 promise chain, LAZ008 global leak, LAZ009 prototype pollution, LAZ010 loose equality, LAZ011 new Buffer, LAZ012 eval, LAZ013 regex ReDoS).",
+      "name: Lazarus Gate",
+      "on:",
+      "  push:",
+      "    branches: [main]",
+      "  pull_request:",
+      "  workflow_dispatch:",
+      "permissions:",
+      "  contents: read",
+      "  security-events: write",
+      "jobs:",
+      "  audit:",
+      "    runs-on: ubuntu-latest",
+      "    timeout-minutes: 10",
+      "    steps:",
+      "      - uses: actions/checkout@v4",
+      "        with:",
+      "          path: app",
+      "      - uses: actions/checkout@v4",
+      "        with:",
+      "          repository: anjarkar25-max/lazarus",
+      "          path: .lazarus",
+      "      - uses: actions/setup-node@v4",
+      "        with:",
+      "          node-version: 22",
+      "      - name: Audit legacy JavaScript (parses only, never runs your code)",
+      "        working-directory: .lazarus",
+      "        run: |",
+      "          npm ci",
+      "          npm run audit -- \"$GITHUB_WORKSPACE/app\" --sarif --out \"$GITHUB_WORKSPACE/lazarus.sarif\" --fail-on " + sev,
+      "      - uses: github/codeql-action/upload-sarif@v3",
+      "        if: always()",
+      "        with:",
+      "          sarif_file: lazarus.sarif",
+      "          checkout_path: app",
+      "          category: lazarus-gate",
+      ""
+    ].join("\n");
+  }
+  /** One line of YAML as [class, text] pieces; the pieces always concatenate back to the line. */
+  function yamlTokens(line) {
+    if (/^\s*#/.test(line)) return [["c", line]];
+    var out = [];
+    var m = /^(\s*(?:- )?)([A-Za-z0-9_.\/-]+)(:)(.*)$/.exec(line);
+    var rest = line;
+    if (m) {
+      if (m[1]) out.push(["", m[1]]);
+      out.push(["k", m[2]], ["p", m[3]]);
+      rest = m[4];
+    }
+    var re = /(--fail-on)( )(high|medium)|(--[a-z-]+)|("[^"]*")/g;
+    var last = 0, x;
+    while ((x = re.exec(rest))) {
+      if (x.index > last) out.push([m ? "v" : "", rest.slice(last, x.index)]);
+      if (x[1]) out.push(["f", x[1]], ["", x[2]], ["t", x[3]]);
+      else if (x[4]) out.push(["f", x[4]]);
+      else out.push(["s", x[5]]);
+      last = x.index + x[0].length;
+    }
+    if (last < rest.length) out.push([m ? "v" : "", rest.slice(last)]);
+    return out;
+  }
+  /** Ready-to-paste GitHub PR Markdown from a successful run. ctx: { name, sarifDebt }. Returns null without a certificate. */
+  function prReview(r, ctx) {
+    var c = r && r.certificate;
+    if (!c) return null;
+    ctx = ctx || {};
+    var clean = function (t) { return String(t).replace(/[`|\r\n]+/g, " ").trim(); };
+    var name = clean(ctx.name || (c.provenance && c.provenance.label) || "") || "specimen";
+    var p = c.parity || {};
+    var runs = typeof p.runs === "number" ? p.runs : (r.fuzzReport && typeof r.fuzzReport.totalRuns === "number" ? r.fuzzReport.totalRuns : 0);
+    var ok = r.success === true;
+    var tc = c.typecheck || r.typecheck;
+    var tsc = tc ? (tc.errorCount === 0 ? "PASS, 0 errors" : "FAIL, " + tc.errorCount + " error" + (tc.errorCount === 1 ? "" : "s")) + (tc.tsVersion ? " (TypeScript " + tc.tsVersion + ")" : "") : "not recorded";
+    var debt = ctx.sarifDebt
+      ? clean(ctx.sarifDebt) + " (SARIF audit)"
+      : typeof c.debtScore === "number" ? c.debtScore + "/100 legacy debt, " + clean(c.debtGrade || "") + " (certificate; run the SARIF audit for the full score)" : "not recorded";
+    var sig = c.signature || {};
+    var pay = sig.payload || {};
+    var legacySha = pay.legacySha256 || c.sha256 || "n/a";
+    var modernSha = pay.resurrectedSha256 || "n/a";
+    var sigText = typeof sig.signatureB64 === "string" && sig.signatureB64 ? (sig.keyId ? "`" + clean(sig.keyId) + "` " : "") + "`" + sig.signatureB64.slice(0, 32) + "...`" : "not signed";
+    return [
+      "### Lazarus Audit Review: `" + name + "`",
+      "",
+      "| Check | Result |",
+      "| --- | --- |",
+      "| Object.is parity | " + (ok ? "PASS" : "FAIL") + ", " + runs + " exact Object.is fuzz run" + (runs === 1 ? "" : "s") + (p.attempts ? " (" + p.attempts + " attempt" + (p.attempts === 1 ? "" : "s") + ")" : "") + " |",
+      "| tsc --strict | " + tsc + " |",
+      "| SARIF debt score | " + debt + " |",
+      "| Legacy SHA-256 | `" + legacySha + "` |",
+      "| Resurrected SHA-256 | `" + modernSha + "` |",
+      "| Ed25519 signature | " + sigText + " |",
+      "",
+      "_Generated by Lazarus. Parity is proven over the fuzzed input domain, not for all inputs._",
+      ""
+    ].join("\n");
+  }
+
+  var KIRO_ITEMS = [
+    { kind: "agent", id: "archaeologist", label: "Archaeologist", file: ".kiro/agents/archaeologist.json",
+      role: "Probes abandoned legacy code inside the isolated Lazarus sandbox to extract input signatures, runtime behaviors, and edge-case traces.",
+      tools: ["run_legacy_probe", "fs_read"], trigger: "Crew stage 1 of 4: runs first in every resurrection.",
+      enforcement: "Legacy code runs only inside the sandbox: 256 MB heap, 3000 ms per probe, no host fs or network (.kiro/steering/sandbox-security.md).",
+      blocking: "A probe that exceeds the watchdog is killed. The sandbox guard hook reviews every change under src/sandbox/.",
+      specs: ["sandbox", "sandbox-pooling", "crew-orchestrator"] },
+    { kind: "agent", id: "architect", label: "Architect", file: ".kiro/agents/architect.json",
+      role: "Synthesizes observed legacy runtime traces into formal Kiro requirements.md and design.md specifications.",
+      tools: ["fs_read", "fs_write"], trigger: "Crew stage 2 of 4: turns the traces into a spec.",
+      enforcement: "Spec-driven: the generated spec precedes the rewrite, and the repo itself updates .kiro/specs before implementation (.kiro/steering/architecture.md).",
+      blocking: "The kiro-dna-sync-check hook re-runs the Kiro DNA test when a spec file is saved.",
+      specs: ["crew-orchestrator", "kiro-dna-and-smart-paste", "v29-first-impression-polish"] },
+    { kind: "agent", id: "exorcist", label: "Exorcist", file: ".kiro/agents/exorcist.json",
+      role: "Runs differential property-based fuzzing with fast-check across legacy and modern implementations until 100% behavioral parity is proven.",
+      tools: ["run_legacy_probe", "execute_bash"], trigger: "Crew stage 4 of 4: fuzzes legacy against modern.",
+      enforcement: "Exact Object.is parity over the fuzzed domain. A counterexample sends the rewrite back to the Necromancer to self-heal.",
+      blocking: "A resurrection without parity is not signed and not exported.",
+      specs: ["differential-fuzzer", "exact-exorcist-and-prototypes", "mutation-proof-and-types"] },
+    { kind: "agent", id: "necromancer", label: "Necromancer", file: ".kiro/agents/necromancer.json",
+      role: "Rewrites legacy modules into clean, modern TypeScript strictly adhering to Architect specs and self-healing from Exorcist counterexamples.",
+      tools: ["fs_read", "fs_write"], trigger: "Crew stage 3 of 4: writes the strict TypeScript.",
+      enforcement: "Output is checked with tsc --strict on the server; the strict-typecheck-on-crew hook runs tsc --noEmit on crew and exporter edits.",
+      blocking: "Rewrites that break parity are rolled back by the Exorcist loop.",
+      specs: ["ast-modernizer", "async-callback-necromancer", "strict-ts-verification"] },
+    { kind: "hook", id: "sandbox-security-guard", label: "Security Guard", name: "Sandbox Security Guard", file: ".kiro/hooks/sandbox-security-guard.json",
+      trigger: "PostFileSave", matcher: "src[\\\\/]sandbox[\\\\/].*\\.ts$", action: "agent review, then npx vitest run src/sandbox",
+      enforcement: "Reviews every saved sandbox file: no host fs, child_process, process or require reachable, 256 MB heap cap, 3000 ms watchdog, workers killed on timeout, JSON-RPC 2.0 validated.",
+      blocking: "Review hook: reports findings with file and line and never weakens a limit or test. It sets no exit code. The fail-closed PreToolUse hook (exit 2) ships in the companion lazarus-kiro-crew app.",
+      specs: ["sandbox", "sandbox-pooling", "v19-gauntlet-and-security", "v16-zero-trust-and-sarif"] },
+    { kind: "hook", id: "run-tests-on-save", label: "run-tests-on-save", name: "Run Tests on Save", file: ".kiro/hooks/run-tests-on-save.json",
+      trigger: "PostFileSave", matcher: "src[\\\\/].*\\.ts$", action: "command: npx vitest run (timeout 300 s)",
+      enforcement: "Runs the full Vitest suite whenever a TypeScript file under src/ is saved.",
+      blocking: "Command hook: a failing run is reported on save. It is not a PreToolUse gate and uses no exit 2.",
+      specs: ["judge-playground", "web-ui", "v17-ux-and-e2e-audit"] },
+    { kind: "hook", id: "strict-typecheck-on-crew", label: "strict-typecheck-on-crew", name: "Strict Typecheck on Crew", file: ".kiro/hooks/strict-typecheck-on-crew.json",
+      trigger: "PostFileSave", matcher: "src[\\\\/](crew|exporter)[\\\\/].*\\.ts$", action: "command: npx tsc --noEmit (timeout 180 s)",
+      enforcement: "Runs the strict TypeScript compiler on crew and exporter saves; the change is done only at zero errors.",
+      blocking: "Command hook: any compiler error is reported on save. It uses no exit 2.",
+      specs: ["strict-ts-verification", "crew-orchestrator", "bundle-exporter"] },
+    { kind: "hook", id: "kiro-dna-sync-check", label: "kiro-dna-sync", name: "Kiro DNA Sync Check", file: ".kiro/hooks/kiro-dna-sync-check.json",
+      trigger: "PostFileSave", matcher: "\\.kiro[\\\\/]specs[\\\\/].*\\.md$", action: "command: npx vitest run src/web/__tests__/kiro-dna.test.ts (timeout 120 s)",
+      enforcement: "After a spec document is saved, checks that the header proof badge and the Kiro DNA reader still match .kiro/specs and .kiro/hooks.",
+      blocking: "Command hook: a mismatch fails the DNA test on save. It uses no exit 2.",
+      specs: ["kiro-dna-and-smart-paste", "v29-first-impression-polish", "v28-visual-surgery-scorecard-and-reliability"] }
+  ];
+  function kiroItem(id) { for (var i = 0; i < KIRO_ITEMS.length; i++) if (KIRO_ITEMS[i].id === id) return KIRO_ITEMS[i]; return null; }
+
+  return { REDOS_LEN: REDOS_LEN, runTrap: runTrap, trapList: trapList, clampFiles: clampFiles, roi: roi, gateYaml: gateYaml, yamlTokens: yamlTokens, prReview: prReview, KIRO_ITEMS: KIRO_ITEMS, kiroItem: kiroItem };
+}
+/* lz-power-core:end */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var core = lzMakePowerCore();
+  function toast(message, tone) { if (window.LazarusCraft && typeof window.LazarusCraft.toast === "function") window.LazarusCraft.toast(message, tone || "violet"); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function copy(text) {
+    var legacy = function () {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.append(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacy(); });
+    }
+    return Promise.resolve(legacy());
+  }
+  function fire(node) { node.dispatchEvent(new Event("input", { bubbles: true })); }
+
+  // ---- 1. LLM Trap Torture Bar ----
+  var bar = $("llmTrapBar"), box = $("llmTrapResult");
+  function column(kind, title, state, res, extra) {
+    var col = el("div", "v29p-col " + kind);
+    col.setAttribute("data-state", state);
+    var head = el("div", "v29p-colhead");
+    head.append(el("span", "v29p-coltitle", title), el("span", "v29p-state", state === "pass" ? "PASS" : "FAIL"));
+    var code = el("pre", "v29p-code", res.code);
+    var out = el("pre", "v29p-out", res.text);
+    col.append(head, code, out, el("div", "v29p-verdict", res.verdict), el("div", "v29p-note", extra));
+    return col;
+  }
+  function showTrap(id) {
+    var res = core.runTrap(id);
+    if (!res || !bar || !box) return null;
+    Array.prototype.forEach.call(bar.querySelectorAll("[data-trap]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-trap") === id ? "true" : "false"); });
+    box.textContent = "";
+    var head = el("div", "v29p-reshead");
+    head.append(el("strong", "", res.label), el("span", "v29p-tag", res.tag), el("span", "v29p-tag", "input: " + res.input));
+    var cols = el("div", "v29p-cols");
+    cols.append(
+      column("naive", "Naive LLM Rewrite", res.naive.pass ? "pass" : "fail", res.naive, res.bug),
+      column("lazarus", "Lazarus Deterministic Proof", res.lazarus.pass ? "pass" : "fail", res.lazarus, res.note)
+    );
+    var foot = el("div", "v29p-resfoot");
+    var load = el("button", "v29p-act", "Load Specimen into Editor");
+    load.type = "button"; load.id = "llmTrapLoad";
+    load.addEventListener("click", function () {
+      var ed = $("legacyCode"), sc = $("schemaJson");
+      if (!ed) return;
+      ed.value = res.code; fire(ed);
+      if (sc) { sc.value = res.schema; fire(sc); }
+      toast("Specimen loaded: " + res.label, "violet");
+    });
+    foot.append(load, el("span", "v29p-legacy", "Legacy output: " + res.legacy.text.split("\n")[0]));
+    box.append(head, cols, foot);
+    box.hidden = false;
+    return res;
+  }
+  if (bar) bar.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-trap]") : null;
+    if (b) showTrap(b.getAttribute("data-trap"));
+  });
+
+  // ---- 2. Copy GitHub PR Review ----
+  var reviewBtn = $("copyPrReviewBtn"), lastRun = null;
+  document.addEventListener("lazarus:run-start", function () { lastRun = null; });
+  document.addEventListener("lazarus:result", function (e) { lastRun = e.detail || null; });
+  function sarifDebt() {
+    var card = $("debtCard"), v = $("debtScoreVal"), g = $("debtGrade");
+    if (!card || card.hidden || !v || !v.textContent) return "";
+    return v.textContent + (g && g.textContent ? ", " + g.textContent : "");
+  }
+  function buildReview() {
+    if (!lastRun || lastRun.success !== true || !lastRun.certificate) return null;
+    var name = $("modName");
+    return core.prReview(lastRun, { name: name ? name.value : "", sarifDebt: sarifDebt() });
+  }
+  if (reviewBtn) reviewBtn.addEventListener("click", function () {
+    var md = buildReview();
+    if (!md) { toast("Resurrect first, then copy the PR review", "violet"); return; }
+    if (window.LazarusStale && typeof window.LazarusStale.isStale === "function" && window.LazarusStale.isStale()) { toast("Code changed: resurrect again first", "violet"); return; }
+    window.lastPrReview = md;
+    copy(md).then(function (ok) { toast(ok ? "GitHub PR review copied" : "Copy blocked by the browser", ok ? "emerald" : "violet"); });
+  });
+
+  // ---- 3. CI Gate and ROI Builder ----
+  var range = $("ciFileCount"), sevGroup = $("ciFailOn"), yamlPre = $("ciGateYaml"), copyYaml = $("ciGateCopy");
+  var sev = "high", yamlText = "";
+  function renderCi() {
+    if (!range || !yamlPre) return;
+    var r = core.roi(range.value, sev);
+    $("ciFileOut").textContent = String(r.files);
+    range.setAttribute("aria-valuetext", r.files + " legacy files");
+    $("ciHours").textContent = r.hours + " h";
+    $("ciBugs").textContent = String(r.bugs);
+    $("ciRuntime").textContent = r.runtime;
+    yamlText = core.gateYaml(sev);
+    yamlPre.textContent = "";
+    yamlText.split("\n").forEach(function (line, i) {
+      if (i) yamlPre.append("\n");
+      core.yamlTokens(line).forEach(function (t) {
+        var s = document.createElement("span");
+        if (t[0]) s.className = "y-" + t[0];
+        s.textContent = t[1];
+        yamlPre.append(s);
+      });
+    });
+    yamlPre.setAttribute("data-fail-on", sev);
+  }
+  if (range) range.addEventListener("input", renderCi);
+  if (sevGroup) sevGroup.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-sev]") : null;
+    if (!b) return;
+    sev = b.getAttribute("data-sev") === "medium" ? "medium" : "high";
+    Array.prototype.forEach.call(sevGroup.querySelectorAll("[data-sev]"), function (x) { x.setAttribute("aria-checked", x === b ? "true" : "false"); });
+    renderCi();
+  });
+  if (copyYaml) copyYaml.addEventListener("click", function () {
+    copy(yamlText).then(function (ok) { toast(ok ? "lazarus-gate.yml copied" : "Copy blocked by the browser", ok ? "violet" : "emerald"); });
+  });
+  renderCi();
+
+  // ---- 4. Kiro Agent and Hook Inspector ----
+  var ins = $("kiroInspector"), card = $("kiroInspectorCard");
+  function row(dl, label, value, mono) {
+    var dt = el("dt", "", label), dd = el("dd", mono ? "mono" : "");
+    if (typeof value === "string") dd.textContent = value; else dd.append(value);
+    dl.append(dt, dd);
+  }
+  function showKiro(id) {
+    var item = core.kiroItem(id);
+    if (!item || !card) return null;
+    Array.prototype.forEach.call(ins.querySelectorAll("[data-kiro]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-kiro") === id ? "true" : "false"); });
+    card.textContent = "";
+    card.setAttribute("data-kind", item.kind);
+    var h = el("div", "v29p-inshead");
+    h.append(el("strong", "", item.name || item.label), el("span", "v29p-tag", item.kind === "agent" ? "Kiro Crew agent" : "Agent hook"));
+    var dl = el("dl", "v29p-dl");
+    row(dl, "File", item.file, true);
+    if (item.kind === "agent") {
+      row(dl, "Role", item.role);
+      row(dl, "Tools", item.tools.join(", "), true);
+      row(dl, "Trigger", item.trigger);
+    } else {
+      row(dl, "Trigger", item.trigger, true);
+      row(dl, "Matcher", item.matcher, true);
+      row(dl, "Action", item.action, true);
+    }
+    row(dl, "Enforcement", item.enforcement);
+    row(dl, "Blocking", item.blocking);
+    var chips = el("span", "v29p-chips");
+    item.specs.forEach(function (s) { chips.append(el("span", "v29p-chip", ".kiro/specs/" + s)); });
+    row(dl, "Linked specs", chips);
+    card.append(h, dl);
+    return item;
+  }
+  if (ins) ins.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-kiro]") : null;
+    if (b) showKiro(b.getAttribute("data-kiro"));
+  });
+
+  window.LazarusPower = { core: core, showTrap: showTrap, buildReview: buildReview, renderCi: renderCi, showKiro: showKiro };
+})();
+/* lz-v29-power:end */
 </script>
 <script>
 /* lz-stale:start */
