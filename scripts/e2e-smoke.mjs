@@ -1666,7 +1666,7 @@ async function main() {
         const crew = await evaluate(`(() => { const c = document.getElementById("kiroCrewCard"), a = document.getElementById("kiroCrewLaunch"); return { items: [...c.querySelectorAll("li")].map((x) => x.textContent), text: a.textContent, href: a.getAttribute("href"), target: a.getAttribute("target"), rel: a.getAttribute("rel"), tests: document.getElementById("badgeTests").textContent }; })()`);
         const vitest = Number(String(crew.tests).replace(/[^\d]/g, ""));
         check(crew.items[0] === "304 tests" && crew.items[crew.items.length - 1] === `${(vitest + 304).toLocaleString("en-US")} combined verified tests`, `the crew card tallies: ${JSON.stringify(crew)}`);
-        check(crew.text === "Launch Live Crew Dashboard \u2197" && crew.target === "_blank" && crew.rel === "noopener noreferrer" && crew.href === "https://lazarus-kiro-crew.onrender.com", `the crew dashboard link: ${JSON.stringify(crew)}`);
+        check(crew.text === "Launch Live Crew Dashboard \u2197" && crew.target === "_blank" && crew.rel === "noopener noreferrer" && /^https:\/\/lazarus-kiro-crew\.onrender\.com(\/\?specimen=[\w.-]+&parity=(pending|100|0)&rules=[A-Z0-9,]*&source=lazarus-studio)?$/.test(crew.href), `the crew dashboard link: ${JSON.stringify(crew)}`);
         await key("Escape", "Escape", 27);
         await waitFor(`document.getElementById("dnaDrawer").hidden`, "Escape to close the drawer", 5_000);
         check((await evaluate(`document.getElementById("modernOut").textContent`)) === before, "#modernOut text changed");
@@ -1708,7 +1708,7 @@ async function main() {
         await waitFor(`!document.getElementById("dnaDrawer").hidden`, "the Kiro DNA drawer", 10_000);
         const crew = await evaluate(`(() => { const a = document.getElementById("kiroCrewLaunch"), g = document.querySelector('#kiroCrewCard a.v29-repo'); return { href: a.getAttribute("href"), target: a.target, rel: a.rel, repo: g && g.getAttribute("href"), items: [...document.querySelectorAll("#kiroCrewCard li")].map((x) => x.textContent), tests: document.getElementById("badgeTests").textContent }; })()`);
         const vitest = Number(String(crew.tests).replace(/[^\d]/g, ""));
-        check(crew.href === "https://lazarus-kiro-crew.onrender.com" && crew.target === "_blank" && crew.rel === "noopener noreferrer", `the crew dashboard link: ${JSON.stringify(crew)}`);
+        check(/^https:\/\/lazarus-kiro-crew\.onrender\.com(\/\?specimen=[\w.-]+&parity=(pending|100|0)&rules=[A-Z0-9,]*&source=lazarus-studio)?$/.test(crew.href) && crew.target === "_blank" && crew.rel === "noopener noreferrer", `the crew dashboard link: ${JSON.stringify(crew)}`);
         check(crew.repo === "https://github.com/anjarkar25-max/lazarus-kiro-crew" && crew.items[0] === "304 tests" && crew.items[crew.items.length - 1] === `${(vitest + 304).toLocaleString("en-US")} combined verified tests`, `the crew card: ${JSON.stringify(crew)}`);
         await key("Escape", "Escape", 27);
         await waitFor(`document.getElementById("dnaDrawer").hidden`, "Escape to close the drawer", 5_000);
@@ -1859,6 +1859,96 @@ async function main() {
         check(((await evaluate(`document.getElementById("modernOut").textContent`)) === after), "#modernOut changed after the power-up clicks");
         check((await evaluate(`document.querySelectorAll('#llmTrapBar, #copyPrReviewBtn, #ciGateBuilder, #kiroInspector').length`)) === 4, "a power-up element is missing");
         check((await evaluate(`document.querySelectorAll('.studio-tab').length`)) === 3, "a top-level tab was added");
+      });
+    }
+    // ---- 5c. V30 Grand Prize Triple-Play: Exploit Lab, Cycle Topology Map, Crew deep link ----
+    await step("V30: Tab 3 locks stay byte-identical, no new tab, no fetch( or external URL in lz-v30, lz-v20 free of fetch(", async () => {
+      const crypto = await import("node:crypto");
+      const page = fs.readFileSync(nodePath.join(root, "public", "index.html"), "utf8").replace(/\r\n/g, "\n");
+      const between = (a, b) => { const i = page.indexOf(a); const j = page.indexOf(b, i + a.length); return page.slice(i, j); };
+      const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+      check(sha(between("/* ---- Red-Team Lab", "\n/* ----")) === "e294212e10b8b7a7bff5c10b9f0b09868be7413a98da83c3a1ad5f665433553f", "the Red-Team CSS changed");
+      check(sha(between('<div class="studio-pane" id="pane-redteam"', '<div class="dna-scrim"')) === "31457f48198687cc71b80f53a110ac4a47aa1302edea87b783cf3f19a021fee1", "the Red-Team markup changed");
+      const script = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((x) => x.includes("Red-Team the Sandbox: one-click containment proofs")) ?? "";
+      check(sha(script) === "3d9381eebc0c47c143dfe25746d5510ef519f9fda66fe0243e4bc6f36be7e633", "the Red-Team script changed");
+      check(page.split("\n").filter((l) => /redteam/i.test(l)).length === 10, "the number of lines mentioning redteam changed");
+      const v30 = between("/* lz-v30:start */", "/* lz-v30:end */");
+      check(!/fetch\(|XMLHttpRequest|WebSocket|new Worker/.test(v30), "lz-v30 must make no network call");
+      check((v30.match(/https?:\/\/[^"'\s)]+/g) ?? []).every((u) => u === "https://lazarus-kiro-crew.onrender.com"), "lz-v30 holds an external URL");
+      check(!between("/* lz-v20:start */", "/* lz-v20:end */").includes("fetch("), "lz-v20 must stay free of fetch(");
+      check(page.indexOf("/* ---- V30 Grand Prize Triple-Play ---- */") > 0 && page.indexOf("/* ---- V30 Grand Prize Triple-Play ---- */") < page.indexOf("/* ---- Red-Team Lab"), "the V30 CSS must be its own section before the Red-Team block");
+      check(page.includes(`<span class="proof-badge" id="badgeSpecs">${SPEC_COUNT} Kiro Specs</span>`) && SPEC_COUNT === 40, "#badgeSpecs must read 40 Kiro Specs");
+    });
+    for (const vp of VIEWPORTS) {
+      await step(`V30 ${vp.width}x${vp.height}: #exploitLabCard attacks, #cycleTopologyCard toggle and waves, #openSpecimenCrewBtn deep link, no overflow`, async () => {
+        await load(vp);
+        const CREW = "https://lazarus-kiro-crew.onrender.com";
+        const layout = async (what) => {
+          for (const tab of ["single", "graph", "redteam"]) {
+            await evaluate(`document.querySelector('[data-studio-tab="${tab}"]').click(); true`);
+            await sleep(120);
+            const l = await evaluate(LAYOUT);
+            const h = await evaluate(`Math.round(document.querySelector(".studio-header").getBoundingClientRect().height)`);
+            check(l.scrollWidth <= l.vw && l.offenders.length === 0 && h <= 90, `${what}: ${tab} overflow or header wrap at ${vp.width}x${vp.height}: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")} header ${h}`);
+          }
+          await evaluate(`document.querySelector('[data-studio-tab="single"]').click(); true`);
+        };
+        const modernBefore = await evaluate(`document.getElementById("modernOut").textContent`);
+        check(modernBefore === "// Modernized code will appear here after parity verification", "#modernOut changed on load");
+        // ---- Exploit Lab ----
+        const lab = await evaluate(`(() => { const c = document.getElementById("exploitLabCard"); const r = c.getBoundingClientRect(); const t = document.getElementById("llmTrapResult"); return { atk: [...c.querySelectorAll("[data-attack]")].map((b) => b.getAttribute("data-attack")), slider: ["min", "max", "value"].map((k) => document.getElementById("redosSlider")[k]), svg: !!document.getElementById("redosCurveSvg"), below: c.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING ? true : false, w: Math.round(r.width) }; })()`);
+        check(lab.atk.join() === "proto,redos,precision" && lab.slider.join() === "10,28,22" && lab.svg && lab.below && lab.w > 100, `the Exploit Lab shell: ${JSON.stringify(lab)}`);
+        check((await evaluate(`!document.getElementById("exploitLabBody").hidden && !document.getElementById("exploitLabToggle").hasAttribute("aria-expanded") && document.getElementById("exploitAttacks").getBoundingClientRect().width > 100`)) === true, "the Exploit Lab must start open and must not use aria-expanded (the Escape handler would collapse it)");
+        await evaluate(`document.getElementById("exploitInjectBtn").click(); true`);
+        const proto = await evaluate(`(() => { const L = document.getElementById("exploitProtoLegacy"), Z = document.getElementById("exploitProtoLazarus"); const col = (n) => getComputedStyle(n.querySelector(".v30-verdict")).color.match(/\\d+/g).map(Number); return { l: L.textContent, z: Z.textContent, ls: L.getAttribute("data-state"), zs: Z.getAttribute("data-state"), lc: col(L), zc: col(Z), clean: ({}).isAdmin === undefined }; })()`);
+        check(proto.ls === "bad" && proto.zs === "good" && proto.l.includes("COMPROMISED \u00b7 isAdmin: true") && proto.z.includes("IMMUNE \u00b7 0 Prototype Keys Mutated"), `proto attack: ${JSON.stringify(proto)}`);
+        check(proto.lc[0] > proto.lc[1] && proto.zc[1] > proto.zc[0] && proto.clean, `proto colors (crimson vs emerald) or a polluted Object.prototype: ${JSON.stringify(proto)}`);
+        await evaluate(`document.querySelector('#exploitLabCard [data-attack="redos"]').click(); true`);
+        const redosAt = (n) => evaluate(`(() => { const s = document.getElementById("redosSlider"); s.value = "${n}"; s.dispatchEvent(new Event("input", { bubbles: true })); return new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => { const svg = document.getElementById("redosCurveSvg"); const r = svg.getBoundingClientRect(); res({ len: document.getElementById("redosLenOut").textContent, legacy: document.getElementById("redosLegacyMs").textContent, linear: document.getElementById("redosLinearMs").textContent, bad: svg.querySelector(".v30-curve.bad").getAttribute("d").length, good: svg.querySelector(".v30-curve.good").getAttribute("d").length, fits: r.width > 100 && r.right <= innerWidth }); }))); })()`);
+        let t0 = Date.now();
+        const r22 = await redosAt(22);
+        const r28 = await redosAt(28);
+        const r10 = await redosAt(10);
+        check(Date.now() - t0 < 5_000, "dragging the ReDoS slider took too long");
+        check(r22.len === "22" && /^18\d ms/.test(r22.legacy) && !/PAST/.test(r22.legacy) && r22.bad > 100 && r22.good > 100 && r22.fits, `ReDoS at 22: ${JSON.stringify(r22)}`);
+        check(r28.len === "28" && /^12,0\d\d ms/.test(r28.legacy) && /PAST 12,000 ms/.test(r28.legacy) && /^0\.1\d\d ms/.test(r28.linear), `ReDoS at 28: ${JSON.stringify(r28)}`);
+        check(r10.len === "10" && /^0\.0\d\d ms/.test(r10.legacy), `ReDoS at 10: ${JSON.stringify(r10)}`);
+        await redosAt(22);
+        await evaluate(`document.querySelector('#exploitLabCard [data-attack="precision"]').click(); document.getElementById("precisionProbeBtn").click(); true`);
+        const prec = await evaluate(`(() => { const N = document.getElementById("precisionNaive"), Z = document.getElementById("precisionLazarus"); return { n: N.textContent, z: Z.textContent, ns: N.getAttribute("data-state"), zs: Z.getAttribute("data-state") }; })()`);
+        check(prec.ns === "bad" && prec.zs === "good" && prec.n.includes("FAIL: +0 / 3000000000") && prec.z.includes("PASS: -0 / -1294967296"), `precision probe: ${JSON.stringify(prec)}`);
+        await evaluate(`document.getElementById("exploitLabToggle").click(); true`);
+        check((await evaluate(`document.getElementById("exploitLabBody").hidden`)) === true, "the Exploit Lab did not collapse");
+        await evaluate(`document.getElementById("exploitLabToggle").click(); true`);
+        check((await evaluate(`document.getElementById("modernOut").textContent`)) === modernBefore, "#modernOut changed during the Exploit Lab");
+        await layout("after the Exploit Lab");
+        // ---- Deep link before and after a real run ----
+        const link0 = await evaluate(`(() => { const a = document.getElementById("openSpecimenCrewBtn"); const r = a.getBoundingClientRect(); return { href: a.href, target: a.target, rel: a.rel, launch: document.getElementById("kiroCrewLaunch").href, vis: r.width > 0 && r.right <= innerWidth }; })()`);
+        check(link0.href.startsWith(CREW + "/?specimen=") && /&parity=pending&rules=&source=lazarus-studio$/.test(link0.href) && link0.target === "_blank" && /noopener/.test(link0.rel) && /noreferrer/.test(link0.rel) && link0.launch === link0.href, `deep link before a run: ${JSON.stringify(link0)}`);
+        await evaluate(`(() => { const s = document.getElementById("presetSelect"); s.value = "es5-string-hash"; s.dispatchEvent(new Event("change")); document.getElementById("runBtn").click(); return true; })()`);
+        await waitFor(`window.__e2e.results.some((r) => r.name === "stringHash32" && r.success)`, "the stringHash32 result", 90_000);
+        const link1 = await evaluate(`({ open: document.getElementById("openSpecimenCrewBtn").href, launch: document.getElementById("kiroCrewLaunch").href })`);
+        check(link1.open.startsWith(CREW + "/?specimen=stringHash32&parity=100&rules=") && link1.open.endsWith("&source=lazarus-studio") && link1.launch === link1.open, `deep link after a run: ${JSON.stringify(link1)}`);
+        check(new URL(link1.open).origin === CREW, "the deep link must point strictly to the live Crew dashboard");
+        // ---- Tab 2 topology ----
+        await evaluate(`document.querySelector('[data-studio-tab="graph"]').click(); true`);
+        await sleep(200);
+        const t1 = await evaluate(`(() => { const c = document.getElementById("cycleTopologyCard"); const r = c.getBoundingClientRect(); const w = [...document.querySelectorAll("#cycleWaveStrip [data-wave]")].map((li) => li.textContent); return { w, nodes: document.querySelectorAll("#cycleTopologySvg .v30-node").length, edges: document.querySelectorAll("#cycleTopologySvg .v30-edge").length, cyc: document.querySelectorAll("#cycleTopologySvg .v30-edge.cyc").length, loadHidden: document.getElementById("topoLoadCycleBtn").hidden, project: document.getElementById("cycleTopologyProject").textContent, fits: r.width > 100 && r.right <= innerWidth, inPane: !!document.getElementById("pane-graph").contains(c) }; })()`);
+        check(t1.w[0] === "Wave 1: Leaf Pure Modulesmoney.cjs" && t1.w[1] === "Wave 2: Cycle Breaker Interfacestax.cjs" && t1.w[2] === "Wave 3: Entry Facadeinvoice.cjs", `the default waves: ${JSON.stringify(t1.w)}`);
+        check(t1.nodes === 3 && t1.edges === 3 && t1.cyc === 0 && t1.loadHidden === false && t1.project === "legacy-invoice-engine" && t1.fits && t1.inPane, `the default topology: ${JSON.stringify(t1)}`);
+        await evaluate(`document.getElementById("topoLoadCycleBtn").click(); true`);
+        await waitFor(`document.querySelectorAll("#cycleTopologySvg .v30-edge.cyc").length === 2`, "two pulsing cycle arrows", 5_000);
+        const t2 = await evaluate(`(() => { const e = document.querySelector("#cycleTopologySvg .v30-edge.cyc"); const cs = getComputedStyle(e); return { w: [...document.querySelectorAll("#cycleWaveStrip .v30-wave-mods")].map((n) => n.textContent), stroke: cs.stroke, anim: cs.animationName, note: document.getElementById("cycleTopologyNote").textContent, pressed: document.getElementById("topoBeforeBtn").getAttribute("aria-pressed"), cycNodes: document.querySelectorAll("#cycleTopologySvg .v30-node.cyc").length, dl: document.getElementById("downloadMigrationPlanBtn").textContent }; })()`);
+        check(t2.w[0] === "none in this project" && t2.w[1] === "discount.cjs, tax.cjs" && t2.w[2] === "index.cjs" && /^rgb\(239, 68, 68\)/.test(t2.stroke) && /v30Flow/.test(t2.anim) && /discount\.cjs <-> tax\.cjs/.test(t2.note) && t2.pressed === "true" && t2.cycNodes === 2, `the cycle view: ${JSON.stringify(t2)}`);
+        await evaluate(`document.getElementById("topoAfterBtn").click(); true`);
+        const t3 = await evaluate(`({ cyc: document.querySelectorAll("#cycleTopologySvg .v30-edge.cyc").length, ok: document.querySelectorAll("#cycleTopologySvg .v30-edge.ok").length, okNodes: document.querySelectorAll("#cycleTopologySvg .v30-node.ok").length, pressed: document.getElementById("topoAfterBtn").getAttribute("aria-pressed"), labels: [...document.querySelectorAll("#cycleTopologySvg .v30-label")].map((n) => n.textContent).sort().join(), note: document.getElementById("cycleTopologyNote").textContent })`);
+        check(t3.cyc === 0 && t3.ok === 4 && t3.okNodes === 3 && t3.pressed === "true" && t3.labels === "discount.ts,index.ts,tax.ts" && /live bindings/.test(t3.note), `the resurrected view: ${JSON.stringify(t3)}`);
+        // Download MIGRATION_PLAN.md: capture the Blob instead of saving a file
+        await evaluate(`(() => { window.__plan = null; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { window.__planBlob = b; return make(b); }; HTMLAnchorElement.prototype.click = function () { window.__plan = this.download; }; document.getElementById("downloadMigrationPlanBtn").click(); return true; })()`);
+        const plan = await evaluate(`window.__planBlob.text().then((t) => ({ name: window.__plan, text: t, toast: document.getElementById("toastStack").textContent }))`);
+        check(plan.name === "MIGRATION_PLAN.md" && /^# MIGRATION_PLAN\.md/.test(plan.text) && /### Wave 2: Cycle Breaker Interfaces/.test(plan.text) && /`discount\.cjs` <-> `tax\.cjs`/.test(plan.text) && /## Verification checklist/.test(plan.text) && /MIGRATION_PLAN\.md downloaded/.test(plan.toast), `the migration plan: ${JSON.stringify({ name: plan.name, toast: plan.toast, head: plan.text.slice(0, 80) })}`);
+        await layout("after the topology map");
+        check((await evaluate(`document.querySelectorAll("[data-studio-tab]").length`)) === 3 && (await evaluate(`document.getElementById("badgeSpecs").textContent`)) === `${SPEC_COUNT} Kiro Specs`, "a tab was added or #badgeSpecs changed");
       });
     }
     // ---- 6. Final layout sweep with the results on screen ----

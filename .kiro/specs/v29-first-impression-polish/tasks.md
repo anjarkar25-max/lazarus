@@ -31,3 +31,10 @@
 - [x] 29. Script: `lz-v29-power` with `lz-power-core` (traps, ROI, YAML, PR review, inspector data).
 - [x] 30. Tests: `v29-judge-powerups.test.ts`, count updates.
 - [x] 31. E2E: power-up clicks at 1366x768 and 1920x1080, final counts sync, tsc, vitest, e2e, temp-file cleanup.
+
+- [x] 32. V30 Grand Prize Triple-Play spec: K1 to K4 recorded here (no Spec 41).
+- [x] 33. CSS: one `/* ---- V30 Grand Prize Triple-Play ---- */` section before Red-Team Lab.
+- [x] 34. Markup: `#exploitLabCard` (Tab 1), `#cycleTopologyCard` (Tab 2), `#openSpecimenCrewBtn`.
+- [x] 35. Script: `lz-v30` with `lz-v30-core` (exploits, topology, plan, deep link) and the Tab 2 `LazarusGraphModel` hook.
+- [x] 36. Tests: `v30-grand-prize.test.ts`, count updates.
+- [x] 37. E2E: V30 interactions at 1366x768 and 1920x1080, counts sync (`#badgeTests`, hero banner, README), tsc, vitest, e2e, temp-file cleanup.

@@ -53,3 +53,11 @@ Static markup under `#kiroDnaArchSvg` plus a copy button wired in `lz-v29`. The 
 - Gate YAML: the same lines as `renderCodeScanningWorkflow` with `failOn` set. Highlighting builds DOM spans (`textContent`), never `innerHTML` with untrusted text.
 - Inspector: static table plus the real file paths. The tests read `.kiro/agents` and `.kiro/hooks` and compare name, trigger and matcher.
 - Toasts use `window.LazarusCraft.toast`. No `fetch(` in the new script. The header, Tab 3 and `#modernOut` are untouched.
+
+## V30 Grand Prize Triple-Play design
+- `public/index.html` only (plus tests, e2e, README, hero banner). One CSS section before Red-Team Lab (no `header`, `url(` or `.hdr` text, which older tests forbid in that slice). One `lz-v30` script block placed after `lz-v29-power` and before `lz-stale`, which must stay the last script.
+- Pure logic sits in `/* lz-v30-core:start */ ... end` as `lzMakeV30Core()` so tests run it in `node:vm`: `protoAttack()`, `redosPoint(n)`, `redosSeries()`, `precisionProbe()`, `topology(files, edges, entry)` (cycle members by transitive closure, waves, layout), `migrationPlan(topology, name)`, `buildCrewDeepLink(state)` and `rulesFromBlame(entries)`.
+- Exploit Lab: legacy copy is `for (k in src) dst[k] = src[k]` into a fresh `{}`, so the `__proto__` key swaps only that object's prototype. The guarded copy skips `__proto__`, `constructor` and `prototype` and defines own properties. The inspector reads `Object.getPrototypeOf(target)` to count mutated prototype keys. The ReDoS chart builds its SVG nodes once and only rewrites attributes on input.
+- Topology: the Tab 2 script exposes `window.LazarusGraphModel` (`files()`, `edges()`, `entry()`, `name()`) and fires `lazarus:graph-redraw` from `redraw()`. The V30 script only reads it. Layout is columns by wave, rows by index, reciprocal edges bow to opposite sides so a two-module cycle shows two arrows.
+- Deep link: the script keeps `lastRun` from `lazarus:run-start` / `lazarus:result` and refreshes both hrefs on those events, on `presetSelect` change, and on `pointerenter`, `focus` and `click` of the links.
+- Toasts use `window.LazarusCraft.toast`. No `fetch(`, no external URL other than the crew host constant, no `innerHTML` with untrusted text.
