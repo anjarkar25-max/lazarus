@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/hero-banner.svg" alt="Lazarus: Autonomous Legacy Resurrection Engine. 40 Kiro Specs, 2,279 combined verified tests, LAZ001-LAZ013, offline Ed25519, tsc --strict 0 errors" width="100%"></p>
+<p align="center"><img src="docs/hero-banner.svg" alt="Lazarus: Autonomous Legacy Resurrection Engine. 44 Kiro Specs, 2,341 combined verified tests, LAZ001-LAZ013, offline Ed25519, tsc --strict 0 errors" width="100%"></p>
 
 # Lazarus — Autonomous Legacy & Dead-Dependency Resurrection Engine
 
@@ -6,7 +6,7 @@
 
 > **Kiroween Hackathon 2026 (Frankenstein Category)** | **Live Studio:** [lazarus-yf0a.onrender.com](https://lazarus-yf0a.onrender.com) | **Companion Kiro Crew App:** [lazarus-kiro-crew](https://github.com/anjarkar25-max/lazarus-kiro-crew) | **MIT License**
 >
-> **1,975 verified tests** (`2,279` combined with `lazarus-kiro-crew`'s 304 tests) · **804-Check Live Headless Browser E2E Suite (`0` errors)** · **40 `.kiro/specs/` suites** · **Installable Kiro Power (`power-lazarus/`)** · **4 `.kiro/hooks/`** · **4-Agent Kiro Crew** · **Custom `lazarus-sandbox` MCP Server** · **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** · **Live AST Branch-Coverage Proof** · **Offline WebCrypto Ed25519** · **SARIF 2.1.0 (`LAZ001`–`LAZ013`)** · **`tsc --strict: 0 errors`**
+> **2,037 verified tests** (2,000+ Lazarus tests; `2,341` combined with `lazarus-kiro-crew`'s 304 tests) · **804-Check Live Headless Browser E2E Suite (`0` errors)** · **44 `.kiro/specs/` suites** · **Installable Kiro Power (`power-lazarus/`)** · **4 `.kiro/hooks/`** · **4-Agent Kiro Crew** · **Custom `lazarus-sandbox` MCP Server** · **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** · **Live AST Branch-Coverage Proof** · **Offline WebCrypto Ed25519** · **SARIF 2.1.0 (`LAZ001`–`LAZ013`)** · **`tsc --strict: 0 errors`**
 
 Lazarus ingests unmaintained legacy ES5/CommonJS JavaScript—single files, **catastrophic Regex ReDoS CVEs (`LAZ013`)**, **Node.js `new Buffer()` CVEs & `eval()` hazards (`LAZ011`–`LAZ012`)**, **prototype-pollution & undeclared global leaks (`LAZ008`–`LAZ009`)**, **ES5 prototype inheritance / `arguments` / `.apply()`**, **Node.js error-first `(err, res)` callbacks**, **Promise `.then().catch()` chains**, **multi-file & circular `require()` dependency graphs** (drag-and-drop upload or live **GitHub Folder URL**), zero-config pastes, **Famous npm Graveyard Classics** (`left-pad`, `is-number`, `ms`, `decamelize`, `pad-left`), or local directories via **CLI**—and autonomously resurrects them into strict ES2022/TypeScript (or zero-build Typed JSDoc `.mjs` / CJS-compat `.cts`) backed by **mathematical, structural, and cryptographic proof**:
 
@@ -16,11 +16,30 @@ Lazarus ingests unmaintained legacy ES5/CommonJS JavaScript—single files, **ca
 4. **Zero-Trust Offline WebCrypto Ed25519, `#proof=` Permalinks & Live Benchmark Arena** (client-side `crypto.subtle` verification covering `proofSeed` & `branchCoverage`, live `Simulate 1-Byte Tamper`, Drop-a-`.zip` Verifier, stateless `#proof=` replay links, and one-click abortable 6-class Live Benchmark Arena with live progress & JSON/CSV export)
 5. **Visual Pipeline Studio, Migration Wave Planner & Production CI Gate** (custom vector Brand Crest, animated 4-Agent Pipeline SVG, SARIF Radial Legacy Debt Gauge + live-bound 4-Card Security Shield Matrix, 5-step Flagship Tour with progress rail, animated Tab 2 Stitch Graph + SCC-aware rollout waves + `MIGRATION_PLAN.md`, `--fail-on <high|medium>` CLI exit gate, and one-click copyable `lazarus-gate.yml` GitHub Actions SARIF workflow)
 
-## 30-Second Judge Verification Guide
-1. **Open** the [Live Studio](https://lazarus-yf0a.onrender.com) and click **Judge Launchpad: Run Demo**. The Frankenstein specimen resurrects with a live parity fuzz.
-2. **Check the proof**: the Delta Strip shows `Object.is` parity, branch coverage and `tsc --strict: 0 errors`. Pick **Visual Diff** to see legacy and resurrected code side by side.
-3. **Verify offline**: the Ed25519 certificate badge reads VERIFIED. Press **Simulate 1-Byte Tamper** and it flips to TAMPER, with no network call.
-4. **Reproduce locally**: `npm install && npm test && npm run test:e2e`.
+## 60-Second Judge Verification Guide
+Every item below is a file or command in this repository.
+| # | Check | Where |
+| :-- | :--- | :--- |
+| 1 | **Specs** (44 Kiro Specs: requirements, design, tasks) | [`.kiro/specs/`](.kiro/specs/) |
+| 2 | **Agents** (Archaeologist, Architect, Necromancer, Exorcist) | [`.kiro/agents/`](.kiro/agents/) |
+| 3 | **Hooks** (typecheck, tests on save, sandbox guard, DNA sync) | [`.kiro/hooks/`](.kiro/hooks/) |
+| 4 | **Steering** (architecture, sandbox security, UI) | [`.kiro/steering/`](.kiro/steering/) |
+| 5 | **MCP server** `lazarus-sandbox` | [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) |
+| 6 | **Kiro Power** (import `power/` in Kiro) | [`power/plugin.json`](power/plugin.json), [`power/POWER.md`](power/POWER.md) |
+| 7 | **CLI**: `npm install && npm run resurrect -- ./examples/legacy-quantize.cjs` | [`src/cli/resurrect.ts`](src/cli/resurrect.ts) |
+
+The CLI prints the detected legacy patterns, the Attempt 1 -> Attempt 2 self-healing status, the `Object.is` parity count and the `tsc --strict` result. Add `--out <file.ts>` to save the TypeScript or `--json` for machine output. Then run `npm test` and `npx tsc --noEmit`, or open the [Live Studio](https://lazarus-yf0a.onrender.com) and click **Judge Launchpad: Run Demo**.
+
+### 4 Stitched Organs (Frankenstein Architecture)
+```mermaid
+flowchart LR
+    L["Legacy ES5 / CommonJS"] --> A["Organ 1: Archaeologist<br/>Acorn AST scan + sandbox probes"]
+    A --> B["Organ 2: Architect<br/>Kiro SPEC + public API contract"]
+    B --> N["Organ 3: Necromancer<br/>AST modernizer + type inference"]
+    N --> E["Organ 4: Exorcist<br/>Object.is differential fuzzer"]
+    E -- "counterexample: rollback rule (Attempt 2)" --> N
+    E -- "parity proven" --> P["tsc --strict + Ed25519 certificate + PR bundle"]
+```
 ## System Architecture
 
 ```mermaid
@@ -38,7 +57,7 @@ flowchart TD
 
 ```bash
 npm install
-npm test                                                                                   # 1,975 verified unit & integration tests
+npm test                                                                                   # 2,037 verified unit & integration tests
 npm run test:e2e                                                                           # 742-check live headless browser E2E suite (0 errors)
 npm start                                                                                  # Build worker & launch Lazarus Studio on http://localhost:3000
 npm run mcp                                                                                # Start stdio MCP server (lazarus-sandbox)
@@ -46,7 +65,7 @@ npm run audit -- ./examples/legacy-circular-ledger                              
 npm run audit -- ./examples/legacy-circular-ledger --sarif --out out.sarif --fail-on high  # Export GitHub Code Scanning SARIF 2.1.0 & fail CI on high risks
 npm run verify -- ./out/resurrection-bundle.zip                                            # Verify an Ed25519 signed Resurrection Certificate bundle
 npm run benchmark                                                                          # Run live parity & tsc --strict benchmark across all presets
-npm run resurrect -- ./examples/legacy-quantize.cjs --out ./out                            # Resurrect a single file via CLI
+npm run resurrect -- ./examples/legacy-quantize.cjs --out ./out/q.ts --json               # Resurrect one file: patterns, healing, Object.is parity, tsc --strict
 npm run resurrect -- ./examples/legacy-circular-ledger --out ./out-project                 # Resurrect a circular multi-file CJS graph via CLI
 ```
 
@@ -86,7 +105,7 @@ npm run resurrect -- ./examples/legacy-circular-ledger --out ./out-project      
 - **Executive Visual Studio & Above-the-Fold Workbench (`public/index.html`):** Bespoke SVG Brand Crest, unified 4-Agent Pipeline SVG + compact crew telemetry, collapsible `#specBox` keeping the Multi-Target Output Switcher (`TS` / `MJS` / `CTS`) and Resurrected TypeScript immediately visible above the fold, bottom-right non-overlapping Flagship Tour dock with 5-step progress rail, animated Tab 2 Stitch Graph edges, and fixed-column Benchmark Arena with single-cell live progress verified at `1366×768` and `1920×1080`.
 - **Live-Bound SARIF Security Shield Matrix & Radial Debt Gauge (`LAZ001`–`LAZ013`):** Animated SVG Radial Legacy Debt Gauge paired with a 4-card Security Shield Matrix (`Memory & Buffer`, `Prototype & Leaks`, `ReDoS & Eval`, `Bitwise & Types`) that lights up with live finding counts, plus top-row inline `Copy lazarus-gate.yml` CI workflow export.
 - **Catastrophic Regex ReDoS CVE Exorcist & Rule-Blame Diff X-Ray (`src/crew/redos-exorcist.ts`, `LAZ013`):** Detects nested-quantifier ReDoS vulnerabilities, proves the exponential latency cliff safely inside a bounded sandbox, rewrites to linear time, and makes every AST rule chip interactive so clicking highlights exact affected or rolled-back lines.
-- **UI Craft (no new tab):** a Neural ECG rail (#neuralEcgRail) lights Archaeologist, Architect, Exorcist and Necromancer live and settles into ALIVE · 0 Drift; a Ctrl+K / ⌘K command palette (#cmdPaletteModal) jumps to specimens, drawers and tabs; a Forensic Deck filter (#forensicFilterBar) narrows the Tab 1 proofs; dark-glass toasts confirm copies and downloads. The Kiro DNA crew card lists 304 Crew tests and 2,279 combined verified tests.
+- **UI Craft (no new tab):** a Neural ECG rail (#neuralEcgRail) lights Archaeologist, Architect, Exorcist and Necromancer live and settles into ALIVE · 0 Drift; a Ctrl+K / ⌘K command palette (#cmdPaletteModal) jumps to specimens, drawers and tabs; a Forensic Deck filter (#forensicFilterBar) narrows the Tab 1 proofs; dark-glass toasts confirm copies and downloads. The Kiro DNA crew card lists 304 Crew tests and 2,341 combined verified tests.
 - **Impact Polish (no new tab):** drag-and-drop any `.js` / `.cjs` / `.mjs` file onto the Legacy editor (or **Load .js**, 64 KB limit), an inline **Off-Script Diagnostic Shield** (`#offscriptDiagCard`) that turns empty input, syntax errors (with line and column), already-modern TypeScript / ESM and oversized pastes into calm guidance instead of a failed run, the live Kiro Crew dashboard link, and the animated `docs/cli-demo.svg` terminal.
 - **Judge Power-Ups (no new tab, pure client side):** a one-click **LLM Trap Torture Bar** (`#llmTrapBar`: `-0` signed zero, `| 0` 32-bit truncation, `__proto__` pollution, `^(a+)+$` ReDoS) puts a naive rewrite (FAIL) beside the Lazarus proof (PASS) and loads the specimen into the editor; **Copy GitHub PR Review** (`#copyPrReviewBtn`) copies a Markdown audit with the `Object.is` parity count, `tsc --strict` status, debt score and SHA-256 / Ed25519 digests; the SARIF drawer gets a **CI Gate & ROI Builder** (`#ciGateBuilder`: 25 to 500 files, `--fail-on high|medium`, live `lazarus-gate.yml` preview and copy); the Kiro DNA drawer gets a **`.kiro/` Agent & Hook Inspector** (`#kiroInspector`) for the 4 agents and 4 hooks. Recorded in the `v29-first-impression-polish` spec (still 40 specs).
 - **V30 Grand Prize Triple-Play (no new tab, pure client side):** a **Live Exploit Lab** (`#exploitLabCard`, top of the Tab 1 Verification Deck) lets you pull the trigger in the browser: inject `{ "__proto__": { "isAdmin": true } }` into a legacy `for..in` copy (`COMPROMISED`) and the guarded copy (`IMMUNE`, `LAZ009`), drag `#redosSlider` (10 to 28 characters) over a pure-SVG `O(2^n)` versus `O(n)` latency chart (`#redosCurveSvg`, `LAZ013`, closed-form so it never blocks the tab), and run the `-0` / `3000000000 | 0` probe where naive drift fails and `Object.is` passes. Tab 2 gets a **Cycle Topology Map** (`#cycleTopologyCard`, `#cycleTopologySvg`): a Before (pulsing CJS cycle arrows such as `tax.cjs` and `discount.cjs`) and After (ESM live bindings) toggle, a three-step **Migration Wave Order** strip, and `#downloadMigrationPlanBtn` for a client-side `MIGRATION_PLAN.md`. `#openSpecimenCrewBtn` and the Kiro DNA launch link carry `buildCrewDeepLink()`: `https://lazarus-kiro-crew.onrender.com/?specimen=<name>&parity=<pct>&rules=<LAZxxx,...>&source=lazarus-studio`.

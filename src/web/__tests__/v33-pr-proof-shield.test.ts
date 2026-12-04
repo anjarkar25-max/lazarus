@@ -143,9 +143,9 @@ describe("UI wiring", () => {
     expect((html.match(/data-studio-tab="/g) ?? []).length).toBeGreaterThanOrEqual(3);
     for (const id of ["scorecardModal", "verifyDrawer", "verifyResult", "edgeDuelCard", "scorecardMdBtn"]) expect(html).toContain(`id="${id}"`);
   });
-  it("pins the spec count and header badge to 43", () => {
-    expect(SPEC_COUNT).toBe(43);
+  it("pins the spec count and header badge to 44", () => {
+    expect(SPEC_COUNT).toBe(44);
     expect(html).toContain(SPEC_BADGE);
-    expect(SPEC_BADGE).toContain("43 Kiro Specs");
+    expect(SPEC_BADGE).toContain("44 Kiro Specs");
   });
 });

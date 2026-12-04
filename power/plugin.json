@@ -1,0 +1,15 @@
+{
+  "name": "lazarus",
+  "version": "1.0.0",
+  "description": "Resurrect legacy ES5 / CommonJS JavaScript into strict TypeScript, proven by exact Object.is differential fuzzing in an isolated sandbox and tsc --strict.",
+  "author": { "name": "Ashlesha Anjarkar", "url": "https://github.com/anjarkar25-max/lazarus" },
+  "homepage": "https://lazarus-yf0a.onrender.com",
+  "repository": "https://github.com/anjarkar25-max/lazarus",
+  "license": "MIT",
+  "keywords": ["legacy", "commonjs", "es5", "resurrect", "modernize", "typescript", "differential-fuzz", "lazarus"],
+  "files": {
+    "power": "POWER.md",
+    "mcp": "mcp.json",
+    "steering": ["steering/lazarus-workflow.md"]
+  }
+}

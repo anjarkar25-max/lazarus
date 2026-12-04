@@ -1588,7 +1588,7 @@ async function main() {
       check(!between("/* lz-v20:start */", "/* lz-v20:end */").includes("fetch("), "lz-v20 must stay free of fetch(");
       check(page.indexOf("/* ---- V29 UI Craft ---- */") > 0 && page.indexOf("/* ---- V29 UI Craft ---- */") < page.indexOf("/* ---- Red-Team Lab"), "the UI Craft CSS must be its own section before the Red-Team block");
       check((await evaluate(`document.querySelectorAll("[data-studio-tab]").length`)) === 3, "the Studio must keep exactly 3 tabs");
-      check((await evaluate(`document.getElementById("badgeSpecs").textContent`)) === `${SPEC_COUNT} Kiro Specs` && SPEC_COUNT === 40, "#badgeSpecs must read 40 Kiro Specs");
+      check((await evaluate(`document.getElementById("badgeSpecs").textContent`)) === `${SPEC_COUNT} Kiro Specs` && SPEC_COUNT === 44, "#badgeSpecs must read 44 Kiro Specs");
     });
     for (const vp of VIEWPORTS) {
       await step(`UI Craft: header row, Neural ECG rail, Ctrl+K palette and toasts at ${vp.width}x${vp.height}`, async () => {
@@ -1877,7 +1877,7 @@ async function main() {
       check((v30.match(/https?:\/\/[^"'\s)]+/g) ?? []).every((u) => u === "https://lazarus-kiro-crew.onrender.com"), "lz-v30 holds an external URL");
       check(!between("/* lz-v20:start */", "/* lz-v20:end */").includes("fetch("), "lz-v20 must stay free of fetch(");
       check(page.indexOf("/* ---- V30 Grand Prize Triple-Play ---- */") > 0 && page.indexOf("/* ---- V30 Grand Prize Triple-Play ---- */") < page.indexOf("/* ---- Red-Team Lab"), "the V30 CSS must be its own section before the Red-Team block");
-      check(page.includes(`<span class="proof-badge" id="badgeSpecs">${SPEC_COUNT} Kiro Specs</span>`) && SPEC_COUNT === 40, "#badgeSpecs must read 40 Kiro Specs");
+      check(page.includes(`<span class="proof-badge" id="badgeSpecs">${SPEC_COUNT} Kiro Specs</span>`) && SPEC_COUNT === 44, "#badgeSpecs must read 44 Kiro Specs");
     });
     for (const vp of VIEWPORTS) {
       await step(`V30 ${vp.width}x${vp.height}: #exploitLabCard attacks, #cycleTopologyCard toggle and waves, #openSpecimenCrewBtn deep link, no overflow`, async () => {

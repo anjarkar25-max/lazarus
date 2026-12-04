@@ -3,6 +3,9 @@
     "version": "1.0.0",
     "description": "",
     "main": "index.js",
+    "bin": {
+        "lazarus": "./src/cli/resurrect.ts"
+    },
     "scripts": {
         "test": "vitest --run",
         "test:sandbox": "vitest --run src/sandbox",
@@ -12,7 +15,7 @@
         "start": "npx tsx src/web/server.ts",
         "mcp": "npx tsx src/mcp/server.ts",
         "typecheck": "tsc --noEmit",
-        "resurrect": "npx tsx src/cli.ts",
+        "resurrect": "tsx src/cli/resurrect.ts",
         "benchmark": "npx tsx src/benchmark.ts",
     "test:e2e": "node scripts/e2e-smoke.mjs",
         "audit": "tsx src/cli.ts audit",

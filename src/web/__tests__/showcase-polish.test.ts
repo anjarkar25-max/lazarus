@@ -10,7 +10,7 @@ describe("final showcase polish", () => {
     expect(svg.trimStart().startsWith("<svg")).toBe(true);
     expect(svg.trimEnd().endsWith("</svg>")).toBe(true);
     expect(svg).toMatch(/width="1200" height="400"/);
-    for (const t of ["40 Kiro Specs", "Combined Verified Tests", "LAZ001", "LAZ013", "Offline Ed25519", "tsc --strict: 0 errors"]) expect(svg).toContain(t);
+    for (const t of ["44 Kiro Specs", "Combined Verified Tests", "LAZ001", "LAZ013", "Offline Ed25519", "tsc --strict: 0 errors"]) expect(svg).toContain(t);
   });
   it("hero banner has no external URLs, scripts or images", () => {
     const urls = svg.match(/https?:\/\/[^"'\s)<]+/g) ?? [];
@@ -30,6 +30,6 @@ describe("final showcase polish", () => {
   it("README embeds the banner and the judge guide", () => {
     const readme = read("README.md");
     expect(readme.startsWith('<p align="center"><img src="docs/hero-banner.svg"')).toBe(true);
-    expect(readme).toContain("## 30-Second Judge Verification Guide");
+    expect(readme).toContain("## 60-Second Judge Verification Guide");
   });
 });
