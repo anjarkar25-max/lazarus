@@ -1,4 +1,4 @@
-﻿// The number of Kiro specs, read from .kiro/specs so a new spec never breaks the 20+ places that assert the header badge.
+// The number of Kiro specs, read from .kiro/specs so a new spec never breaks the 20+ places that assert the header badge.
 import * as fs from "node:fs";
 import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";

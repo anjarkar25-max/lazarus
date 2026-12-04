@@ -987,6 +987,16 @@ a.v30-crew-link:hover { background: rgba(16, 185, 129, 0.28); }
 #edgeDuelCard .v32-col[data-state="bad"] .v32-verdict { color: #fca5a5; }
 #edgeDuelCard .v32-col[data-state="good"] { border-color: #10b981; background: rgba(16, 185, 129, 0.1); }
 #edgeDuelCard .v32-col[data-state="good"] .v32-verdict { color: #6ee7b7; }
+/* ---- V33 PR Proof Shield (spec v33) ---- */
+#prShieldCard { margin-top: 10px; border: 1px solid #1e293b; border-radius: 10px; background: #111827; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+#prShieldCard[hidden] { display: none; }
+#prShieldCard h3 { margin: 0; font-size: 12px; color: #6ee7b7; letter-spacing: 0.04em; text-transform: uppercase; }
+#prShieldPreview { margin: 0; max-height: 150px; overflow: auto; padding: 8px; border-radius: 8px; background: #090d16; border: 1px solid #1e293b; color: #cbd5e1; font: 11px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+#prShieldCard .v33-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#prShieldCard button { padding: 6px 12px; border-radius: 999px; border: 1px solid #10b981; background: rgba(16, 185, 129, 0.14); color: #a7f3d0; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+#prShieldCard button:hover:not(:disabled) { filter: brightness(1.2); }
+#prShieldCard button:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+#prShieldStatus { font-size: 11px; color: #94a3b8; }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1532,7 +1542,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
       <span class="proof-badge" id="badgeTests">1975 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">42 Kiro Specs</span>
+      <span class="proof-badge" id="badgeSpecs">43 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
@@ -3776,7 +3786,21 @@ function lzResilientFetch(deps) {
     }
     return { verdict: await verifySignature(sig, code), method: "api" };
   }
-  window.LazarusWebCrypto = { verify: verifyPreferOffline, offlineVerify: lzOfflineVerify, sha256Hex: lzSha256Hex, canonicalPayload: lzCanonicalPayload };
+  /** Signature-only check of a permalink attestation (no code is attached): payload shape, key, Ed25519 signature over the canonical payload. */
+  async function lzVerifyAttestation(subtle, sig) {
+    if (!subtle || typeof subtle.importKey !== "function" || typeof subtle.verify !== "function" || typeof subtle.digest !== "function") return { supported: false, why: "WebCrypto is not available here" };
+    if (!lzPayloadOk(sig && sig.payload)) return { supported: true, valid: false, reason: "Invalid certificate payload", keyId: "invalid" };
+    var der = lzPemToDer(sig.publicKeyPem);
+    if (der === null) return { supported: true, valid: false, reason: "Invalid Ed25519 public key", keyId: "invalid" };
+    var keyId = lzHex(new Uint8Array(await subtle.digest("SHA-256", der))).slice(0, 16), key = null;
+    try { key = await subtle.importKey("spki", der, { name: "Ed25519" }, false, ["verify"]); }
+    catch (e) { if (e && e.name === "NotSupportedError") return { supported: false, why: "this WebCrypto has no Ed25519" }; return { supported: true, valid: false, reason: "Invalid Ed25519 public key", keyId: "invalid" }; }
+    var ok = false;
+    try { ok = await subtle.verify({ name: "Ed25519" }, key, lzBase64ToBytes(sig.signatureB64), new TextEncoder().encode(lzCanonicalPayload(sig.payload))); } catch (e) { ok = false; }
+    if (ok !== true) return { supported: true, valid: false, reason: "Signature mismatch: the Ed25519 signature does not match the certificate payload", keyId: keyId };
+    return { supported: true, valid: true, reason: "Ed25519 signature over the signed payload verified", keyId: keyId };
+  }
+  window.LazarusWebCrypto = { verify: verifyPreferOffline, offlineVerify: lzOfflineVerify, verifyAttestation: lzVerifyAttestation, sha256Hex: lzSha256Hex, canonicalPayload: lzCanonicalPayload };
   function signatureRow(sig) {
     const wrap = document.createElement("div"); wrap.className = "sig-row"; wrap.id = "certSigRow";
     const badge = document.createElement("span"); badge.id = "certSigBadge"; badge.className = "sig-badge pending"; badge.textContent = "Ed25519 Signed \u00b7 VERIFYING...";
@@ -8254,6 +8278,11 @@ function lzHealthGuard(deps) {
 <div class="v29-modal-head"><h2 id="scorecardTitle">Executive Scorecard<small>The live 1200&times;630 proof card of this resurrection</small></h2><button type="button" class="hdr-btn" id="scorecardClose" aria-label="Close Scorecard preview">Close</button></div>
 <div id="scorecardPreview" role="img" aria-label="Scorecard preview"></div>
 <div class="v29-actions"><button type="button" class="primary" id="scorecardSvgBtn">Download SVG</button><button type="button" id="scorecardPngBtn">Download PNG (1200&times;630)</button><button type="button" id="scorecardMdBtn">Copy Markdown Badge</button><span class="v29-status" id="scorecardStatus" role="status" aria-live="polite"></span></div>
+<section id="prShieldCard" aria-labelledby="prShieldTitle" hidden>
+<h3 id="prShieldTitle">GitHub PR Shield &middot; Shareable Proof</h3>
+<pre id="prShieldPreview" aria-label="GitHub PR verification block preview"></pre>
+<div class="v33-row"><button type="button" id="prShieldMdBtn">Copy GitHub PR Markdown</button><button type="button" id="prShieldLinkBtn">Copy Verification Permalink</button><span id="prShieldStatus" role="status" aria-live="polite"></span></div>
+</section>
 </div>
 <div class="dna-scrim v29-scrim" id="cmdPaletteScrim" hidden></div>
 <div class="v29-modal v29c-palette" id="cmdPaletteModal" role="dialog" aria-modal="true" aria-labelledby="cmdPaletteTitle" hidden>
@@ -9835,6 +9864,145 @@ function lzMakeV30Core() {
   window.LazarusV32 = { select: select, run: run };
 })();
 /* lz-v32:end */
+</script>
+<script>
+/* lz-v33:start */
+// V33 PR Proof Shield: GitHub PR block + shareable ?verify= permalink on the Executive Scorecard, and auto-verify on load. No network call here.
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  /* lz-v33-core:start */
+  var ORIGIN = "https://lazarus-yf0a.onrender.com/", MAX_TOKEN = 8192;
+  function toB64Url(text) {
+    var bytes = new TextEncoder().encode(text), s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function fromB64Url(token) {
+    var b = token.replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4 !== 0) b += "=";
+    var s = atob(b), bytes = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  }
+  function encodeAttestation(a) { return toB64Url(JSON.stringify({ v: 1, payload: a.payload, signatureB64: a.signatureB64, publicKeyPem: a.publicKeyPem })); }
+  function buildPermalink(a) { return ORIGIN + "?verify=" + encodeAttestation(a); }
+  function payloadShapeOk(p) {
+    if (p === null || typeof p !== "object" || Array.isArray(p)) return false;
+    var req = ["issuedAt", "legacySha256", "mutantsKilled", "paritySummary", "resurrectedSha256", "tscStrictErrors"], opt = ["proofSeed", "branchesHit", "branchesTotal"], keys = Object.keys(p);
+    if (!req.every(function (k) { return keys.indexOf(k) >= 0; }) || !keys.every(function (k) { return req.indexOf(k) >= 0 || opt.indexOf(k) >= 0; })) return false;
+    var int = function (n, lo) { return typeof n === "number" && isFinite(n) && n % 1 === 0 && n >= lo; }, cnt = function (n) { return n === null || int(n, 0); }, tally = function (n) { return n === undefined || int(n, 0); };
+    if (p.proofSeed !== undefined && !(int(p.proofSeed, -2147483648) && p.proofSeed <= 2147483647)) return false;
+    var hex = /^[0-9a-f]{64}$/;
+    return tally(p.branchesHit) && tally(p.branchesTotal) && hex.test(p.legacySha256) && hex.test(p.resurrectedSha256) && typeof p.paritySummary === "string" && p.paritySummary.length >= 1 && p.paritySummary.length <= 300 &&
+      cnt(p.mutantsKilled) && cnt(p.tscStrictErrors) && typeof p.issuedAt === "string" && p.issuedAt.length >= 1 && p.issuedAt.length <= 40;
+  }
+  /** Validates an untrusted ?verify= value. Never throws. */
+  function decodePermalink(token) {
+    if (typeof token !== "string" || token.length === 0) return { ok: false, reason: "The verification link is empty." };
+    if (token.length > MAX_TOKEN) return { ok: false, reason: "The verification link is larger than " + MAX_TOKEN + " characters." };
+    if (!/^[A-Za-z0-9_-]+$/.test(token)) return { ok: false, reason: "The verification link is not base64url." };
+    var json;
+    try { json = JSON.parse(fromB64Url(token)); } catch (e) { return { ok: false, reason: "The verification link does not hold valid JSON." }; }
+    var okShape = json !== null && typeof json === "object" && !Array.isArray(json) && json.v === 1 && Object.keys(json).length === 4 && payloadShapeOk(json.payload) &&
+      typeof json.signatureB64 === "string" && json.signatureB64.length >= 1 && json.signatureB64.length <= 200 && /^[A-Za-z0-9+\/]+={0,2}$/.test(json.signatureB64) &&
+      typeof json.publicKeyPem === "string" && json.publicKeyPem.length <= 600 && /^-----BEGIN PUBLIC KEY-----[A-Za-z0-9+\/=\s]+-----END PUBLIC KEY-----\s*$/.test(json.publicKeyPem);
+    if (!okShape) return { ok: false, reason: "The verification link is not a Lazarus attestation." };
+    return { ok: true, attestation: json };
+  }
+  function isExact(p) { return /^exact Object\.is parity/.test(p.paritySummary); }
+  function parityLabel(p) { return isExact(p) ? "100/100 Object.is" : p.paritySummary; }
+  function badgeUrl(p) {
+    var message = isExact(p) ? "100% Object.is Parity" : "Signed", color = isExact(p) ? "10b981" : "8b5cf6";
+    var enc = function (s) { return encodeURIComponent(s.replace(/-/g, "--").replace(/_/g, "__").replace(/ /g, "_")); };
+    return "https://img.shields.io/badge/" + enc("Lazarus Verified") + "-" + enc(message) + "-" + color;
+  }
+  function cell(s) { return String(s).replace(/[|\r\n]/g, " "); }
+  function buildPrMarkdown(i) {
+    var p = i.payload, label = isExact(p) ? "Lazarus Verified: 100% Object.is Parity" : "Lazarus Verified: Ed25519 Signed";
+    var branches = p.branchesHit !== undefined && p.branchesTotal !== undefined ? p.branchesHit + "/" + p.branchesTotal : "n/a";
+    var tsc = p.tscStrictErrors === null ? "n/a" : String(p.tscStrictErrors);
+    return ["### Lazarus Verification", "", "![" + label + "](" + badgeUrl(p) + ")", "", "| Check | Result |", "| --- | --- |",
+      "| Parity Score | " + cell(parityLabel(p)) + " |", "| Strict TS Errors | " + tsc + " |", "| Branches Covered | " + branches + " |",
+      "| Ed25519 Key Fingerprint | `" + cell(i.fingerprint) + "` |", "| Signature Hash | `" + cell(i.signatureHash) + "` |", "",
+      "[Verify this proof in your browser (Ed25519, WebCrypto, no upload)](" + i.permalink + ")", ""].join("\n");
+  }
+  /* lz-v33-core:end */
+
+  function copyText(text) {
+    function fallback() {
+      try { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.append(ta); ta.select(); var ok = document.execCommand("copy"); ta.remove(); return ok === true; } catch (e) { return false; }
+    }
+    try { if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallback(); }); } catch (e) { /* fallback */ }
+    return Promise.resolve(fallback());
+  }
+  function feedback(btn, ok, label) { btn.textContent = ok ? "Copied!" : "Copy failed"; setTimeout(function () { btn.textContent = label; }, 1600); }
+  async function hex16(subtle, bytes) {
+    var d = new Uint8Array(await subtle.digest("SHA-256", bytes)), s = "";
+    for (var i = 0; i < 8; i++) s += (d[i] < 16 ? "0" : "") + d[i].toString(16);
+    return s;
+  }
+  function b64Bytes(b64) { var s = atob(b64), out = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
+
+  var card = $("prShieldCard"), mdBtn = $("prShieldMdBtn"), linkBtn = $("prShieldLinkBtn"), preview = $("prShieldPreview"), status = $("prShieldStatus");
+  var current = null, seq = 0;
+  async function fill(result) {
+    var my = ++seq, sig = result && result.success === true && result.certificate ? result.certificate.signature : null;
+    current = null;
+    if (!card) return;
+    if (!sig || !payloadShapeOk(sig.payload)) { card.hidden = true; return; }
+    try {
+      var subtle = window.crypto && window.crypto.subtle, der = null, pem = /-----BEGIN PUBLIC KEY-----([\s\S]*?)-----END PUBLIC KEY-----/.exec(sig.publicKeyPem || "");
+      var fingerprint = sig.keyId ? String(sig.keyId) : "n/a", sigHash = "n/a";
+      if (subtle) {
+        sigHash = await hex16(subtle, b64Bytes(sig.signatureB64));
+        if (pem) { der = b64Bytes(pem[1].replace(/\s+/g, "")); fingerprint = await hex16(subtle, der); }
+      }
+      if (my !== seq) return;
+      var permalink = buildPermalink({ payload: sig.payload, signatureB64: sig.signatureB64, publicKeyPem: sig.publicKeyPem });
+      var md = buildPrMarkdown({ payload: sig.payload, fingerprint: fingerprint, signatureHash: sigHash, permalink: permalink });
+      current = { md: md, permalink: permalink };
+      preview.textContent = md; status.textContent = ""; card.hidden = false;
+    } catch (e) { card.hidden = true; }
+  }
+  if (card && mdBtn && linkBtn) {
+    mdBtn.addEventListener("click", function () { if (current) copyText(current.md).then(function (ok) { feedback(mdBtn, ok, "Copy GitHub PR Markdown"); }); });
+    linkBtn.addEventListener("click", function () { if (current) copyText(current.permalink).then(function (ok) { feedback(linkBtn, ok, "Copy Verification Permalink"); }); });
+    document.addEventListener("lazarus:run-start", function () { seq++; current = null; card.hidden = true; });
+    document.addEventListener("lazarus:result", function (e) { fill(e && e.detail ? e.detail : null); });
+  }
+
+  // ---- Auto-verify hydration of ?verify=<base64url> in the Verify drawer (the Zero-Trust Offline Verifier) ----
+  function showVerdict(valid, reason, rows) {
+    var out = $("verifyResult"); if (!out) return;
+    out.hidden = false; out.textContent = ""; out.className = "zt-result " + (valid ? "pass" : "fail");
+    var head = document.createElement("div"); head.className = "zt-verdict"; head.textContent = valid ? "VERIFIED" : "NOT VERIFIED"; out.append(head);
+    var why = document.createElement("div"); why.textContent = reason; out.append(why);
+    if (rows && rows.length) {
+      var dl = document.createElement("dl");
+      rows.forEach(function (r) { var dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = r[0]; dd.textContent = r[1]; dl.append(dt, dd); });
+      out.append(dl);
+    }
+  }
+  async function hydrate() {
+    var token = null;
+    try { token = new URLSearchParams(window.location.search).get("verify"); } catch (e) { return; }
+    if (token === null) return;
+    var drawer = $("verifyDrawer"), btn = $("verifyBtn");
+    if (drawer && drawer.hidden && btn) btn.click();
+    var dec = decodePermalink(token);
+    if (!dec.ok) { showVerdict(false, dec.reason, []); return; }
+    var W = window.LazarusWebCrypto, subtle = window.crypto && window.crypto.subtle;
+    try {
+      var v = W && typeof W.verifyAttestation === "function" ? await W.verifyAttestation(subtle, dec.attestation) : { supported: false, why: "the verifier is not loaded" };
+      if (!v.supported) { showVerdict(false, "Cannot verify here: " + v.why + ".", []); return; }
+      showVerdict(v.valid === true, v.reason, [["Method", "Verified Offline (Browser WebCrypto): no request was made"], ["Key fingerprint", String(v.keyId)], ["Signed SHA-256", dec.attestation.payload.resurrectedSha256], ["Note", "The link carries the signed claim, not the code: the digest above is what the signature vouches for."]]);
+    } catch (e) { showVerdict(false, "Could not verify: " + (e && e.message ? e.message : e), []); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hydrate); else hydrate();
+  window.LazarusV33 = { encodeAttestation: encodeAttestation, buildPermalink: buildPermalink, decodePermalink: decodePermalink, buildPrMarkdown: buildPrMarkdown, hydrate: hydrate };
+})();
+/* lz-v33:end */
 </script>
 <script>
 /* lz-stale:start */
