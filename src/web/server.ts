@@ -15,6 +15,7 @@ import { validateVirtualFiles } from "../sandbox/virtual-fs.js";
 import { runMutationAudit } from "../crew/mutation-audit.js";
 import { naiveRefactor } from "../crew/naive-refactor.js";
 import { GRAVEYARD_CLASSICS, summarizeClassic } from "../crew/graveyard-classics.js";
+import { DUEL_RELICS, DuelBodySchema, runDuel } from "../crew/edge-duel.js";
 import { completePipeline } from "../crew/pipeline-stages.js";
 import { EdgeGauntletBodySchema, EdgeGauntletError, prepareEdgeGauntlet, runEdgeGauntlet } from "../crew/edge-gauntlet.js";
 import { buildExportReport, parseReportExtras } from "../exporter/export-report.js";
@@ -669,6 +670,9 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
   // Two warm sandbox workers for interactive probing. Created on first use, closed with the server.
   let probeLegacy: PooledProbeRunner | undefined;
   let probeModern: PooledProbeRunner | undefined;
+  // Dedicated worker for the V32 Edge-Case Duel: hostile relic code never shares a worker with probes, one duel at a time.
+  let duelPool: PooledProbeRunner | undefined;
+  let duelBusy = false;
   // Dedicated worker for the Red-Team card, so attacks never touch probe or resurrection pools.
   let redTeamPool: PooledProbeRunner | undefined;
   let redTeamBusy = false;
@@ -1699,6 +1703,44 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       }
       return;
     }
+    if (req.method === "GET" && routePath === "/api/duel-relics") {
+      // Static data for the V32 card: no sandbox, no network.
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ relics: DUEL_RELICS.map(({ lazarusJs: _twin, invoke: _invoke, ...shown }) => shown) }));
+      return;
+    }
+    if (req.method === "POST" && routePath === "/api/duel") {
+      let raw: unknown;
+      try {
+        raw = await readJsonUnknown(req);
+      } catch (err: unknown) {
+        const tooLarge = err instanceof PayloadTooLarge;
+        res.writeHead(tooLarge ? 413 : 400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: tooLarge ? "Payload too large" : "Invalid JSON body" }));
+        return;
+      }
+      const parsed = DuelBodySchema.safeParse(raw);
+      if (!parsed.success) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid duel payload", issues: parsed.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message })) }));
+        return;
+      }
+      if (duelBusy) {
+        res.writeHead(429, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Another duel is running. Try again in a moment." }));
+        return;
+      }
+      duelBusy = true;
+      try {
+        duelPool ??= new PooledProbeRunner({ idleCloseMs });
+        const result = await runDuel(duelPool, parsed.data);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(result));
+      } finally {
+        duelBusy = false;
+      }
+      return;
+    }
     if (req.method === "POST" && routePath === "/api/probe") {
       let raw: unknown;
       try {
@@ -1760,7 +1802,7 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
   });
 
   server.on("close", () => {
-    void Promise.all([probeLegacy?.close(), probeModern?.close(), redTeamPool?.close(), auditLegacy?.close(), auditModern?.close(), naiveLegacy?.close(), naiveModern?.close(), gauntletLegacy?.close(), gauntletModern?.close(), perfLegacy?.close(), perfModern?.close(), closeSharedTsVerifier()]);
+    void Promise.all([probeLegacy?.close(), probeModern?.close(), duelPool?.close(), redTeamPool?.close(), auditLegacy?.close(), auditModern?.close(), naiveLegacy?.close(), naiveModern?.close(), gauntletLegacy?.close(), gauntletModern?.close(), perfLegacy?.close(), perfModern?.close(), closeSharedTsVerifier()]);
   });
   return server;
 }

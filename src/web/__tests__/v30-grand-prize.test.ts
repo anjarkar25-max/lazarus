@@ -50,7 +50,7 @@ const project = (dir: string): { files: Record<string, string>; edges: Edge[]; e
 describe("V30 constraints on the page", () => {
   it("keeps 40 specs (no Spec 41), 3 tabs, the bundle count, #modernOut and no fetch in lz-v20", () => {
     expect(html).toContain(SPEC_BADGE);
-    expect(SPEC_COUNT).toBe(41);
+    expect(SPEC_COUNT).toBe(42);
     expect(fs.readdirSync(nodePath.join(root, ".kiro", "specs")).some((d) => /^v30/.test(d))).toBe(false);
     expect(fs.readFileSync(nodePath.join(root, ".kiro", "specs", "v29-first-impression-polish", "tasks.md"), "utf8")).toContain("V30 Grand Prize Triple-Play");
     expect(html.match(/data-studio-tab="/g)).toHaveLength(3);

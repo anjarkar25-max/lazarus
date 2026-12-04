@@ -200,8 +200,8 @@ describe("idle sandbox pools", () => {
     expect(POOL_IDLE_CLOSE_MS).toBe(60_000);
     const source = fs.readFileSync(nodePath.join(root, "src", "web", "server.ts"), "utf8");
     const lazy = [...source.matchAll(/\?\?= new PooledProbeRunner\(([^)]*)\)/g)].map((m) => m[1] ?? "");
-    // probe x2, audit x2, naive x2, gauntlet x2, perf x2, red-team x1
-    expect(lazy).toHaveLength(11);
+    // probe x2, audit x2, naive x2, gauntlet x2, perf x2, red-team x1, duel x1
+    expect(lazy).toHaveLength(12);
     for (const args of lazy) expect(args).toContain("idleCloseMs");
     expect(source).toContain("options.idleCloseMs ?? POOL_IDLE_CLOSE_MS");
   });

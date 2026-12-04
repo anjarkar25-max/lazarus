@@ -955,6 +955,38 @@ a.v30-crew-link:hover { background: rgba(16, 185, 129, 0.28); }
 .v30-wave[data-wave="3"] { border-color: rgba(139, 92, 246, 0.75); }
 .v30-wave[data-wave="3"] b { color: #c4b5fd; }
 @media (prefers-reduced-motion: reduce) { #cycleTopologySvg .v30-edge.cyc { animation: none; } }
+/* ---- V32 Interactive Edge-Case Duel ---- */
+#edgeDuelCard { margin: 10px 0; padding: 12px; border: 1px solid #1e293b; border-radius: 10px; background: #111827; }
+#edgeDuelCard .v32-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+#edgeDuelCard h3 { margin: 0; font-size: 13px; letter-spacing: 0.6px; text-transform: uppercase; color: #c4b5fd; }
+#edgeDuelCard .v32-tag { font-size: 10px; color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); border-radius: 999px; padding: 2px 8px; }
+#edgeDuelCard .v32-relics, #edgeDuelCard .v32-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+#edgeDuelCard .v32-relic { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 12px; border: 1px solid #334155; border-radius: 8px; background: #090d16; color: #e2e8f0; cursor: pointer; font-weight: 700; }
+#edgeDuelCard .v32-relic small { font-weight: 400; color: #94a3b8; font-size: 10px; }
+#edgeDuelCard .v32-relic[aria-pressed="true"] { border-color: #8b5cf6; background: #1e1b4b; }
+#edgeDuelCard .v32-chip { padding: 4px 10px; border: 1px solid #334155; border-radius: 999px; background: #090d16; color: #e2e8f0; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: pointer; overflow-wrap: anywhere; }
+#edgeDuelCard .v32-chip:hover, #edgeDuelCard .v32-chip:focus-visible { border-color: #ef4444; }
+#edgeDuelCard .v32-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
+#edgeDuelCard .v32-run label { font-size: 11px; color: #94a3b8; }
+#edgeDuelCard .v32-run input { flex: 1 1 240px; min-width: 0; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+#edgeDuelCard .v32-go { padding: 7px 14px; border: 1px solid #8b5cf6; border-radius: 8px; background: #1e1b4b; color: #e9d5ff; font-weight: 700; cursor: pointer; }
+#edgeDuelCard .v32-go:disabled { opacity: 0.5; cursor: wait; }
+#edgeDuelCard .v32-fine { margin: 4px 0; font-size: 11px; color: #94a3b8; overflow-wrap: anywhere; }
+#edgeDuelCard .v32-code summary { cursor: pointer; font-size: 11px; color: #c4b5fd; margin: 4px 0; }
+#edgeDuelCard .v32-codegrid, #edgeDuelCard .v32-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+#edgeDuelCard .v32-cols { margin-top: 8px; }
+#edgeDuelCard .v32-codegrid pre { margin: 0; max-height: 240px; overflow: auto; padding: 8px; background: #090d16; border: 1px solid #1e293b; border-radius: 6px; font-size: 11px; white-space: pre; }
+#edgeDuelCard .v32-cap { display: block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
+#edgeDuelCard .v32-col { min-width: 0; padding: 10px; border: 1px solid #334155; border-radius: 8px; background: #090d16; }
+#edgeDuelCard .v32-verdict { display: block; font-size: 13px; margin-bottom: 6px; color: #94a3b8; overflow-wrap: anywhere; }
+#edgeDuelCard .v32-out { margin: 0; padding: 6px; background: #111827; border-radius: 6px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#edgeDuelCard .v32-meta { display: block; margin-top: 6px; font-size: 10px; color: #94a3b8; overflow-wrap: anywhere; }
+#edgeDuelCard .v32-col[data-state="truth"] { border-color: #8b5cf6; }
+#edgeDuelCard .v32-col[data-state="truth"] .v32-verdict { color: #c4b5fd; }
+#edgeDuelCard .v32-col[data-state="bad"] { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+#edgeDuelCard .v32-col[data-state="bad"] .v32-verdict { color: #fca5a5; }
+#edgeDuelCard .v32-col[data-state="good"] { border-color: #10b981; background: rgba(16, 185, 129, 0.1); }
+#edgeDuelCard .v32-col[data-state="good"] .v32-verdict { color: #6ee7b7; }
 /* ---- Red-Team Lab -------------------------------------------------------- */
 .lab { padding: 16px 24px 24px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1500,7 +1532,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
       <span class="proof-badge" id="badgeTests">1975 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">41 Kiro Specs</span>
+      <span class="proof-badge" id="badgeSpecs">42 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
@@ -1811,6 +1843,43 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
             <div class="v30-side" id="precisionNaive" data-state="idle"><span class="v30-cap">Naive LLM Drift</span><strong class="v30-verdict">STANDBY</strong><pre class="v30-state">x + 0 and Math.trunc(x)</pre></div>
             <div class="v30-side" id="precisionLazarus" data-state="idle"><span class="v30-cap">Lazarus Object.is Proof</span><strong class="v30-verdict">STANDBY</strong><pre class="v30-state">Math.round(x) and x | 0</pre></div>
           </div>
+        </div>
+      </div>
+    </section>
+    <section id="edgeDuelCard" aria-labelledby="edgeDuelTitle">
+      <div class="v32-bar"><h3 id="edgeDuelTitle">Break It Yourself &middot; 3-Way Edge-Case Duel</h3><span class="v32-tag">live sandbox</span></div>
+      <div class="v32-body">
+        <div class="v32-relics" id="duelRelics" role="group" aria-label="Choose a historical JS relic">
+          <button type="button" class="v32-relic" data-relic="left-pad" aria-pressed="true">left-pad<small>2016 npm classic</small></button>
+          <button type="button" class="v32-relic" data-relic="crc32-bitwise" aria-pressed="false">crc32-bitwise<small>legacy bitwise checksum</small></button>
+          <button type="button" class="v32-relic" data-relic="deep-merge-es5" aria-pressed="false">deep-merge-es5<small>legacy object merger</small></button>
+        </div>
+        <p class="v32-fine" id="duelRelicInfo">Pick a relic, choose a hostile input and run all three implementations in the isolated sandbox.</p>
+        <details class="v32-code">
+          <summary>Show the three implementations</summary>
+          <div class="v32-codegrid">
+            <div><span class="v32-cap">Original ES5 (CommonJS)</span><pre id="duelCodeOriginal">-</pre></div>
+            <div><span class="v32-cap">Naive LLM Rewrite</span><pre id="duelCodeNaive">-</pre><p class="v32-fine" id="duelNaiveBug"></p></div>
+            <div><span class="v32-cap">Lazarus Verified TypeScript</span><pre id="duelCodeLazarus">-</pre></div>
+          </div>
+        </details>
+        <div class="v32-chips" id="duelChips" role="group" aria-label="Hostile input chips">
+          <button type="button" class="v32-chip" data-input="-0">-0</button>
+          <button type="button" class="v32-chip" data-input="NaN">NaN</button>
+          <button type="button" class="v32-chip" data-input="-1">-1</button>
+          <button type="button" class="v32-chip" data-input="2147483648">2147483648</button>
+          <button type="button" class="v32-chip" data-input="{&quot;__proto__&quot;:{&quot;polluted&quot;:true}}">{"__proto__":{"polluted":true}}</button>
+        </div>
+        <div class="v32-run">
+          <label for="duelInput">Hostile input</label>
+          <input type="text" id="duelInput" maxlength="2000" value="0" spellcheck="false" autocomplete="off" aria-describedby="duelCall">
+          <button type="button" class="v32-go" id="duelRunBtn">Run 3-Way Duel</button>
+        </div>
+        <p class="v32-fine" id="duelCall"></p>
+        <div class="v32-cols" id="duelResult" aria-live="polite">
+          <div class="v32-col" id="duelOriginal" data-state="idle"><span class="v32-cap">Original ES5</span><strong class="v32-verdict">STANDBY</strong><pre class="v32-out">ground truth appears here</pre><span class="v32-meta"></span></div>
+          <div class="v32-col" id="duelNaive" data-state="idle"><span class="v32-cap">Naive LLM Rewrite</span><strong class="v32-verdict">STANDBY</strong><pre class="v32-out">-</pre><span class="v32-meta"></span></div>
+          <div class="v32-col" id="duelLazarus" data-state="idle"><span class="v32-cap">Lazarus Strict TS</span><strong class="v32-verdict">STANDBY</strong><pre class="v32-out">-</pre><span class="v32-meta"></span></div>
         </div>
       </div>
     </section>
@@ -9689,6 +9758,83 @@ function lzMakeV30Core() {
   window.LazarusV30 = { core: core, buildCrewDeepLink: buildCrewDeepLink, refreshLinks: refreshLinks, refreshTopology: refreshTopology, setTopologyMode: function (m) { mode = m === "after" ? "after" : "before"; drawTopology(); } };
 })();
 /* lz-v30:end */
+</script>
+<script>
+/* lz-v32:start */
+// V32 Interactive Edge-Case Duel: three relics, hostile inputs, live sandbox verdicts through POST /api/duel.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const card = $("edgeDuelCard");
+  if (!card) return;
+  const DOT = " \u00b7 ";
+  let relics = [];
+  let current = "left-pad";
+  const find = (id) => relics.find((r) => r.id === id);
+  function setCol(id, state, verdict, out, meta) {
+    const col = $(id);
+    col.setAttribute("data-state", state);
+    col.querySelector(".v32-verdict").textContent = verdict;
+    col.querySelector(".v32-out").textContent = out;
+    col.querySelector(".v32-meta").textContent = meta;
+  }
+  function reset() {
+    setCol("duelOriginal", "idle", "STANDBY", "ground truth appears here", "");
+    setCol("duelNaive", "idle", "STANDBY", "-", "");
+    setCol("duelLazarus", "idle", "STANDBY", "-", "");
+  }
+  function select(id) {
+    current = id;
+    for (const b of document.querySelectorAll("#duelRelics .v32-relic")) b.setAttribute("aria-pressed", String(b.getAttribute("data-relic") === id));
+    const r = find(id);
+    reset();
+    if (!r) return;
+    $("duelRelicInfo").textContent = r.title + DOT + r.year + ". " + r.summary;
+    $("duelCall").textContent = "Call: " + r.callHint;
+    $("duelInput").value = r.defaultInput;
+    $("duelCodeOriginal").textContent = r.original;
+    $("duelCodeNaive").textContent = r.naive;
+    $("duelCodeLazarus").textContent = r.lazarusTs;
+    $("duelNaiveBug").textContent = "Subtle bug: " + r.naiveBug;
+  }
+  function meta(side) {
+    const keys = side.pollutedKeys.length ? "Object.prototype mutated: " + side.pollutedKeys.join(", ") : "prototype intact";
+    return keys + DOT + side.durationMs + " ms";
+  }
+  function show(res) {
+    const o = res.original;
+    setCol("duelOriginal", "truth", o.pollutedKeys.length ? "GROUND TRUTH" + DOT + "VULNERABLE" : "GROUND TRUTH", o.display, meta(o));
+    const n = res.naive;
+    setCol("duelNaive", n.verdict === "EXACT PARITY" ? "good" : "bad", n.verdict === "EXACT PARITY" ? "EXACT PARITY" + DOT + "Object.is === true" : n.verdict, n.display, meta(n));
+    const l = res.lazarus;
+    setCol("duelLazarus", res.lazarusExactParity ? "good" : "bad", res.lazarusExactParity ? "EXACT PARITY" + DOT + "Object.is === true" : l.verdict, l.display, meta(l));
+  }
+  async function run() {
+    const btn = $("duelRunBtn");
+    btn.disabled = true;
+    btn.textContent = "Running in sandbox...";
+    try {
+      const r = await fetch("/api/duel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ relic: current, input: $("duelInput").value }) });
+      const body = await r.json();
+      if (!r.ok) {
+        setCol("duelNaive", "idle", "NO RESULT", String(body.error || "Duel failed"), "");
+        return;
+      }
+      show(body);
+    } catch (e) {
+      setCol("duelNaive", "idle", "NO RESULT", "The duel could not reach the sandbox.", "");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Run 3-Way Duel";
+    }
+  }
+  for (const b of document.querySelectorAll("#duelRelics .v32-relic")) b.addEventListener("click", () => select(b.getAttribute("data-relic")));
+  for (const c of document.querySelectorAll("#duelChips .v32-chip")) c.addEventListener("click", () => { $("duelInput").value = c.getAttribute("data-input"); run(); });
+  $("duelRunBtn").addEventListener("click", run);
+  $("duelInput").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+  fetch("/api/duel-relics").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && Array.isArray(d.relics)) { relics = d.relics; select(current); } }).catch(() => undefined);
+  window.LazarusV32 = { select: select, run: run };
+})();
+/* lz-v32:end */
 </script>
 <script>
 /* lz-stale:start */
