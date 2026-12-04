@@ -340,11 +340,11 @@ describe("Toasts (#toastStack)", () => {
 
 describe("Kiro Crew card (#kiroCrewCard)", () => {
   const card = (): string => between('<section id="kiroCrewCard"', "</section>");
-  it("lists 304 tests and the exact combined tally with the live dashboard link", () => {
+  it("lists 385 tests and the exact combined tally with the live dashboard link", () => {
     const badge = /id="badgeTests">(\d+) Verified Tests</.exec(html);
     expect(badge).not.toBeNull();
-    expect(card()).toContain("<li>304 tests</li>");
-    expect(card()).toContain(`<li>${(Number(badge?.[1]) + 304).toLocaleString("en-US")} combined verified tests</li>`);
+    expect(card()).toContain("<li>385 tests</li>");
+    expect(card()).toContain(`<li>${(Number(badge?.[1]) + 385).toLocaleString("en-US")} combined verified tests</li>`);
     expect(card()).toContain('<a class="v29c-launch" id="kiroCrewLaunch" href="https://lazarus-kiro-crew.onrender.com" target="_blank" rel="noopener noreferrer">Launch Live Crew Dashboard &#8599;</a>');
     expect(card()).not.toContain("276 tests");
   });

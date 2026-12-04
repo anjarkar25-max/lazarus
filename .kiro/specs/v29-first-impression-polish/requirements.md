@@ -68,13 +68,13 @@ All new CSS lives in one `/* ---- V29 UI Craft ---- */` section placed before `/
 3. `lazarus:run-start` resets the filter to `all`.
 ### C4. Toasts and crew card
 1. `#toastStack` is bottom-left, `aria-live="polite"`, `pointer-events: none`, with dark-glass emerald or violet toasts that dismiss themselves after about 2.2 s. Triggers: copy code, Scorecard SVG and PNG downloads, Markdown badge, `#proof=` permalink, `lazarus-gate.yml`, and any palette action.
-2. `#kiroCrewCard` lists `304 tests` and the exact combined total (lazarus Vitest count + 304), and a `Launch Live Crew Dashboard ↗` link to `<PASTE_CREW_RENDER_URL>` with `target="_blank" rel="noopener noreferrer"`. The placeholder must be replaced with the deployed URL before release.
+2. `#kiroCrewCard` lists `385 tests` and the exact combined total (lazarus Vitest count + 385), and a `Launch Live Crew Dashboard ↗` link to `<PASTE_CREW_RENDER_URL>` with `target="_blank" rel="noopener noreferrer"`. The placeholder must be replaced with the deployed URL before release.
 ### C5. Verification
 `v29-ui-craft.test.ts` covers C1 to C4. `scripts/e2e-smoke.mjs` adds live checks (Ctrl+K and button, palette action, filter and back to All, ECG `ALIVE · 0 Drift`, toast, no overflow at both viewports, three Tab 3 locks). `#badgeTests` and README carry the exact final counts. `tsc` 0 errors, `vitest run` green, `npm run test:e2e` 0 browser errors, temp files removed.## Impact & Off-Script Polish (branch v29-impact-polish; no new spec, still 40 specs, no new tab)
 All new CSS lives in one `/* ---- V29 Impact Polish ---- */` section placed before `/* ---- Red-Team Lab`. All new script lives in one `lz-v29-impact` region after `lz-v29-craft`. Tab 3 CSS, markup and script stay byte-identical (three SHA-256 locks) and no new line mentions `redteam`. No new runtime dependency, no external font, image, script or CDN URL. The only external hrefs are `https://github.com/anjarkar25-max/lazarus-kiro-crew` and `https://lazarus-kiro-crew.onrender.com`. `#modernOut.textContent`, the default `.zip` count `Files in the bundle (8)`, the bundle-row order and the `lz-v20` no-`fetch(` rule are untouched. The header stays one row with no horizontal overflow at 1366x768 and 1920x1080.
 ### I1. Live Crew link
 1. `#kiroCrewLaunch` (`Launch Live Crew Dashboard ↗`) has `href="https://lazarus-kiro-crew.onrender.com"`, `target="_blank"`, `rel="noopener noreferrer"`. The placeholder from C4 is replaced.
-2. `#kiroCrewCard` keeps the GitHub repo link, `304 tests` and the combined total (lazarus Vitest count + 304).
+2. `#kiroCrewCard` keeps the GitHub repo link, `385 tests` and the combined total (lazarus Vitest count + 385).
 3. `README.md` lists `https://lazarus-yf0a.onrender.com` and `https://lazarus-kiro-crew.onrender.com` near the top.
 ### I2. Drag-and-drop `.js` / `.cjs` / `.mjs`
 1. `#legacyIn` wraps the Legacy JS `#legacyCode` textarea. It accepts native HTML5 drops. The pane label row has a compact `#legacyLoadBtn` (`Load .js`) that opens a hidden `#legacyFileInput` (`accept=".js,.cjs,.mjs,text/javascript"`).

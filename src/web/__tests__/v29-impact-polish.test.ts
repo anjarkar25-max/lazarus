@@ -68,8 +68,8 @@ describe("Kiro Crew card live link", () => {
     expect(badge).not.toBeNull();
     expect(card()).toContain(`<a class="v29c-launch" id="kiroCrewLaunch" href="${CREW}" target="_blank" rel="noopener noreferrer">Launch Live Crew Dashboard &#8599;</a>`);
     expect(card()).toContain('href="https://github.com/anjarkar25-max/lazarus-kiro-crew"');
-    expect(card()).toContain("<li>304 tests</li>");
-    expect(card()).toContain(`<li>${(Number(badge?.[1]) + 304).toLocaleString("en-US")} combined verified tests</li>`);
+    expect(card()).toContain("<li>385 tests</li>");
+    expect(card()).toContain(`<li>${(Number(badge?.[1]) + 385).toLocaleString("en-US")} combined verified tests</li>`);
     expect(card()).not.toContain("PASTE_CREW_RENDER_URL");
   });
 });
@@ -214,11 +214,11 @@ describe("README", () => {
     expect(qs).toBeGreaterThan(0);
     expect(embed).toBeGreaterThan(qs);
     expect(readme).toContain("44 Kiro Specs");
-    expect(readme).toContain("304");
+    expect(readme).toContain("385");
     expect(readme).not.toMatch(/\u00e2\u20ac|\u00c3|\u00c2/);
     const badge = /id="badgeTests">(\d+) Verified Tests</.exec(html);
     const n = Number(badge?.[1]);
     expect(readme).toContain(`**${n.toLocaleString("en-US")} verified tests**`);
-    expect(readme).toContain(`\`${(n + 304).toLocaleString("en-US")}\` combined`);
+    expect(readme).toContain(`\`${(n + 385).toLocaleString("en-US")}\` combined`);
   });
 });
