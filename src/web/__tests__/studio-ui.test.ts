@@ -1352,7 +1352,7 @@ describe("V12 GET /api/health", () => {
   });
 
   it("leaves the existing /health route unchanged", async () => {
-    expect(await (await fetch(`${baseUrl}/health`)).json()).toEqual({ status: "ok", service: "lazarus-operating-table" });
+    expect(await (await fetch(`${baseUrl}/health`)).json()).toMatchObject({ status: "ok", service: "lazarus-operating-table", engine: "lazarus" });
   });
 });
 

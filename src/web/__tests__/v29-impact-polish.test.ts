@@ -37,7 +37,7 @@ const CREW = "https://lazarus-kiro-crew.onrender.com";
 describe("Impact Polish constraints on the page", () => {
   it("keeps 40 specs, 3 tabs, the bundle count and no new URL, fetch in lz-v20 or Spec 41", () => {
     expect(html).toContain(SPEC_BADGE);
-    expect(SPEC_COUNT).toBe(40);
+    expect(SPEC_COUNT).toBe(41);
     expect((html.match(/role="tab"/g) ?? []).length).toBe(3);
     expect(region("lz-v20")).not.toContain("fetch(");
     expect(html).toContain("Files in the bundle (");

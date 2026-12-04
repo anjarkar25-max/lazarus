@@ -1500,7 +1500,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     </div>
     <div class="proof-badges" aria-label="Live proof badges">
       <span class="proof-badge" id="badgeTests">1975 Verified Tests</span>
-      <span class="proof-badge" id="badgeSpecs">40 Kiro Specs</span>
+      <span class="proof-badge" id="badgeSpecs">41 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
@@ -1598,6 +1598,32 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         <div class="agent-sub">fast-check differential fuzzing</div>
       </div>
     </section>
+      <style>
+.lz-wake { margin: 8px 16px 0; padding: 8px 14px 10px; border: 1px solid rgba(6,182,212,0.45); border-radius: 10px; background: rgba(17,24,39,0.72); backdrop-filter: blur(8px); color: #a5f3fc; font-size: 12px; box-shadow: 0 6px 22px rgba(0,0,0,0.45); }
+.lz-wake[hidden] { display: none; }
+.lz-wake-bar { margin-top: 6px; height: 3px; border-radius: 3px; background: rgba(6,182,212,0.15); overflow: hidden; }
+.lz-wake-bar::after { content: ""; display: block; height: 100%; width: 35%; background: #06b6d4; border-radius: 3px; animation: lzWakeSlide 1.4s ease-in-out infinite; }
+@keyframes lzWakeSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.lz-flow { margin: 8px 16px 0; border: 1px solid #1f2a3d; border-radius: 10px; background: #111827; font-size: 12px; }
+.lz-flow-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; color: #94a3b8; letter-spacing: .06em; text-transform: uppercase; font-size: 10px; }
+.lz-flow-toggle { background: transparent; border: 1px solid #1f2a3d; color: #94a3b8; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 10px; }
+.lz-flow-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 4px 10px 8px; list-style: none; }
+.lz-flow-steps[hidden] { display: none; }
+.lz-flow-steps li { padding: 4px 10px; border-radius: 999px; border: 1px solid #1f2a3d; color: #64748b; background: #090d16; }
+.lz-flow-steps li.lz-arrow { border: 0; background: none; padding: 0; color: #334155; }
+.lz-flow-steps li[data-state="done"] { color: #10b981; border-color: rgba(16,185,129,0.4); }
+.lz-flow-steps li[data-state="active"] { color: #e0f2fe; border-color: #06b6d4; box-shadow: 0 0 10px rgba(6,182,212,0.35); }
+</style>
+<div class="lz-wake" id="lzWakeBanner" role="status" aria-live="polite" hidden><span id="lzWakeText"></span><div class="lz-wake-bar"></div></div>
+<section class="lz-flow" id="lzFlow" aria-label="3-Step Operating Flow">
+  <div class="lz-flow-head"><span>3-Step Operating Flow</span><button type="button" class="lz-flow-toggle" id="lzFlowToggle" aria-expanded="true" aria-controls="lzFlowSteps">Collapse</button></div>
+  <ol class="lz-flow-steps" id="lzFlowSteps">
+    <li data-step="1" data-state="active" aria-current="step">1. Pick or Paste Legacy JS</li><li class="lz-arrow" aria-hidden="true">&rarr;</li>
+    <li data-step="2" data-state="todo">2. Prove &amp; Self-Heal (Object.is)</li><li class="lz-arrow" aria-hidden="true">&rarr;</li>
+    <li data-step="3" data-state="todo">3. Ship PR / Handoff to Kiro Crew</li>
+  </ol>
+</section>
+
       <main>
       <section class="panel">
         <div class="panel-header"><span>Legacy Specimen (Isolated Sandbox)</span><span>ES5 / CommonJS</span></div>
@@ -2263,6 +2289,103 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
     <div class="dna-grid" id="dnaHooks"></div>
   </div>
 </aside>
+<script>
+/* lz-resilient:start */
+// Anti-cold-start fetch. Pure core (tested in node:vm): retry network errors, 502/503/504 and per-attempt timeouts.
+function lzResilientFetch(deps) {
+  const DELAYS = [3000, 6000, 10000], MAX = 3, TIMEOUT = deps.timeoutMs || 45000, SLOW = deps.slowMs || 3500;
+  const RETRYABLE = [502, 503, 504];
+  function isAbort(e) { return !!e && e.name === "AbortError"; }
+  return async function resilientFetch(input, init) {
+    const opts = init || {};
+    const outer = opts.signal || null;
+    let lastErr = null, lastRes = null, shown = false;
+    try {
+      for (let attempt = 0; attempt <= MAX; attempt++) {
+        if (outer && outer.aborted) throw lastErr || new DOMException("Aborted", "AbortError");
+        const ctl = new AbortController();
+        let timedOut = false;
+        const onOuter = () => ctl.abort();
+        if (outer) outer.addEventListener("abort", onOuter);
+        const killer = deps.setTimeout(() => { timedOut = true; ctl.abort(); }, TIMEOUT);
+        const slow = attempt === 0 ? deps.setTimeout(() => { shown = true; deps.onWait(1, MAX); }, SLOW) : null;
+        let retry = false;
+        try {
+          const res = await deps.fetch(input, Object.assign({}, opts, { signal: ctl.signal }));
+          if (RETRYABLE.indexOf(res.status) < 0) return res;
+          lastRes = res; lastErr = null; retry = true;
+        } catch (e) {
+          if (outer && outer.aborted) throw e;
+          if (isAbort(e) && !timedOut) throw e;
+          lastErr = e; lastRes = null; retry = true;
+        } finally {
+          deps.clearTimeout(killer); if (slow !== null) deps.clearTimeout(slow);
+          if (outer) outer.removeEventListener("abort", onOuter);
+        }
+        if (retry && attempt < MAX) {
+          shown = true; deps.onWait(attempt + 1, MAX);
+          await new Promise((r) => deps.setTimeout(r, DELAYS[attempt]));
+        }
+      }
+      if (lastRes) return lastRes;
+      throw lastErr;
+    } finally {
+      if (shown) deps.onClear();
+    }
+  };
+}
+/* lz-resilient:end */
+(function () {
+  "use strict";
+  if (typeof fetch !== "function") return;
+  const rawFetch = fetch.bind(window);
+  const banner = document.getElementById("lzWakeBanner"), text = document.getElementById("lzWakeText");
+  const steps = Array.prototype.slice.call(document.querySelectorAll("#lzFlowSteps li[data-step]"));
+  let current = 1;
+  function setStep(n) {
+    current = n;
+    steps.forEach((li) => {
+      const k = Number(li.getAttribute("data-step"));
+      li.setAttribute("data-state", k < n ? "done" : k === n ? "active" : "todo");
+      if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+  }
+  const resilient = lzResilientFetch({
+    fetch: rawFetch,
+    setTimeout: (f, ms) => setTimeout(f, ms),
+    clearTimeout: (id) => clearTimeout(id),
+    onWait: (n, max) => { if (!banner || !text) return; text.textContent = "Waking up isolated execution sandbox on Render... (Attempt " + n + "/" + max + ")"; banner.hidden = false; },
+    onClear: () => { if (banner) banner.hidden = true; },
+  });
+  function urlOf(i) { return typeof i === "string" ? i : (i && i.url) || ""; }
+  window.resilientFetch = resilient;
+  window.fetch = function (input, init) {
+    const u = urlOf(input);
+    if (u.indexOf("/api/") !== 0) return rawFetch(input, init);
+    if (u.indexOf("/api/resurrect") === 0) setStep(2);
+    else if (u.indexOf("/api/export-") === 0) setStep(3);
+    // The cold-start guard aborts its own probe after 8 s; let the resilient layer own that wait instead of failing early.
+    if (u.indexOf("/api/health") === 0 && init && init.signal) { init = Object.assign({}, init); delete init.signal; }
+    return resilient(input, init);
+  };
+  // Silent warmup: never blocks, never surfaces errors.
+  rawFetch("/health", { cache: "no-store" }).catch(() => {});
+  ["legacyCode", "presetSelect"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) { el.addEventListener("input", () => setStep(1)); el.addEventListener("change", () => setStep(1)); }
+  });
+  ["exportBtn", "downloadZipBtn", "prPreviewBtn", "copyPrSummaryBtn", "openSpecimenCrewBtn"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", () => setStep(3));
+  });
+  const toggle = document.getElementById("lzFlowToggle"), list = document.getElementById("lzFlowSteps");
+  if (toggle && list) toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", open ? "true" : "false"); toggle.textContent = open ? "Collapse" : "Expand"; list.hidden = !open;
+  });
+  window.LazarusFlow = { setStep: setStep, get step() { return current; } };
+})();
+</script>
 <script>
     const presets = {
       selfHeal: {

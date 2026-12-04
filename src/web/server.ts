@@ -705,9 +705,10 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
     const method = req.method ?? "GET";
     const url = req.url ?? "/";
 
-    if (method === "GET" && url === "/health") {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ status: "ok", service: "lazarus-operating-table" }));
+    if (method === "GET" && url.split("?")[0] === "/health") {
+      // Zero-DB warmup/liveness probe: no sandbox, no filesystem.
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" });
+      res.end(JSON.stringify({ status: "ok", service: "lazarus-operating-table", uptime: Math.round((Date.now() - serverStarted) / 1000), engine: "lazarus" }));
       return;
     }
 

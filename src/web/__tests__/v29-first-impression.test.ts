@@ -25,7 +25,7 @@ interface V29 { openScorecard: (svg: string, input: unknown) => void; closeScore
 describe("V29 constraints on the page", () => {
   it("syncs the badges, keeps 3 tabs and the bundle count, and adds no network call or external URL in lz-v29", () => {
     expect(html).toContain(SPEC_BADGE);
-    expect(SPEC_COUNT).toBe(40);
+    expect(SPEC_COUNT).toBe(41);
     expect(html).toMatch(/<span class="proof-badge" id="badgeTests">[\d,]+ Verified Tests<\/span>/);
     expect((html.match(/role="tab"/g) ?? []).length).toBe(3);
     expect(region("lz-v20")).not.toContain("fetch(");
