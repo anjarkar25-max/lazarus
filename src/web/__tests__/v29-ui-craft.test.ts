@@ -37,7 +37,7 @@ const core = (): Core => runInlineScript(`${region("lz-craft-core")}\nlzMakeCraf
 describe("UI Craft constraints on the page", () => {
   it("keeps 40 specs, 3 tabs, the bundle count and no network call or URL in the new script", () => {
     expect(html).toContain(SPEC_BADGE);
-    expect(SPEC_COUNT).toBe(44);
+    expect(SPEC_COUNT).toBe(45);
     expect((html.match(/role="tab"/g) ?? []).length).toBe(3);
     expect(region("lz-v20")).not.toContain("fetch(");
     expect(region("lz-v29-craft")).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|https?:\/\//);

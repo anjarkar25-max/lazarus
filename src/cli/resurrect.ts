@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { main as fullCli, type CliIo } from "../cli.js";
 import { resurrectAny, type ResurrectAnyResult } from "../resurrect-any.js";
 import { scanLegacyAst } from "../sandbox/ast-scanner.js";
+import { describeManualReview, scanManualReview, type ManualReviewWarning } from "../sandbox/manual-review.js";
 
 export type { CliIo };
 
@@ -20,6 +21,8 @@ Resurrect one legacy file and print: detected legacy patterns, Attempt 1 -> Atte
 Object.is parity count and the tsc --strict result.
 Options:
   --out, -o <file.ts>  write the resurrected TypeScript to this file (only when parity is proven)
+  --out-dir <dir>      write resurrected.ts and the Vitest suite resurrected.test.ts (and the ESM twin, if any) into this directory.
+                       Without --out and --out-dir a proven run writes them to resurrected/<name>/ under the current directory
   --json               print one JSON document on stdout instead of the text summary
   --runs <n>           fuzz runs per attempt, 5-2000 (default ${DEFAULT_RUNS})
   --seed <n>           deterministic fuzz seed
@@ -35,6 +38,7 @@ export type ParsedResurrectArgs =
       readonly kind: "run";
       readonly file: string;
       readonly out?: string;
+      readonly outDir?: string;
       readonly json: boolean;
       readonly runs: number;
       readonly seed?: number;
@@ -46,6 +50,7 @@ export function parseResurrectArgs(argv: readonly string[]): ParsedResurrectArgs
   if (argv[0] === "audit" || argv[0] === "verify") return { kind: "delegate", argv };
   let file: string | undefined;
   let out: string | undefined;
+  let outDir: string | undefined;
   let fn: string | undefined;
   let seed: number | undefined;
   let runs = DEFAULT_RUNS;
@@ -56,11 +61,12 @@ export function parseResurrectArgs(argv: readonly string[]): ParsedResurrectArgs
     const arg = argv[i] ?? "";
     if (arg === "--json") json = true;
     else if (arg === "--help" || arg === "-h") help = true;
-    else if (arg === "--out" || arg === "-o" || arg === "--function" || arg === "--runs" || arg === "--seed") {
+    else if (arg === "--out" || arg === "-o" || arg === "--out-dir" || arg === "--function" || arg === "--runs" || arg === "--seed") {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith("--")) return fail(`${arg} needs a value`);
       i++;
       if (arg === "--out" || arg === "-o") out = value;
+      else if (arg === "--out-dir") outDir = value;
       else if (arg === "--function") fn = value;
       else {
         const num = Number(value);
@@ -76,7 +82,7 @@ export function parseResurrectArgs(argv: readonly string[]): ParsedResurrectArgs
   }
   if (help) return { kind: "help" };
   if (file === undefined) return fail("no input file given");
-  return { kind: "run", file, json, runs, ...(out !== undefined ? { out } : {}), ...(seed !== undefined ? { seed } : {}), ...(fn !== undefined ? { fn } : {}) };
+  return { kind: "run", file, json, runs, ...(out !== undefined ? { out } : {}), ...(outDir !== undefined ? { outDir } : {}), ...(seed !== undefined ? { seed } : {}), ...(fn !== undefined ? { fn } : {}) };
 }
 
 /** The machine-readable result printed by `--json`. */
@@ -91,6 +97,10 @@ export interface ResurrectSummary {
   readonly parity: { readonly runs: number; readonly passed: boolean };
   readonly tsc: { readonly passed: boolean; readonly summary: string };
   readonly out?: string;
+  /** Directory that received resurrected.ts, resurrected.test.ts and the other bundle files. */
+  readonly outDir?: string;
+  /** Constructs Lazarus refuses to guess; any entry means the file is not claimed as safely auto-migrated. */
+  readonly manualReview?: readonly ManualReviewWarning[];
   readonly counterexample?: { readonly input: string; readonly legacyOutput: string; readonly modernOutput: string; readonly reason: string };
 }
 
@@ -111,7 +121,11 @@ export function formatSummary(s: ResurrectSummary): string {
   if (s.counterexample !== undefined) {
     lines.push(`  Counterexample    inputs ${s.counterexample.input}; legacy ${s.counterexample.legacyOutput}; modern ${s.counterexample.modernOutput}`);
   }
+  const review = s.manualReview ?? [];
+  lines.push(`  Manual review     ${review.length === 0 ? "none" : `${review.length} MANUAL_REVIEW warning(s), not claimed as safely auto-migrated`}`);
+  if (review.length > 0) for (const l of describeManualReview(review)) lines.push(`                    ${l}`);
   if (s.out !== undefined) lines.push(`  Wrote             ${s.out}`);
+  if (s.outDir !== undefined) lines.push(`  Wrote             ${s.outDir}${nodePath.sep} (resurrected.ts, resurrected.test.ts, ...)`);
   return `${lines.join("\n")}\n`;
 }
 
@@ -168,6 +182,24 @@ export async function runResurrect(argv: readonly string[], io: CliIo): Promise<
     }
   }
 
+  let writtenDir: string | undefined;
+  const bundleFiles = result.exported?.bundle.files;
+  if (result.success && bundleFiles !== undefined && (parsed.outDir !== undefined || parsed.out === undefined)) {
+    const dir = nodePath.resolve(io.cwd, parsed.outDir ?? nodePath.join("resurrected", fileName));
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      for (const [file, text] of Object.entries(bundleFiles)) {
+        const target = nodePath.resolve(dir, file);
+        // Bundle file names are fixed by Lazarus; refuse anything that would leave the directory.
+        if (!target.startsWith(dir + nodePath.sep)) continue;
+        fs.mkdirSync(nodePath.dirname(target), { recursive: true });
+        fs.writeFileSync(target, text, "utf8");
+      }
+      writtenDir = dir;
+    } catch (err: unknown) {
+      return usageError(io, parsed.json, `cannot write ${dir}: ${err instanceof Error ? err.message : String(err)}`, 1);
+    }
+  }
   const summary: ResurrectSummary = {
     file: parsed.file,
     name: result.name,
@@ -178,7 +210,9 @@ export async function runResurrect(argv: readonly string[], io: CliIo): Promise<
     healed: result.success && result.attempts > 1,
     parity: { runs: result.fuzzRuns, passed: result.success },
     tsc: { passed: result.tscPassed, summary: result.tsc },
+    manualReview: scanManualReview(source),
     ...(written !== undefined ? { out: written } : {}),
+    ...(writtenDir !== undefined ? { outDir: writtenDir } : {}),
     ...(result.counterexample !== undefined ? { counterexample: result.counterexample } : {}),
   };
   io.stdout(parsed.json ? `${JSON.stringify(summary, null, 2)}\n` : formatSummary(summary));

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/hero-banner.svg" alt="Lazarus: Autonomous Legacy Resurrection Engine. 44 Kiro Specs, 2,422 combined verified tests, LAZ001-LAZ013, offline Ed25519, tsc --strict 0 errors" width="100%"></p>
+<p align="center"><img src="docs/hero-banner.svg" alt="Lazarus: Autonomous Legacy Resurrection Engine. 45 Kiro Specs, 2,422 combined verified tests, LAZ001-LAZ013, offline Ed25519, tsc --strict 0 errors" width="100%"></p>
 
 # Lazarus — Autonomous Legacy & Dead-Dependency Resurrection Engine
 
@@ -6,7 +6,7 @@
 
 > **Kiroween Hackathon 2026 (Frankenstein Category)** | **Live Studio:** [lazarus-yf0a.onrender.com](https://lazarus-yf0a.onrender.com) | **Companion Kiro Crew App:** [lazarus-kiro-crew](https://github.com/anjarkar25-max/lazarus-kiro-crew) | **MIT License**
 >
-> **2,037 verified tests** (2,000+ Lazarus tests; `2,422` combined with `lazarus-kiro-crew`'s 385 tests) · **804-Check Live Headless Browser E2E Suite (`0` errors)** · **44 `.kiro/specs/` suites** · **Installable Kiro Power (`power-lazarus/`)** · **4 `.kiro/hooks/`** · **4-Agent Kiro Crew** · **Custom `lazarus-sandbox` MCP Server** · **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** · **Live AST Branch-Coverage Proof** · **Offline WebCrypto Ed25519** · **SARIF 2.1.0 (`LAZ001`–`LAZ013`)** · **`tsc --strict: 0 errors`**
+> **2,037 verified tests** (2,000+ Lazarus tests; `2,422` combined with `lazarus-kiro-crew`'s 385 tests) · **804-Check Live Headless Browser E2E Suite (`0` errors)** · **45 `.kiro/specs/` suites** · **Installable Kiro Power (`power-lazarus/`)** · **4 `.kiro/hooks/`** · **4-Agent Kiro Crew** · **Custom `lazarus-sandbox` MCP Server** · **Multi-Target Output (`.ts` / `.mjs` / `.cts`)** · **Live AST Branch-Coverage Proof** · **Offline WebCrypto Ed25519** · **SARIF 2.1.0 (`LAZ001`–`LAZ013`)** · **`tsc --strict: 0 errors`**
 
 Lazarus ingests unmaintained legacy ES5/CommonJS JavaScript—single files, **catastrophic Regex ReDoS CVEs (`LAZ013`)**, **Node.js `new Buffer()` CVEs & `eval()` hazards (`LAZ011`–`LAZ012`)**, **prototype-pollution & undeclared global leaks (`LAZ008`–`LAZ009`)**, **ES5 prototype inheritance / `arguments` / `.apply()`**, **Node.js error-first `(err, res)` callbacks**, **Promise `.then().catch()` chains**, **multi-file & circular `require()` dependency graphs** (drag-and-drop upload or live **GitHub Folder URL**), zero-config pastes, **Famous npm Graveyard Classics** (`left-pad`, `is-number`, `ms`, `decamelize`, `pad-left`), or local directories via **CLI**—and autonomously resurrects them into strict ES2022/TypeScript (or zero-build Typed JSDoc `.mjs` / CJS-compat `.cts`) backed by **mathematical, structural, and cryptographic proof**:
 
@@ -20,7 +20,7 @@ Lazarus ingests unmaintained legacy ES5/CommonJS JavaScript—single files, **ca
 Every item below is a file or command in this repository.
 | # | Check | Where |
 | :-- | :--- | :--- |
-| 1 | **Specs** (44 Kiro Specs: requirements, design, tasks) | [`.kiro/specs/`](.kiro/specs/) |
+| 1 | **Specs** (45 Kiro Specs: requirements, design, tasks) | [`.kiro/specs/`](.kiro/specs/) |
 | 2 | **Agents** (Archaeologist, Architect, Necromancer, Exorcist) | [`.kiro/agents/`](.kiro/agents/) |
 | 3 | **Hooks** (typecheck, tests on save, sandbox guard, DNA sync) | [`.kiro/hooks/`](.kiro/hooks/) |
 | 4 | **Steering** (architecture, sandbox security, UI) | [`.kiro/steering/`](.kiro/steering/) |
@@ -84,7 +84,7 @@ npm run resurrect -- ./examples/legacy-circular-ledger --out ./out-project      
 | `legacyBufferPacket` | Deprecated `new Buffer(...)` DEP0005 + bitwise header checksum | Uninitialized memory CVE (`LAZ011`) + byte-for-byte parity | `Buffer.alloc`/`Buffer.from` + `tsc --strict` |
 | `legacy-int-halve` | `var half = (n / 2) \| 0` | Naive refactor fails on `-0` (`Object.is(-0, +0)`) & negative odds (`-3`) | Self-healed + Time-Travel + `tsc --strict` |
 | `stringHash32` | ES5 hash loop with `\| 0` | 32-bit signed overflow (`338917386` vs Naive `7.22e+59`) | `12/12` Gauntlet + Shrink Trace + Mutant Autopsy |
-| `legacyLeakyMutator` | Undeclared global leak + input mutation | Naive strict-mode refactor throws `ReferenceError` | `global-leak-fix` + Purity Parity (`LAZ008`) |
+| `legacyLeakyMutator` | Undeclared global leak + input mutation | Naive refactor hoists the leak into a shared `let` (valid code, the global side effect is gone) | `global-leak-fix` + Purity Parity (`LAZ008`) |
 | `legacyUnsafeMerge` | ES5 `for..in` object copy loop | Vulnerable to `{"__proto__":{"polluted":true}}` | `proto-pollution-guard` + Exploit Blocked (`LAZ009`) |
 | `legacySubclassMeter` | `Object.create` inheritance + `arguments`/`.apply()` | Prototype chain, `super()`, rest/spread lifting | ES2022 `class extends` + `tsc --strict` |
 | `legacyReadConfigCb` | Node `(input, cb)` error-first callback | Both resolve values (`Object.is`) and error-path rejections | Lifted to `async/await` + `tsc --strict` |

@@ -233,7 +233,9 @@ function collectCandidates(program: ESTree.Program): { candidates: Candidate[]; 
       const target = exportTarget(statement.expression.left);
       if (target === null) continue;
       exportStatements.add(statement);
-      const right = statement.expression.right;
+      // `exports.parse = exports.decode = decode`: the outermost export names the function, the inner aliases are the same function.
+      let right = statement.expression.right;
+      while (right.type === "AssignmentExpression" && right.operator === "=" && exportTarget(right.left) !== null) right = right.right;
       const exportedAs = target.kind === "default" ? "default" : target.name;
       if (isFunctionNode(right)) {
         candidates.push({
@@ -305,9 +307,13 @@ function isBooleanContext(node: Node, parents: Map<Node, Node | null>): boolean 
 const isStringLiteral = (n: Node): boolean => (n.type === "Literal" && typeof n.value === "string") || n.type === "TemplateLiteral";
 const isBooleanLiteral = (n: Node): boolean => n.type === "Literal" && typeof n.value === "boolean";
 
+/** Conventional names of a list of arguments: indexed and measured like a string, but a list. */
+const ARGV_NAMES: ReadonlySet<string> = new Set(["args", "argv", "arguments"]);
 function inferParamKinds(root: Node, names: string[]): Record<string, ParamKind> {
   const kinds = new Map<string, ParamKind>();
   const lengthHint = new Set<string>();
+  /** Parameters read through a named property (`opts.alias`, `opts["boolean"]`): objects, fuzzed as JSON. */
+  const objectHint = new Set<string>();
   const wanted = new Set(names);
   const parents = new Map<Node, Node | null>();
   walk(root, (n, parent) => {
@@ -352,13 +358,20 @@ function inferParamKinds(root: Node, names: string[]): Record<string, ParamKind>
         else if (SHARED_METHODS.has(prop)) stringHint.add(name);
         else if (ARRAY_METHODS.has(prop) && kinds.get(name) !== "string") kinds.set(name, "json");
         else if (prop === "length") lengthHint.add(name);
-      }
+        else if (!kinds.has(name)) objectHint.add(name);
+      } else if (n.property.type === "Literal" && typeof n.property.value === "string" && !kinds.has(name)) objectHint.add(name);
     }
     // `Array.isArray(x)` says x is a list (or anything else): fuzz it as JSON, not as a string.
     if (n.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed && n.callee.object.type === "Identifier" && n.callee.object.name === "Array" && n.callee.property.type === "Identifier" && n.callee.property.name === "isArray") {
       const arg = n.arguments[0];
       if (arg !== undefined && arg.type === "Identifier" && wanted.has(arg.name) && kinds.get(arg.name) !== "string") kinds.set(arg.name, "json");
     }
+    // `Object.keys(x)` and `for (k in x)` treat x as an object (an INI document, an options bag): fuzz it as JSON, not as a string.
+    if (n.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed && n.callee.object.type === "Identifier" && n.callee.object.name === "Object" && n.callee.property.type === "Identifier" && ["keys", "values", "entries"].includes(n.callee.property.name)) {
+      const arg = n.arguments[0];
+      if (arg !== undefined && arg.type === "Identifier" && wanted.has(arg.name) && !kinds.has(arg.name)) kinds.set(arg.name, "json");
+    }
+    if (n.type === "ForInStatement" && n.right.type === "Identifier" && wanted.has(n.right.name) && !kinds.has(n.right.name)) kinds.set(n.right.name, "json");
     if (n.type === "BinaryExpression" && ["==", "===", "!=", "!=="].includes(n.operator)) {
       const sides: Array<[ESTree.Node, ESTree.Node]> = [[n.left, n.right], [n.right, n.left]];
       for (const [a, b] of sides) {
@@ -381,7 +394,7 @@ function inferParamKinds(root: Node, names: string[]): Record<string, ParamKind>
   for (const name of names) {
     const u = uses.get(name);
     const onlyBoolean = u !== undefined && u.total > 0 && u.boolean === u.total;
-    result[name] = kinds.get(name) ?? (stringHint.has(name) ? "string" : onlyBoolean ? "boolean" : lengthHint.has(name) ? "string" : "integer");
+    result[name] = kinds.get(name) ?? (objectHint.has(name) && !stringHint.has(name) ? "json" : ARGV_NAMES.has(name) && lengthHint.has(name) ? "json" : stringHint.has(name) ? "string" : onlyBoolean ? "boolean" : lengthHint.has(name) ? "string" : "integer");
   }
   // `string + x` always concatenates, so an untyped partner of a string becomes a string (to a fixed point).
   for (let changed = true; changed; ) {

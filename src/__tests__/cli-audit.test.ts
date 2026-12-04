@@ -97,8 +97,10 @@ describe("lazarus audit: examples/legacy-text-pipeline", () => {
       "npm run resurrect -- examples/legacy-invoice-engine --entry invoice.cjs --out ./resurrected-out/legacy-invoice-engine",
       "npm run resurrect -- examples/legacy-text-pipeline --entry slug.cjs --out ./resurrected-out/legacy-text-pipeline",
       "npm run resurrect -- examples/legacy-quantize.cjs --out ./resurrected-out",
+      "npm run resurrect -- examples/npm-real/ini-legacy.cjs --out ./resurrected-out",
+      "npm run resurrect -- examples/npm-real/minimist-legacy.cjs --out ./resurrected-out",
     ]);
-    expect(r.notes.some((n) => n.startsWith("4 independent require graphs"))).toBe(true);
+    expect(r.notes.some((n) => n.startsWith("6 independent require graphs"))).toBe(true);
   });
 });
 
@@ -317,7 +319,7 @@ describe("lazarus audit --sarif: SARIF 2.1.0 for GitHub Code Scanning", () => {
     expect(abs).toMatch(/^(trim|pad|slug)\.cjs$/);
     const parent = sarifOf([".."], nodePath.join(root, "examples", "legacy-text-pipeline")).runs[0]?.results ?? [];
     expect(parent.length).toBeGreaterThan(0);
-    for (const r of parent) expect(r.locations[0]?.physicalLocation.artifactLocation.uri).toMatch(/^(legacy-[a-z-]+\/|legacy-quantize\.cjs)/);
+    for (const r of parent) expect(r.locations[0]?.physicalLocation.artifactLocation.uri).toMatch(/^(legacy-[a-z-]+\/|legacy-quantize\.cjs|npm-real\/(ini|minimist)-legacy\.cjs)/);
   });
   it("--out writes the file (relative to the working directory), prints a summary, and keeps stdout free of the log", () => {
     const h = { out: "", err: "" };

@@ -10,7 +10,7 @@ describe("final showcase polish", () => {
     expect(svg.trimStart().startsWith("<svg")).toBe(true);
     expect(svg.trimEnd().endsWith("</svg>")).toBe(true);
     expect(svg).toMatch(/width="1200" height="400"/);
-    for (const t of ["44 Kiro Specs", "Combined Verified Tests", "LAZ001", "LAZ013", "Offline Ed25519", "tsc --strict: 0 errors"]) expect(svg).toContain(t);
+    for (const t of ["45 Kiro Specs", "Combined Verified Tests", "LAZ001", "LAZ013", "Offline Ed25519", "tsc --strict: 0 errors"]) expect(svg).toContain(t);
   });
   it("hero banner has no external URLs, scripts or images", () => {
     const urls = svg.match(/https?:\/\/[^"'\s)<]+/g) ?? [];

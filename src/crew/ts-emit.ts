@@ -126,7 +126,7 @@ function offsetOf(text: string, line: number, column: number): number {
 }
 
 const IMPLICIT_PARAM = /^Parameter '([A-Za-z_$][\w$]*)' implicitly has an 'any' type/;
-const IMPLICIT_VARIABLE = /^Variable '([A-Za-z_$][\w$]*)' implicitly has type 'any' in some locations/;
+const IMPLICIT_VARIABLE = /^Variable '([A-Za-z_$][\w$]*)' implicitly has type '(any|any\[\])' in some locations/;
 const UNKNOWN_VALUE = /^'([A-Za-z_$][\w$]*)' is of type 'unknown'/;
 const IMPLICIT_REST = /^Rest parameter '([A-Za-z_$][\w$]*)' implicitly has an 'any\[\]' type/;
 const NO_INDEX_SIGNATURE = /^Element implicitly has an 'any' type because expression of type '(?:string|number)' can't be used to index type '\{\}'/;
@@ -197,11 +197,68 @@ export const BUFFER_AMBIENT = [
   "};",
   "",
 ].join("\n");
+const ROOT_NAME = /[A-Za-z_$][\w$]*/y;
+/**
+ * The local variable behind a shape error on an object literal: `Property 'x' does not exist on type '{ ... }'`, `Type 'true' is not
+ * assignable to type 'never'`, an index into `{}` or a call/argument typed `never` (`{ _: [] }` gives `never[]`).
+ */
+function objectBagName(code: string, at: number, d: TsDiagnostic): string | undefined {
+  const onLiteral = (type: string): boolean => type.startsWith("{");
+  const rootAt = (from: number): string | undefined => {
+    ROOT_NAME.lastIndex = from;
+    return ROOT_NAME.exec(code)?.[0];
+  };
+  if (d.code === 2339) {
+    const type = /does not exist on type '([^']*)'/.exec(d.message)?.[1];
+    if (type === undefined || !onLiteral(type)) return undefined;
+    return /([A-Za-z_$][\w$]*)(?:\[[^\]]*\]|\.[A-Za-z_$][\w$]*)*\.$/.exec(code.slice(0, at))?.[1];
+  }
+  if (d.code === 7053) {
+    const type = /index type '([^']*)'/.exec(d.message)?.[1];
+    // Only an empty literal type `{}` (`{ bools: {} }`); an indexed object with a fixed shape (`{ a: number }`) is a real error.
+    return type === "{}" ? rootAt(at) : undefined;
+  }
+  if ((d.code === 2322 && /to type 'never'/.test(d.message)) || (d.code === 2349 && /Type 'never'/.test(d.message))) return rootAt(at);
+  if (d.code === 2345 && /to parameter of type 'never'/.test(d.message)) {
+    return /([A-Za-z_$][\w$]*)(?:\[[^\]]*\]|\.[A-Za-z_$][\w$]*)*\.push\(\s*$/.exec(code.slice(0, at))?.[1];
+  }
+  return undefined;
+}
+/** TS2554 at the start of a call of a local function: its parameters from the number of given arguments on become optional. */
+function declareOptionalParameters(code: string, at: number, message: string, insertions: Insertion[], adjustments: string[], line: number): boolean {
+  const given = Number(/but got (\d+)/.exec(message)?.[1]);
+  ROOT_NAME.lastIndex = at;
+  const callee = ROOT_NAME.exec(code)?.[0];
+  if (callee === undefined || !Number.isInteger(given)) return false;
+  let changed = false;
+  // A module resurrected per export repeats its helpers, so every copy of the callee is declared again.
+  for (const header of code.matchAll(new RegExp(`function\\s+${callee}\\s*\\(([^()]*)\\)`, "g"))) {
+    const list = header[1] ?? "";
+    const listStart = header.index + header[0].indexOf("(") + 1;
+    let offset = 0;
+    list.split(",").forEach((part, index) => {
+      const name = /^\s*([A-Za-z_$][\w$]*)/.exec(part);
+      if (index >= given && name?.[1] !== undefined && !/^\s*[A-Za-z_$][\w$]*\s*\?/.test(part)) {
+        const end = listStart + offset + part.indexOf(name[1]) + name[1].length;
+        if (!insertions.some((i) => i.at === end)) {
+          insertions.push({ at: end, text: "?" });
+          if (!changed) adjustments.push(`parameter ${name[1]} of ${callee} (line ${line}): callers omit it, so it is optional like in the legacy code`);
+          changed = true;
+        }
+      }
+      offset += part.length + 1;
+    });
+  }
+  return changed;
+}
+/** `process.platform` feature checks of legacy npm code (`typeof process !== 'undefined' && process.platform === 'win32'`). Erased on emit. */
+export const PROCESS_AMBIENT = ["declare const process: { readonly platform?: string } | undefined;", ""].join("\n");
 export function applyBoundaryFixes(code: string, diagnostics: readonly TsDiagnostic[], file: string): BoundaryFixes {
   const insertions: Insertion[] = [];
   const adjustments: string[] = [];
   const refinements: string[] = [];
   const fields = new Map<string, Set<string>>();
+  let widenRecords = false;
   for (const d of diagnostics) {
     if (d.file !== file) continue;
     if (/^Cannot find name .Buffer./.test(d.message)) {
@@ -211,8 +268,32 @@ export function applyBoundaryFixes(code: string, diagnostics: readonly TsDiagnos
       }
       continue;
     }
+    if (/^Cannot find name .process./.test(d.message)) {
+      if (!insertions.some((i) => i.text === PROCESS_AMBIENT) && !code.includes("declare const process")) {
+        insertions.push({ at: 0, text: PROCESS_AMBIENT });
+        refinements.push("process: declared with a minimal module-scoped type (platform) because tsc runs without @types/node");
+      }
+      continue;
+    }
+    // A record that holds nested records (`out[section] = out[section] || {}`) cannot stay `Record<string, unknown>`.
+    if (d.code === 2571 || (d.code === 2322 && /Record<string, unknown>/.test(d.message))) widenRecords = true;
     const at = offsetOf(code, d.line, d.column);
     if (at < 0) continue;
+    // An object literal used as a dynamic bag (`flags.allBools = true` on `{ bools: {} }`): the legacy code never fixed its shape.
+    const bag = objectBagName(code, at, d);
+    if (bag !== undefined) {
+      const declaration = new RegExp(`(?:const|let|var) (${bag})(?= = \\{(?!\\};))`).exec(code);
+      if (declaration !== null) {
+        const end = declaration.index + declaration[0].length;
+        if (!insertions.some((i) => i.at === end)) {
+          insertions.push({ at: end, text: ": Record<string, any>" });
+          adjustments.push(`${bag} (line ${d.line}): an object literal the legacy code uses as a dynamic bag, declared Record<string, any> like in the legacy code`);
+        }
+        continue;
+      }
+    }
+    // `setArg(key, value)` where `function setArg(key, value, arg)`: legacy callers omit trailing arguments.
+    if (d.code === 2554 && declareOptionalParameters(code, at, d.message, insertions, adjustments, d.line)) continue;
     if (d.code === 7053 && NO_INDEX_SIGNATURE.test(d.message)) {
       // `const copy = {}; copy[key] = value`: an object used as a string-keyed record is declared as one, not as `any`.
       const name = /^[A-Za-z_$][\w$]*/.exec(code.slice(at))?.[0];
@@ -228,7 +309,14 @@ export function applyBoundaryFixes(code: string, diagnostics: readonly TsDiagnos
       const name = m?.[1];
       if (name === undefined || code.slice(at, at + name.length) !== name) continue;
       if (insertions.some((i) => i.at === at + name.length)) continue;
-      insertions.push({ at: at + name.length, text: ": any" });
+      if (d.code === 7006 && /^\s*=>/.test(code.slice(at + name.length))) {
+        // `part => ...` has no parentheses to hold a type annotation: it becomes `(part: any) => ...`.
+        insertions.push({ at, text: "(" }, { at: at + name.length, text: ": any)" });
+      } else {
+        // An optional parameter (`arg?`) takes its type after the question mark.
+        const typeAt = at + name.length + (d.code === 7006 && code[at + name.length] === "?" ? 1 : 0);
+        insertions.push({ at: typeAt, text: d.code === 7034 && m?.[2] === "any[]" ? ": any[]" : ": any" });
+      }
       adjustments.push(`${d.code === 7006 ? "parameter" : "variable"} ${name} (line ${d.line}): untyped in the legacy code`);
     } else if (d.code === 18046) {
       const name = UNKNOWN_VALUE.exec(d.message)?.[1];
@@ -270,6 +358,15 @@ export function applyBoundaryFixes(code: string, diagnostics: readonly TsDiagnos
       if (prop === undefined || cls === undefined || code.slice(Math.max(0, at - 5), at) !== "this.") continue;
       if (!fields.has(cls)) fields.set(cls, new Set());
       fields.get(cls)?.add(prop);
+    }
+  }
+  if (widenRecords) {
+    const record = "Record<string, unknown>";
+    for (const m of code.matchAll(/(?:const|let|var) ([A-Za-z_$][\w$]*): Record<string, unknown>(?= = \{\};)/g)) {
+      const at = m.index + m[0].length - record.length;
+      if (insertions.some((i) => i.at === at)) continue;
+      insertions.push({ at, text: "Record<string, any>", remove: record.length });
+      adjustments.push(`${m[1] ?? "record"}: holds nested values the legacy code indexes freely, declared Record<string, any> like in the legacy code`);
     }
   }
   for (const [cls, props] of fields) {

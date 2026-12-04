@@ -3,7 +3,11 @@ import { FRANKENSTEIN_CODE, FRANKENSTEIN_NAME, FRANKENSTEIN_SCHEMA } from "./cre
 import { REDOS_VALIDATOR_CODE, REDOS_VALIDATOR_NAME, REDOS_VALIDATOR_SCHEMA } from "./crew/redos-specimen.js";
 // The curated single-file presets of the Operating Table (public/index.html), as data for the benchmark.
 // studio tests check that every entry here is byte-for-byte the preset the UI ships.
+import * as fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { InputSchema } from "./fuzzer/types.js";
+/** The real npm specimens under examples/npm-real, read as is so the preset and the file can never differ. */
+const npmReal = (file: string): string => fs.readFileSync(fileURLToPath(new URL(`../examples/npm-real/${file}`, import.meta.url)), "utf8");
 
 export interface BenchmarkPreset {
   /** The preset's module name in the UI. */
@@ -19,6 +23,13 @@ export interface BenchmarkPreset {
 }
 
 export const BENCHMARK_PRESETS: readonly BenchmarkPreset[] = [
+  {
+    name: "ini-legacy",
+    code: npmReal("ini-legacy.cjs"),
+    schema: { stringify: { obj: "json", opt: "string" }, parse: { str: "string" }, safe: { val: "string" }, unsafe: { val: "string", doUnesc: "integer" } },
+    module: true,
+  },
+  { name: "minimist-legacy", code: npmReal("minimist-legacy.cjs"), schema: { args: "json", opts: "json" } },
   { name: "legacy-int-halve", code: "var half = (n / 2) | 0; half;", schema: { n: "integer" } },
   { name: "fast-truncate-32", code: "var x = (a * 3) | 0; x;", schema: { a: "integer" } },
   { name: "es5-ascii-checksum", code: "var sum = 0; for (var i = 0; i < text.length; i++) { sum += text.charCodeAt(i); } sum;", schema: { text: "string" } },

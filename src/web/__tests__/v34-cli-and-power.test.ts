@@ -173,10 +173,10 @@ describe("v34 Kiro Power package (power/)", () => {
 });
 
 describe("v34 README, spec and counts", () => {
-  it("the spec is complete and the count is 44", () => {
+  it("the spec is complete and the count is 45", () => {
     for (const f of ["requirements.md", "design.md", "tasks.md"]) expect(fs.existsSync(nodePath.join(root, ".kiro", "specs", "v34-cli-and-kiro-power", f)), f).toBe(true);
-    expect(SPEC_COUNT).toBe(44);
-    expect(read("public", "index.html")).toContain('id="badgeSpecs">44 Kiro Specs<');
+    expect(SPEC_COUNT).toBe(45);
+    expect(read("public", "index.html")).toContain('id="badgeSpecs">45 Kiro Specs<');
   });
 
   it("README has the 60-second guide with links that resolve, and the organs diagram", () => {
@@ -188,7 +188,7 @@ describe("v34 README, spec and counts", () => {
     for (const link of [".kiro/specs/", ".kiro/agents/", ".kiro/hooks/", ".kiro/steering/", ".kiro/settings/mcp.json", "power/plugin.json", "npm run resurrect"]) expect(guide).toContain(link);
     for (const m of guide.matchAll(/\]\((?!https?:)([^)#]+)\)/g)) expect(fs.existsSync(nodePath.join(root, m[1] ?? "missing")), m[1]).toBe(true);
     expect(readme).toContain("4 Stitched Organs");
-    expect(readme).toContain("44 `.kiro/specs/`");
-    expect(read("docs", "hero-banner.svg")).toContain("44 Kiro Specs");
+    expect(readme).toContain("45 `.kiro/specs/`");
+    expect(read("docs", "hero-banner.svg")).toContain("45 Kiro Specs");
   });
 });

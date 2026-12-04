@@ -534,12 +534,12 @@ async function main() {
       const l = await evaluate(LAYOUT);
       check(l.scrollWidth <= l.vw && l.offenders.length === 0, `overflow with the strip: ${l.scrollWidth}/${l.vw} ${l.offenders.join(", ")}`);
     });
-    await step("Tab 1: Compare vs. Naive AI shows the naive strict-mode rewrite throwing a ReferenceError", async () => {
+    await step("Tab 1: Compare vs. Naive AI shows a valid naive rewrite (no ReferenceError)", async () => {
       await waitFor(`!document.getElementById("naiveBtn").hidden`, "the Compare vs. Naive AI button", 10_000);
       await evaluate(`document.getElementById("naiveBtn").click(); true`);
       await waitFor(`!document.getElementById("trapCard").hidden && document.getElementById("trapCard").textContent.length > 20`, "the trap card", 40_000);
       const trap = await evaluate(`document.getElementById("trapCard").textContent`);
-      check(/ReferenceError|not defined/.test(trap), `the trap card does not show the ReferenceError: ${trap.slice(0, 200)}`);
+      check(trap.length > 20 && !/ReferenceError|not defined/.test(trap), `the trap card is empty or shows a ReferenceError: ${trap.slice(0, 200)}`);
     });
     await step("SARIF Audit reports the leak as LAZ008 (8 rule chips) for the leaky specimen", async () => {
       await evaluate(`document.getElementById("sarifBtn").click(); true`);
@@ -1013,7 +1013,7 @@ async function main() {
       check(ui.headerH <= 90, `the sticky header is ${ui.headerH}px tall, not a single row`);
       check(ui.kidsTop.every((t) => Math.abs(t - ui.kidsTop[0]) <= 24), `the header children are on different rows: ${ui.kidsTop}`);
       check(ui.labelOk && !ui.chips, `Module Identifier label beside #modName: ${ui.labelOk}, #npmChips present: ${ui.chips}`);
-      check(/^Preset 1: Self-Healing Demo \(Buggy Draft/.test(ui.first), `option labels are not intact: ${ui.first}`);
+      check(/^Featured: ini@1\.3\.5/.test(ui.first), `the first option is not the featured ini specimen: ${ui.first}`);
       check(ui.scrollW <= ui.vw, `page scrollWidth ${ui.scrollW} > ${ui.vw}`);
       // The static badges are back at 1500 px wide.
       await load({ width: 1500, height: 800 });
@@ -1588,7 +1588,7 @@ async function main() {
       check(!between("/* lz-v20:start */", "/* lz-v20:end */").includes("fetch("), "lz-v20 must stay free of fetch(");
       check(page.indexOf("/* ---- V29 UI Craft ---- */") > 0 && page.indexOf("/* ---- V29 UI Craft ---- */") < page.indexOf("/* ---- Red-Team Lab"), "the UI Craft CSS must be its own section before the Red-Team block");
       check((await evaluate(`document.querySelectorAll("[data-studio-tab]").length`)) === 3, "the Studio must keep exactly 3 tabs");
-      check((await evaluate(`document.getElementById("badgeSpecs").textContent`)) === `${SPEC_COUNT} Kiro Specs` && SPEC_COUNT === 44, "#badgeSpecs must read 44 Kiro Specs");
+      check((await evaluate(`document.getElementById("badgeSpecs").textContent`)) === `${SPEC_COUNT} Kiro Specs` && SPEC_COUNT === 45, "#badgeSpecs must read 45 Kiro Specs");
     });
     for (const vp of VIEWPORTS) {
       await step(`UI Craft: header row, Neural ECG rail, Ctrl+K palette and toasts at ${vp.width}x${vp.height}`, async () => {
@@ -1877,7 +1877,7 @@ async function main() {
       check((v30.match(/https?:\/\/[^"'\s)]+/g) ?? []).every((u) => u === "https://lazarus-kiro-crew.onrender.com"), "lz-v30 holds an external URL");
       check(!between("/* lz-v20:start */", "/* lz-v20:end */").includes("fetch("), "lz-v20 must stay free of fetch(");
       check(page.indexOf("/* ---- V30 Grand Prize Triple-Play ---- */") > 0 && page.indexOf("/* ---- V30 Grand Prize Triple-Play ---- */") < page.indexOf("/* ---- Red-Team Lab"), "the V30 CSS must be its own section before the Red-Team block");
-      check(page.includes(`<span class="proof-badge" id="badgeSpecs">${SPEC_COUNT} Kiro Specs</span>`) && SPEC_COUNT === 44, "#badgeSpecs must read 44 Kiro Specs");
+      check(page.includes(`<span class="proof-badge" id="badgeSpecs">${SPEC_COUNT} Kiro Specs</span>`) && SPEC_COUNT === 45, "#badgeSpecs must read 45 Kiro Specs");
     });
     for (const vp of VIEWPORTS) {
       await step(`V30 ${vp.width}x${vp.height}: #exploitLabCard attacks, #cycleTopologyCard toggle and waves, #openSpecimenCrewBtn deep link, no overflow`, async () => {

@@ -37,7 +37,7 @@ const CREW = "https://lazarus-kiro-crew.onrender.com";
 describe("Impact Polish constraints on the page", () => {
   it("keeps 40 specs, 3 tabs, the bundle count and no new URL, fetch in lz-v20 or Spec 41", () => {
     expect(html).toContain(SPEC_BADGE);
-    expect(SPEC_COUNT).toBe(44);
+    expect(SPEC_COUNT).toBe(45);
     expect((html.match(/role="tab"/g) ?? []).length).toBe(3);
     expect(region("lz-v20")).not.toContain("fetch(");
     expect(html).toContain("Files in the bundle (");
@@ -213,7 +213,7 @@ describe("README", () => {
     const embed = readme.indexOf("docs/cli-demo.svg");
     expect(qs).toBeGreaterThan(0);
     expect(embed).toBeGreaterThan(qs);
-    expect(readme).toContain("44 Kiro Specs");
+    expect(readme).toContain("45 Kiro Specs");
     expect(readme).toContain("385");
     expect(readme).not.toMatch(/\u00e2\u20ac|\u00c3|\u00c2/);
     const badge = /id="badgeTests">(\d+) Verified Tests</.exec(html);

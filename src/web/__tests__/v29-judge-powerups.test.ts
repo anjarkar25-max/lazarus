@@ -50,7 +50,7 @@ const TRAP_IDS = ["signed-zero", "bitor-trunc", "proto-pollution", "redos"];
 describe("Judge Power-Ups constraints on the page", () => {
   it("keeps 40 specs, 3 tabs, the bundle count and no new URL, fetch or Spec 41", () => {
     expect(html).toContain(SPEC_BADGE);
-    expect(SPEC_COUNT).toBe(44);
+    expect(SPEC_COUNT).toBe(45);
     expect((html.match(/role="tab"/g) ?? []).length).toBe(3);
     expect(region("lz-v20")).not.toContain("fetch(");
     expect(region("lz-v29-power")).not.toMatch(/fetch\(|XMLHttpRequest|WebSocket|https?:\/\/|import\(|new Worker|eval\(/);

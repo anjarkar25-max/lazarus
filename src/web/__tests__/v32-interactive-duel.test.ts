@@ -170,7 +170,7 @@ describe("POST /api/duel and the page", () => {
     }
   });
   it("adds the duel card inside Tab 1 without a new tab, and the badge counts the new spec", () => {
-    expect(SPEC_COUNT).toBe(44);
+    expect(SPEC_COUNT).toBe(45);
     expect(html).toContain(SPEC_BADGE);
     expect(fs.existsSync(nodePath.join(root, ".kiro", "specs", "v32-interactive-edge-duel", "tasks.md"))).toBe(true);
     expect(html.match(/data-studio-tab="/g)).toHaveLength(3);

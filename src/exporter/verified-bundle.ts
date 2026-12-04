@@ -26,6 +26,8 @@ export interface VerifiedBundle {
 }
 
 const TS_FILE = "resurrected.ts";
+/** Boundary-fix rounds after the first compile (the original single fix round, plus the ones a fix exposes). */
+const MAX_FIX_ROUNDS = 5;
 const DTS_FILE = "types.d.ts";
 
 const tsFilesOf = (bundle: ResurrectionBundle, ts: string): Record<string, string> => ({
@@ -51,14 +53,14 @@ async function verifyTs(bundle: ResurrectionBundle): Promise<{ ts: string; resul
   let result = await verifyStrictTypeScript(tsFilesOf(bundle, ts));
   let rounds = 1;
   let adjustments: string[] = [];
-  if (!result.passed) {
+  // Each round can expose errors the previous fix hid (a record declared Record<string, unknown> is widened only once its misuse is reported).
+  while (!result.passed && rounds <= MAX_FIX_ROUNDS) {
     const fixed = applyBoundaryFixes(ts, result.diagnostics, TS_FILE);
-    if (fixed.changed) {
-      ts = fixed.code;
-      adjustments = fixed.adjustments;
-      result = await verifyStrictTypeScript(tsFilesOf(bundle, ts));
-      rounds++;
-    }
+    if (!fixed.changed) break;
+    ts = fixed.code;
+    adjustments = [...adjustments, ...fixed.adjustments];
+    result = await verifyStrictTypeScript(tsFilesOf(bundle, ts));
+    rounds++;
   }
   return { ts, result, adjustments, rounds };
 }

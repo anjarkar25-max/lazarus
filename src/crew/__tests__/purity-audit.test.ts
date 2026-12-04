@@ -116,19 +116,19 @@ describe("rule global-leak-fix", () => {
   });
 });
 
-describe("naive strict-mode refactor", () => {
-  it("adds only \"use strict\" to code that leaks, so it throws a ReferenceError that Lazarus avoids", async () => {
+describe("naive leak refactor", () => {
+  it("declares the leaked name with let, so the output compiles and runs (no ReferenceError), and drops the global side effect", async () => {
     const expression = scanLegacyAst(LEAKY).primaryExpression;
     const naive = naiveRefactor(expression);
-    expect(naive.rewrites.map((r) => r.rule)).toContain("strict-mode");
-    expect(naive.naiveCode.startsWith('"use strict";')).toBe(true);
-    await expect(pool.run({ code: naive.naiveCode, context: { list: [1, 2], factor: 2 } })).rejects.toThrow(/total is not defined/);
+    expect(naive.rewrites.map((r) => r.rule)).toContain("leak-hoisted-let");
+    expect(naive.naiveCode.startsWith("let total;")).toBe(true);
+    expect(naive.naiveCode).not.toContain("use strict");
+    expect((await pool.run({ code: naive.naiveCode, context: { list: [1, 2], factor: 2 } })).output).toBe(6);
     const lazarus = modernize(expression, { inputs: ["list", "factor"] }).code;
     expect((await pool.run({ code: `"use strict";\n${lazarus}`, context: { list: [1, 2], factor: 2 } })).output).toBe(6);
-    expect(naiveRefactor("var half = (n / 2) | 0; half;").rewrites.map((r) => r.rule)).not.toContain("strict-mode");
+    expect(naiveRefactor("var half = (n / 2) | 0; half;").rewrites.map((r) => r.rule)).not.toContain("leak-hoisted-let");
   });
 });
-
 describe("legacyLeakyMutator end to end (parity, purity, tsc --strict)", () => {
   it("is a built-in Tab 1 preset and a benchmark preset with the leaky ES5 source", () => {
     const html = fs.readFileSync(nodePath.join(root, "public", "index.html"), "utf8");

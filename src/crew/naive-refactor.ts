@@ -7,7 +7,7 @@ import { parseProgram, printProgram } from "./ast-modernizer.js";
 import { analyze, walk } from "./ast-scope.js";
 import { leakSites } from "./purity-audit.js";
 
-export type NaiveRule = "bitor0-floor" | "bitor0-trunc" | "bitor0-dropped" | "shift-trunc" | "double-tilde-trunc" | "strict-equality" | "var-to-let" | "strict-mode";
+export type NaiveRule = "bitor0-floor" | "bitor0-trunc" | "bitor0-dropped" | "shift-trunc" | "double-tilde-trunc" | "strict-equality" | "nullish-strict" | "repeat-unguarded" | "number-parsefloat" | "var-to-let" | "leak-hoisted-let";
 
 export interface NaiveRewrite {
   readonly rule: NaiveRule;
@@ -32,7 +32,10 @@ const WHY: Record<NaiveRule, string> = {
   "double-tilde-trunc": "`~~x` becomes Math.trunc, losing the int32 conversion",
   "strict-equality": "`==` becomes `===`, which stops the type coercion the legacy code relied on",
   "var-to-let": "`var` becomes `let`, which changes hoisting (temporal dead zone) and per-iteration loop bindings",
-  "strict-mode": "the file is modernized to strict ES2022 (\"use strict\") without declaring the variables the legacy code leaked onto the global object, so the first assignment throws a ReferenceError",
+  "nullish-strict": "`x == null` becomes `x === null`, which no longer matches `undefined` (a missing argument, a missing property)",
+  "repeat-unguarded": "`Array(n + 1).join(s)` becomes `s.repeat(n)`, which throws a RangeError for a negative count where the legacy code returned an empty string",
+  "number-parsefloat": "`Number(x)` becomes `parseFloat(x)`, which accepts a numeric prefix (\"12px\" is 12, \"\" and \"0x10\" differ) where Number gives NaN or a different value",
+  "leak-hoisted-let": "the variable the legacy code leaked onto the global object is declared once with `let` at the top of the file: it compiles, but the global side effect the legacy code had is gone, and one binding is now shared by every function that assigned it",
 };
 
 type Node = ESTree.Node;
@@ -43,6 +46,14 @@ const mathCall = (fn: "floor" | "trunc", arg: ESTree.Expression): ESTree.CallExp
   arguments: [arg],
   optional: false,
 });
+const isNull = (n: Node): boolean => n.type === "Literal" && n.value === null && !("regex" in n);
+/** `Array(E + 1)` or `new Array(E + 1)`: the repeat-count idiom, returning E. */
+function repeatCount(n: Node): ESTree.Expression | undefined {
+  if ((n.type !== "CallExpression" && n.type !== "NewExpression") || n.callee.type !== "Identifier" || n.callee.name !== "Array") return undefined;
+  const arg = n.arguments[0];
+  if (n.arguments.length !== 1 || arg === undefined || arg.type !== "BinaryExpression" || arg.operator !== "+" || arg.left.type === "PrivateIdentifier") return undefined;
+  return arg.right.type === "Literal" && arg.right.value === 1 ? arg.left : undefined;
+}
 const isZero = (n: Node): boolean => n.type === "Literal" && n.value === 0;
 
 /** `h * 31 + c`, `h + c`, `h << 5`, `h ^ c`: arithmetic that accumulates a running value. */
@@ -88,10 +99,24 @@ export function naiveRefactor(code: string): NaiveRefactorResult {
   };
   // Collect first, rewrite after: rewriting while walking would revisit the new nodes.
   const targets: Node[] = [];
-  walk(parsed.ast, (n) => {
+  const parentOf = new Map<Node, Node | null>();
+  const identifiers: Array<{ name: string; start: number }> = [];
+  walk(parsed.ast, (n, parent) => {
     targets.push(n);
+    parentOf.set(n, parent);
+    if (n.type === "Identifier") identifiers.push({ name: n.name, start: (n as unknown as { start: number }).start });
     return undefined;
   });
+  /** `var i` in a loop head or a block, read after it: `let` would make that read a ReferenceError, so a careful rewrite keeps `var`. */
+  const escapesBlock = (decl: ESTree.VariableDeclaration): boolean => {
+    const parent = parentOf.get(decl) ?? null;
+    if (parent === null) return false;
+    const scope = parent.type === "ForStatement" || parent.type === "ForInStatement" || parent.type === "ForOfStatement" || (parent.type === "BlockStatement" && parentOf.get(parent)?.type !== "FunctionDeclaration" && parentOf.get(parent)?.type !== "FunctionExpression" && parentOf.get(parent)?.type !== "ArrowFunctionExpression") ? parent : undefined;
+    if (scope === undefined) return false;
+    const range = scope as unknown as { start: number; end: number };
+    const names = decl.declarations.flatMap((d) => (d.id.type === "Identifier" ? [d.id.name] : []));
+    return identifiers.some((id) => names.includes(id.name) && (id.start < range.start || id.start >= range.end));
+  };
   // Innermost first, so an outer rewrite's "before" text already shows its inner rewrites.
   for (const n of targets.reverse()) {
     if (n.type === "BinaryExpression" && n.left.type !== "PrivateIdentifier") {
@@ -104,26 +129,37 @@ export function naiveRefactor(code: string): NaiveRefactorResult {
         record("shift-trunc", n, () => replaceInPlace(n, mathCall("trunc", left)));
       } else if (n.operator === "==" || n.operator === "!=") {
         const to: ESTree.BinaryOperator = n.operator === "==" ? "===" : "!==";
-        record("strict-equality", n, () => {
+        record(isNull(n.right) || isNull(left) ? "nullish-strict" : "strict-equality", n, () => {
           n.operator = to;
         });
       }
+    } else if (n.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed && n.callee.property.type === "Identifier" && n.callee.property.name === "join" && n.arguments.length === 1 && n.callee.object.type !== "Super") {
+      const count = repeatCount(n.callee.object);
+      const fill = n.arguments[0];
+      if (count !== undefined && fill !== undefined && fill.type !== "SpreadElement") {
+        const call: ESTree.CallExpression = { type: "CallExpression", callee: { type: "MemberExpression", object: fill, property: ident("repeat"), computed: false, optional: false }, arguments: [count], optional: false };
+        record("repeat-unguarded", n, () => replaceInPlace(n, call));
+      }
+    } else if (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "Number" && n.arguments.length === 1) {
+      record("number-parsefloat", n, () => {
+        n.callee = ident("parseFloat");
+      });
     } else if (n.type === "UnaryExpression" && n.operator === "~" && n.argument.type === "UnaryExpression" && n.argument.operator === "~") {
       const inner = n.argument.argument;
       record("double-tilde-trunc", n, () => replaceInPlace(n, mathCall("trunc", inner)));
-    } else if (n.type === "VariableDeclaration" && n.kind === "var") {
+    } else if (n.type === "VariableDeclaration" && n.kind === "var" && !escapesBlock(n)) {
       record("var-to-let", n, () => {
         n.kind = "let";
       });
     }
   }
   rewrites.reverse();
-  // A strict-mode refactor that forgets the undeclared globals: the classic hurried ES5 -> ES2022 mistake.
+  // The hurried ES5 -> ES2022 fix for an undeclared global: one `let` at the top of the file. Valid code, but the leak and its scoping are gone.
   const leaks = leakSites(analyze(parsed.ast));
-  const firstLeak = leaks[0];
-  if (firstLeak !== undefined) {
-    parsed.ast.body.unshift({ type: "ExpressionStatement", expression: { type: "Literal", value: "use strict", raw: '"use strict"' }, directive: "use strict" });
-    rewrites.unshift({ rule: "strict-mode", why: WHY["strict-mode"], before: `${firstLeak.name} = ...`, after: `"use strict"; ${firstLeak.name} = ...` });
+  if (leaks.length > 0) {
+    const names = [...new Set(leaks.map((l) => l.name))];
+    parsed.ast.body.unshift({ type: "VariableDeclaration", kind: "let", declarations: names.map((name) => ({ type: "VariableDeclarator", id: ident(name), init: null })) });
+    rewrites.unshift({ rule: "leak-hoisted-let", why: WHY["leak-hoisted-let"], before: `${names[0]} = ...`, after: `let ${names.join(", ")}; ... ${names[0]} = ...` });
   }
   if (rewrites.length === 0) return { naiveCode: code, rewrites };
   return { naiveCode: printProgram(parsed.ast, []).trim(), rewrites };
