@@ -39,3 +39,11 @@ Constraints:
    with the specimen inputs declared.
 ## R4. Verification
 1. `npx vitest --run` and `npx tsc --noEmit` pass. README, hero banner, `#badgeSpecs` and the pinned spec counts say 45.
+## R5. Migration policy and calm studio UI (addendum)
+Kept inside this spec so the pinned spec count stays 45.
+1. A two-mode policy toggle sits next to RESURRECT SPECIMEN: `Drop-In Parity` (default, `drop-in`) keeps 100% behavioural equivalence; `Hardened Modernization` (`hardened`) additionally lists Approved Hardening Fixes.
+2. `POST /api/policy-report` takes `{ legacyCode, policy? }` and returns `{ policy, manualReview, hardening, accidentalRegressions }`. Input is validated at runtime; an unknown `policy` is a 400. It parses only and never executes the source.
+3. `drop-in` returns no hardening items. `hardened` lists static candidates: unguarded dynamic-key writes and for-in copies (`__proto__` pollution), `.repeat(n)` with a non-literal count (negative length throws RangeError), and assignments to undeclared names (implicit globals). Each item has a line, a before/after behaviour and is a deliberate breaking change for the PR summary.
+4. Accidental regressions are never approved: any divergence from the legacy code that is not a listed hardening fix stays blocked by the exact `Object.is` parity gate. The report does not rewrite code; it states this.
+5. `MANUAL_REVIEW` warnings (`require(expr)`, `eval`, `Function`, `with`, ambiguous `this`) are shown next to the result for both policies.
+6. UI: the hero keeps brand, subtitle and functional controls. Verifier, SARIF, Kiro DNA and the proof badges live in a collapsed `<details id="advancedDrawer">` labelled "Advanced Exports & Diagnostics". All existing ids stay.

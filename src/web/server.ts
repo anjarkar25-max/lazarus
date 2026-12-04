@@ -53,6 +53,7 @@ import * as http from "node:http";
 import * as nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { buildPolicyReport } from "../sandbox/hardening-policy.js";
 import { ResurrectionOrchestrator } from "../crew/orchestrator.js";
 import { toEsmModule } from "../crew/esm-export.js";
 import { DeterministicModernizer } from "../crew/synthesizer.js";
@@ -569,6 +570,7 @@ export const GraphBodySchema = z
   .strict();
 const GraphZipBody = z.object({ bundleId: z.string().uuid() }).strict();
 const ScanBody = z.object({ legacyCode: z.string().max(MAX_CODE_CHARS) }).strict();
+const PolicyBody = z.object({ legacyCode: z.string().max(MAX_CODE_CHARS), policy: z.enum(["drop-in", "hardened"]).default("drop-in") }).strict();
 /** Repository root: the anchor of `public/`, so `.kiro/` is found the same way locally and on Render. */
 const repoRoot = nodePath.resolve(__dirname, "../..");
 export const MutationAuditBodySchema = z
@@ -1320,6 +1322,26 @@ export function createWebServer(options: WebServerOptions = {}): http.Server {
       // Parse only: the pasted code is never executed here.
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(describePaste(checked.data.legacyCode)));
+      return;
+    }
+    if (req.method === "POST" && routePath === "/api/policy-report") {
+      let rawBody: unknown;
+      try {
+        rawBody = await readJsonUnknown(req);
+      } catch (err: unknown) {
+        res.writeHead(err instanceof PayloadTooLarge ? 413 : 400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: err instanceof PayloadTooLarge ? "Payload too large" : "Invalid JSON body" }));
+        return;
+      }
+      const checked = PolicyBody.safeParse(rawBody);
+      if (!checked.success) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Body must be { legacyCode: string, policy?: \"drop-in\" | \"hardened\" }" }));
+        return;
+      }
+      // Parse only: the code is never executed here.
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(buildPolicyReport(checked.data.legacyCode, checked.data.policy)));
       return;
     }
     if (req.method === "POST" && routePath === "/api/mutation-audit") {

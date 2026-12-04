@@ -1521,7 +1521,27 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
 .xray-banner[hidden] { display: none; }
 .xray-banner.rolled-back { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.1); color: #fde68a; }
 .xray-banner b { color: #fff; font-weight: 800; }
-.xray-banner code { font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }</style>
+.xray-banner code { font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }.studio-header { flex-wrap: wrap; }
+.adv-drawer { flex-basis: 100%; margin: 4px 0 0; }
+.adv-drawer > summary { cursor: pointer; width: max-content; color: #94a3b8; font-size: 12px; padding: 4px 10px; border: 1px solid #334155; border-radius: 6px; user-select: none; }
+.adv-drawer[open] > summary { color: #e2e8f0; border-color: #8b5cf6; }
+.adv-body { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; padding: 10px; background: #111827; border: 1px solid #1e293b; border-radius: 8px; }
+.adv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.policy-toggle { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 0 8px 0 0; padding: 4px 10px; border: 1px solid #334155; border-radius: 8px; background: #111827; font-size: 12px; color: #e2e8f0; }
+.policy-toggle legend { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; padding: 0 4px; }
+.policy-toggle label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.policy-panel { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #334155; border-radius: 10px; background: #111827; font-size: 12px; color: #e2e8f0; }
+.policy-panel[data-policy="hardened"] { border-color: #8b5cf6; }
+.policy-head { font-weight: 700; }
+.policy-note { margin-top: 4px; color: #94a3b8; }
+.policy-box { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #090d16; border: 1px solid #1e293b; }
+.policy-box h4 { margin: 0 0 4px; font-size: 12px; }
+#manualReviewBox { border-color: rgba(239, 68, 68, 0.6); }
+#manualReviewBox h4 { color: #ef4444; }
+#hardeningBox h4 { color: #8b5cf6; }
+.policy-box ul { margin: 0; padding-left: 18px; font: 11px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.policy-copy { margin-top: 6px; background: #0f172a; border: 1px solid #8b5cf6; color: #e2e8f0; padding: 3px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; }
+</style>
   <style>
 /* ---- Mobile polish (<= 768px) ---------------------------------------------------- */
 @media (max-width: 768px) {
@@ -1566,22 +1586,29 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         <span>Autonomous Legacy Resurrection &amp; Differential Fuzzing Engine</span>
       </div>
     </div>
-    <div class="proof-badges" aria-label="Live proof badges">
+    <div class="tour-controls">
+      <button type="button" class="tour-btn" id="tourBtn">&#9654; Flagship Tour</button>
+      <button type="button" class="tour-cancel" id="tourCancel" hidden>Cancel Tour</button>
+      <button type="button" class="hdr-btn" id="arenaBtn" aria-haspopup="dialog" aria-controls="arenaDrawer" aria-expanded="false" title="Resurrect six flagship legacy classes live and export the verified scorecard">Benchmark Arena</button>
+      <button type="button" class="hdr-btn" id="cmdPaletteBtn" aria-haspopup="dialog" aria-controls="cmdPaletteModal" aria-expanded="false" aria-label="Open the Command Palette (Ctrl+K or Command+K)" title="Command Palette (Ctrl+K / &#8984;K)"><kbd>&#8984;K</kbd></button>
+      <button type="button" class="hdr-btn" id="audioBtn" aria-pressed="false" title="Soft lab tones on parity proven / counterexample caught (muted by default)">Audio: OFF</button>
+    </div>
+    <details class="adv-drawer" id="advancedDrawer">
+      <summary>Advanced Exports &amp; Diagnostics</summary>
+      <div class="adv-body">
+      <div class="proof-badges" aria-label="Live proof badges">
       <span class="proof-badge" id="badgeTests">2037 Verified Tests</span>
       <span class="proof-badge" id="badgeSpecs">45 Kiro Specs</span>
       <span class="proof-badge emerald hdr-static">Exact Object.is</span>
       <span class="proof-badge violet hdr-static">tsc --strict</span>
     </div>
-    <div class="tour-controls">
-      <button type="button" class="tour-btn" id="tourBtn">&#9654; Flagship Tour</button>
-      <button type="button" class="tour-cancel" id="tourCancel" hidden>Cancel Tour</button>
-      <button type="button" class="hdr-btn" id="arenaBtn" aria-haspopup="dialog" aria-controls="arenaDrawer" aria-expanded="false" title="Resurrect six flagship legacy classes live and export the verified scorecard">Benchmark Arena</button>
+      <div class="adv-actions">
       <button type="button" class="hdr-btn" id="sarifBtn" aria-haspopup="dialog" aria-controls="sarifDrawer" aria-expanded="false" title="Legacy Risk Audit as SARIF 2.1.0 (GitHub Code Scanning)">SARIF Audit</button>
       <button type="button" class="hdr-btn" id="verifyBtn" aria-haspopup="dialog" aria-controls="verifyDrawer" aria-expanded="false" title="Check a downloaded Lazarus .zip or certificate.json: SHA-256 and Ed25519">Verify Bundle</button>
       <button type="button" class="hdr-btn" id="dnaBtn" aria-haspopup="dialog" aria-controls="dnaDrawer" aria-expanded="false">Kiro DNA</button>
-      <button type="button" class="hdr-btn" id="cmdPaletteBtn" aria-haspopup="dialog" aria-controls="cmdPaletteModal" aria-expanded="false" aria-label="Open the Command Palette (Ctrl+K or Command+K)" title="Command Palette (Ctrl+K / &#8984;K)"><kbd>&#8984;K</kbd></button>
-      <button type="button" class="hdr-btn" id="audioBtn" aria-pressed="false" title="Soft lab tones on parity proven / counterexample caught (muted by default)">Audio: OFF</button>
-    </div>
+      </div>
+      </div>
+    </details>
   </header>
   <nav class="studio-tabs" role="tablist" aria-label="Lazarus Studio workspaces">
     <button type="button" role="tab" class="studio-tab" id="tab-single" data-studio-tab="single" aria-controls="pane-single" aria-selected="true" tabindex="0">1 &middot; Single File &amp; npm Graveyard</button>
@@ -1619,7 +1646,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
           <option value="bitwise">Preset 2: ES5 Bitwise Integer Truncation ((n / 2) | 0)</option>
           <option value="checksum">Preset 3: Legacy ES5 String Checksum Loop</option>
         </select>
-        <button id="runBtn" class="primary">RESURRECT SPECIMEN</button><button id="exportBtn" type="button" style="margin-left:8px;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;">EXPORT PR BUNDLE</button>
+        <fieldset class="policy-toggle" id="policyToggle" role="radiogroup" aria-label="Migration policy"><legend>Migration policy</legend><label title="Preserves 100% behavioural equivalence for zero caller breakage"><input type="radio" name="migrationPolicy" id="policyDropIn" value="drop-in" checked /> Drop-In Parity</label><label title="Lists approved hardening fixes as intentional breaking changes"><input type="radio" name="migrationPolicy" id="policyHardened" value="hardened" /> Hardened Modernization</label></fieldset><button id="runBtn" class="primary">RESURRECT SPECIMEN</button><button id="exportBtn" type="button" style="margin-left:8px;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;">EXPORT PR BUNDLE</button>
         <span id="linkNote" class="link-note" role="status" hidden></span>
         <span id="staleHint" class="stale-hint" role="status" hidden>Code changed — click Resurrect Specimen to refresh proof</span>
       </div>
@@ -1748,6 +1775,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 10p
         <div class="v27-delta" id="resurrectionDeltaStrip" role="status" aria-label="Resurrection delta: before to after" hidden></div>
         <div id="offscriptDiagCard" role="status" aria-live="polite" data-tone="calm" hidden><div class="v29i-diag-title" id="offscriptDiagTitle"></div><p id="offscriptDiagBody"></p><ul id="offscriptDiagList"></ul><div class="v29i-diag-actions"><button type="button" class="v29i-diag-btn" id="offscriptDemoBtn">Run 30-Sec Flagship Demo</button><button type="button" class="v29i-diag-btn v29i-quiet" id="offscriptDismissBtn">Dismiss</button></div></div>
         <div class="panel-body">
+          <section class="policy-panel" id="policyPanel" aria-label="Migration policy report" aria-live="polite" hidden><div class="policy-head" id="policyHead"></div><div id="policyBlocked" class="policy-note"></div><div id="manualReviewBox" class="policy-box" hidden><h4>MANUAL_REVIEW boundaries</h4><ul id="manualReviewList"></ul></div><div id="hardeningBox" class="policy-box" hidden><h4>PR Breaking-Change Summary</h4><ul id="hardeningList"></ul><button type="button" class="policy-copy" id="policyCopy">Copy summary</button></div></section>
           <div id="judgeLaunchpad" role="region" aria-label="Judge launchpad: how Lazarus works in three steps"><h3>Judge Launchpad &middot; see it work in 30 seconds</h3><ol class="v29-steps"><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>1. Pick Legacy JS / CVE / npm Classic</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7" cy="8" r="2.5"/><circle cx="17" cy="8" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M9.5 8h5M9.5 17h5M7 10.5v4M17 10.5v4"/></svg><span>2. 4-Agent Kiro Crew + Object.is Fuzzer</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>3. Verified Strict TS + Ed25519 + SARIF</span></li></ol><div class="v29-cta"><button type="button" class="primary" id="launchpadDemoBtn">&#9654; Run 30-Sec Flagship Demo</button><button type="button" id="launchpadArenaBtn">Open Benchmark Arena (6/6)</button></div></div>
           <div id="llmTrapBar" role="group" aria-label="LLM Trap Torture Bar: four one-click traps"><span class="v29p-cap">LLM Trap Torture Bar</span><button type="button" class="v29p-pill" data-trap="signed-zero" aria-pressed="false">-0 Signed Zero</button><button type="button" class="v29p-pill" data-trap="bitor-trunc" aria-pressed="false">| 0 32-Bit Truncation</button><button type="button" class="v29p-pill" data-trap="proto-pollution" aria-pressed="false">__proto__ Pollution</button><button type="button" class="v29p-pill" data-trap="redos" aria-pressed="false">ReDoS Backtrack</button></div>
           <div id="llmTrapResult" role="region" aria-live="polite" aria-label="Naive LLM rewrite versus Lazarus deterministic proof" hidden></div>
@@ -10066,6 +10094,41 @@ function lzMakeV30Core() {
   window.LazarusV33 = { encodeAttestation: encodeAttestation, buildPermalink: buildPermalink, decodePermalink: decodePermalink, buildPrMarkdown: buildPrMarkdown, hydrate: hydrate };
 })();
 /* lz-v33:end */
+</script>
+<script>
+(function () {
+  var panel = document.getElementById("policyPanel");
+  if (!panel) return;
+  var lastSource = "";
+  var ticket = 0;
+  function policy() { var r = document.querySelector('input[name="migrationPolicy"]:checked'); return r ? r.value : "drop-in"; }
+  function fill(ul, items) { ul.textContent = ""; items.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }); }
+  function render(r) {
+    panel.hidden = false;
+    panel.setAttribute("data-policy", r.policy);
+    document.getElementById("policyHead").textContent = r.policy === "hardened" ? "Hardened Modernization: " + r.hardening.length + " approved hardening fix(es), " + r.manualReview.length + " MANUAL_REVIEW" : "Drop-In Parity: behaviour preserved, " + r.manualReview.length + " MANUAL_REVIEW";
+    document.getElementById("policyBlocked").textContent = "Accidental regressions (blocked): " + r.accidentalRegressions;
+    document.getElementById("manualReviewBox").hidden = r.manualReview.length === 0;
+    fill(document.getElementById("manualReviewList"), r.manualReview.map(function (w) { return "line " + w.line + ": MANUAL_REVIEW " + w.kind + ": " + w.message; }));
+    document.getElementById("hardeningBox").hidden = r.hardening.length === 0;
+    fill(document.getElementById("hardeningList"), r.breakingChangeSummary);
+  }
+  function load() {
+    if (!lastSource) return;
+    var mine = ++ticket;
+    fetch("/api/policy-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ legacyCode: lastSource, policy: policy() }) })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (r) { if (r && mine === ticket) render(r); })
+      .catch(function () { /* additive report; the resurrection result is unaffected */ });
+  }
+  document.addEventListener("lazarus:run-start", function (e) { lastSource = (e && e.detail && e.detail.source) || ""; load(); });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="migrationPolicy"]'), function (i) { i.addEventListener("change", load); });
+  var copy = document.getElementById("policyCopy");
+  if (copy) copy.addEventListener("click", function () {
+    var text = Array.prototype.map.call(document.querySelectorAll("#hardeningList li"), function (li) { return li.textContent; }).join("\n");
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+  });
+})();
 </script>
 <script>
 /* lz-stale:start */

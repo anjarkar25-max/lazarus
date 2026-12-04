@@ -16,3 +16,7 @@ compiles). `nullish-strict`, `repeat-unguarded` and `number-parsefloat` are new.
 is git-ignored and excluded from `tsc` and Vitest. `manualReview` (from `scanManualReview`) is in the text summary and the `--json` document.
 ## Tests
 `v35-npm-real.test.ts` (specimens, CLI, preset parity), `manual-review.test.ts`, `naive-honesty.test.ts`.
+## Policy report (addendum)
+`src/sandbox/hardening-policy.ts` exports `buildPolicyReport(source, policy)`. It reuses `scanManualReview` and the acorn/`ast-scope` analysis (`scanSecurity` for for-in copies). The server route
+only validates and delegates. The UI calls it once per run and renders `#policyPanel` (PR Breaking-Change Summary, MANUAL_REVIEW list). Header controls are unchanged, with the secondary ones moved
+inside `<details id="advancedDrawer">` within `<header>`.
